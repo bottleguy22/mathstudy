@@ -1,81 +1,112 @@
-# MathStudy Studio
+# ∫ MathStudy Studio
 
-Aplicativo local para estudar matematica a partir de PDFs, gerar explicacoes
-com IA e trabalhar com formalizacoes em Lean 4.
+**Um caderno de estudos interativo para PDFs de Cálculo, Física e Matemática.**
+Selecione uma fórmula, teorema ou passagem do livro e use IA para gerar uma
+explicação em LaTeX, explicitar hipóteses e limites, e explorar uma prova em
+Lean 4. Organize as respostas e anotações em um caderno que pode ser exportado
+para PDF ou LaTeX.
 
-> O projeto ainda nao tem um executavel publicado. Para usar agora, rode o
-> codigo-fonte seguindo as instrucoes abaixo.
+O aplicativo roda localmente no seu computador. Você escolhe entre um modelo
+local, sua própria chave de API ou uma conta Web compatível.
 
-## Recursos
+## O que o software faz
 
-- Leitura de PDFs e selecao de formulas/trechos no navegador.
-- Explicacao e formalizacao assistidas por IA.
-- Exportacao de sessoes para LaTeX.
-- Verificacao local de codigo Lean 4 quando Lean esta configurado; tambem ha
-  opcao de abrir uma prova no Lean Web.
-- Provedores configuraveis no app, incluindo Ollama, LM Studio, APIs Gemini,
-  OpenAI e Anthropic, e provedores compativeis com API local.
+### Leitura de PDFs
 
-## Requisitos
+- Abre livros e anotações em PDF no próprio app.
+- Permite selecionar um trecho ou recortar uma região da página para usar como
+  contexto da sessão de estudo.
+- Oferece navegação por página e controles de zoom.
 
-- Windows 10/11.
-- Python 3.10 ou superior, disponivel como `python` ou `py -3`.
-- Acesso a internet para instalar as dependencias. O uso de provedores de IA
-  pode exigir internet, uma chave de API ou um servidor local em execucao.
-- Lean 4 e Mathlib sao opcionais; sao necessarios para verificacao local de
-  provas. O botao Lean Web pode ser usado sem essa instalacao local.
+### Estudo em etapas
 
-## Executar no Windows
+1. **Explicar:** produz uma explicação passo a passo com fórmulas em LaTeX.
+2. **Formalizar e analisar limites:** organiza hipóteses, domínio e condições
+   de validade do resultado.
+3. **Provar em Lean 4:** gera uma tentativa de prova e permite verificá-la com
+   Lean 4 local, quando configurado, ou abrir o código no Lean Web.
 
-1. Baixe o projeto e extraia a pasta inteira. Nao separe `main.py` das pastas
-   `core` e `web`.
-2. Execute `abrir_app.bat`. Na primeira execucao, o script cria `.venv` e
-   instala as dependencias listadas em `requirements.txt`.
-3. No app, abra **Configuracoes** e configure o provedor de IA desejado.
-4. Abra ou arraste um PDF para o app, selecione um trecho e escolha a acao de
-   estudo.
+Também é possível fazer perguntas de acompanhamento sobre o trecho estudado.
+As respostas podem ser organizadas e editadas no caderno.
 
-Mantenha a janela do terminal aberta enquanto estiver usando o app. Feche-a
-ou pressione Ctrl+C para encerrar o servidor local.
+### IA configurável
 
-## Executar manualmente
+- **Modelos locais:** Ollama, LM Studio e servidores compatíveis com a API
+  OpenAI local.
+- **APIs próprias (BYOK):** Gemini, OpenAI e Anthropic.
+- **Conta Web:** fluxo para abrir Gemini, ChatGPT ou Claude no navegador e
+  trazer a resposta para o caderno, sem configurar uma chave de API no app.
 
-Abra o PowerShell na pasta do projeto e rode:
+Disponibilidade, custos e limites dependem do provedor escolhido. Ao usar uma
+API ou serviço Web, o conteúdo enviado ao provedor fica sujeito às regras desse
+serviço.
+
+### Caderno e exportação
+
+- Organize explicações, fórmulas e notas em páginas de caderno.
+- Use caneta, marca-texto, borracha e notas digitadas.
+- Ajuste o tema, a tipografia e o zoom da página.
+- Exporte o caderno para PDF ou para um arquivo `.tex` editável.
+
+## Instalação no Windows
+
+O executável ainda não está publicado. Enquanto isso, execute o código-fonte:
+
+1. Instale Python 3.10 ou superior.
+2. Baixe ou clone este repositório e extraia/mantenha a pasta inteira.
+   Não separe `main.py` das pastas `core` e `web`.
+3. Dê dois cliques em `abrir_app.bat`. Na primeira execução, ele cria um
+   ambiente virtual `.venv` e instala as dependências.
+4. No app, abra **Configurações** e configure o provedor de IA.
+5. Abra um PDF, selecione uma passagem e escolha a etapa de estudo.
+
+Mantenha a janela do terminal aberta enquanto estiver usando o app. Feche-a ou
+pressione Ctrl+C para encerrar o servidor local.
+
+### Instalação manual
+
+No PowerShell:
 
 ```powershell
+git clone https://github.com/bottleguy22/mathstudy.git
+cd mathstudy
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-Se o comando `py -3` nao estiver disponivel, crie o ambiente com
-`python -m venv .venv`.
+Se `py -3` não estiver disponível, use `python -m venv .venv`.
+O endereço local do app será exibido no terminal.
 
-## Configuracao e privacidade
+## Configuração inicial
 
-As preferencias e chaves configuradas no app sao gravadas em `config.json`
-durante a execucao pelo codigo-fonte. Esse arquivo e pessoal: nao o envie ao
-GitHub nem compartilhe. O `.gitignore` ja o exclui do Git.
+Abra **Configurações** no app e escolha o provedor:
 
-`config.example.json` e apenas um exemplo sem chaves. Copia-lo nao substitui
-a configuracao do provedor dentro do app.
+- Para IA local, inicie Ollama, LM Studio ou seu servidor compatível e
+  selecione os modelos disponíveis.
+- Para uma API, escolha o provedor, informe sua chave e teste a conexão.
+- Para uma conta Web, escolha o serviço e siga o fluxo no navegador.
 
-No executavel empacotado, a configuracao fica em
-`%LOCALAPPDATA%\MathStudyStudio\config.json`, fora da pasta temporaria usada
-pelo PyInstaller.
+Lean 4/Mathlib é opcional. Para verificação local de provas, instale e
+configure um workspace Lean; o projeto inclui `configurar_lean_mathlib.bat`
+como auxílio. Sem Lean local, você ainda pode usar o fluxo Lean Web.
 
-## Lean 4
+## Privacidade e arquivos locais
 
-A verificacao local depende de uma instalacao Lean 4/Mathlib funcional. O
-projeto inclui `configurar_lean_mathlib.bat` como auxilio de configuracao;
-depois, indique o workspace Lean nas configuracoes do app. Sem Lean local,
-use o recurso Lean Web quando apropriado.
+- O servidor local escuta em `127.0.0.1`.
+- No modo de código-fonte, as configurações são gravadas em `config.json` na
+  pasta do projeto. Esse arquivo pode conter chaves pessoais e não deve ser
+  compartilhado.
+- O `.gitignore` exclui `config.json`, logs, `.venv` e arquivos de build.
+- No executável empacotado, as configurações ficam em
+  `%LOCALAPPDATA%\MathStudyStudio\config.json`.
+- Modelos locais podem processar os dados na sua máquina; APIs e contas Web
+  podem enviar os trechos selecionados ao serviço escolhido.
 
-## Criar um executavel Windows
+## Gerar um executável Windows
 
-Gere o executavel no Windows, de preferencia usando o mesmo ambiente Python
-do projeto:
+O executável não está incluído nesta versão. Para criar um, no Windows:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -83,23 +114,26 @@ python -m pip install pyinstaller
 python -m PyInstaller --onefile --name MathStudyStudio --icon web\icon.ico --add-data "web;web" main.py
 ```
 
-O resultado fica em `dist\MathStudyStudio.exe`. Antes de distribuir, teste o
-executavel em uma pasta diferente do projeto: confirme que a interface abre,
-que a configuracao continua salva depois de reiniciar e que os recursos do
-PDF funcionam. O pacote nao inclui Lean 4; essa dependencia deve ser
-documentada separadamente para quem quiser verificacao local.
+O resultado será `dist\MathStudyStudio.exe`. Antes de distribuir, teste-o fora
+da pasta do projeto, incluindo a abertura de PDFs e a persistência das
+configurações. O executável não inclui Lean 4/Mathlib.
 
 ## Estrutura do projeto
 
 ```text
 main.py                 Servidor local e rotas do aplicativo
-core/                   Configuracao, IA, Lean e exportacao LaTeX
-web/                    Interface, icones e recursos web
-requirements.txt        Dependencias Python
-config.example.json     Exemplo sem segredo
-abrir_app.bat           Inicializacao no Windows
+core/                   Configuração, IA, Lean e exportação LaTeX
+web/                    Interface, ícones e recursos web
+requirements.txt        Dependências Python
+config.example.json     Exemplo de configuração sem chaves pessoais
+abrir_app.bat           Inicialização no Windows
 ```
 
-## Licenca
+## Licença
 
-Este projeto e distribuido sob a licenca MIT. Consulte o arquivo `LICENSE`.
+Este projeto está sob a licença MIT. Consulte [LICENSE](LICENSE).
+
+## Contribuições
+
+Sugestões, relatos de bugs e contribuições são bem-vindos. Abra uma issue ou
+envie um pull request neste repositório.
