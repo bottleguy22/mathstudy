@@ -1,4 +1,4 @@
-# ∫ MathStudy Studio
+# ∫ MathStudy
 
 **Um caderno de estudos interativo para PDFs de Cálculo, Física e Matemática.**
 Selecione uma fórmula, teorema ou passagem do livro e use IA para gerar uma
