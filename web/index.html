@@ -1,0 +1,4877 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MathStudy Studio | Caderno de Estudos | Lean 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    /* Paleta: Deep Lyon Blue, Dull Blue Violet, Ivory Buff, Khaki */
+    --lyon-deep: #132035;
+    --lyon-blue: #1C2E4A;
+    --lyon-mid: #253B5D;
+    --lyon-soft: #314B72;
+    --lyon-border: rgba(244, 237, 224, 0.14);
+
+    --blue-violet: #5E6B9C;
+    --blue-violet-dark: #4B5784;
+    --blue-violet-soft: #E6E8F3;
+    --blue-violet-line: #BCC2DC;
+    --blue-violet-light: #C6CCE2;
+
+    --ivory-bright: #FAF6EE;
+    --ivory-buff: #F4EDE0;
+    --ivory-warm: #EDE5D4;
+    --ivory-desk: #E2D9C6;
+    --ivory-desk-edge: #D7CCB5;
+    --ivory-border: #D2C7AE;
+
+    --khaki: #A6925A;
+    --khaki-rich: #8C7842;
+    --khaki-dark: #6D5C31;
+    --khaki-light: #C4B27D;
+    --khaki-soft: #EFE8D4;
+    --khaki-border: #D4C59B;
+
+    --ink: #1F2531;
+    --ink-muted: #585F6E;
+    --sage-bg: #E6ECE1;
+    --sage-ink: #2C4A2E;
+    --sage-line: #B8C7AE;
+    --umber-btn: #6F3D3B;
+    --umber-btn-hover: #834A47;
+
+    --paper-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+    --paper-heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+    --paper-weight: 400;
+    --paper-size: 17.5px;
+    --caderno-line: 32px;
+    --caderno-rule-y: 25px;
+    --caderno-rule-h: 1px;
+    --caderno-bg-svg: none;
+
+    --heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+    --ui-font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono-font: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--ui-font);
+    background: var(--lyon-deep);
+    color: var(--ivory-buff);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Scrollbars refinadas */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  .pdf-scroll::-webkit-scrollbar-track { background: #1A283F; }
+  .pdf-scroll::-webkit-scrollbar-thumb {
+    background: #3B5072;
+    border-radius: 999px;
+    border: 2px solid #1A283F;
+  }
+  .pdf-scroll::-webkit-scrollbar-thumb:hover { background: var(--khaki); }
+
+  .overleaf-scroll::-webkit-scrollbar-track { background: var(--ivory-desk); }
+  .overleaf-scroll::-webkit-scrollbar-thumb {
+    background: #C2B69C;
+    border-radius: 999px;
+    border: 2px solid var(--ivory-desk);
+  }
+  .overleaf-scroll::-webkit-scrollbar-thumb:hover { background: var(--khaki-rich); }
+
+  .overleaf-scroll.desk-noturno::-webkit-scrollbar-track { background: #101A2B; }
+  .overleaf-scroll.desk-noturno::-webkit-scrollbar-thumb {
+    background: #3B5072;
+    border-color: #101A2B;
+  }
+  .overleaf-scroll.desk-noturno::-webkit-scrollbar-thumb:hover { background: var(--khaki); }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Barra Superior — Deep Lyon Blue com filete Khaki */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    background: linear-gradient(180deg, #16263F 0%, var(--lyon-blue) 100%);
+    border-bottom: 1.5px solid rgba(166, 146, 90, 0.45);
+    box-shadow: 0 2px 12px rgba(10, 18, 32, 0.35);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: 8px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: linear-gradient(145deg, rgba(196, 178, 125, 0.22), rgba(166, 146, 90, 0.1));
+    border: 1px solid rgba(196, 178, 125, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--heading-font);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--khaki-light);
+    box-shadow: inset 0 1px 0 rgba(250, 246, 238, 0.15);
+  }
+
+  .brand {
+    font-family: var(--heading-font);
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    color: var(--ivory-bright);
+    line-height: 1;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--khaki-light);
+    border: 1px solid rgba(196, 178, 125, 0.35);
+    background: rgba(166, 146, 90, 0.12);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .spacer { flex: 1; }
+
+  /* Botões */
+  button {
+    font-family: var(--ui-font);
+    font-size: 13.5px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 7px 13px;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.06s ease, opacity 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn-ivory {
+    background: var(--ivory-buff);
+    color: var(--lyon-blue);
+    border-color: rgba(196, 178, 125, 0.6);
+    box-shadow: 0 1px 2px rgba(10, 18, 32, 0.25);
+  }
+  .btn-ivory:hover:not(:disabled) {
+    background: var(--ivory-bright);
+    border-color: var(--khaki-light);
+    box-shadow: 0 3px 8px rgba(10, 18, 32, 0.28);
+  }
+
+  .btn-lyon {
+    background: var(--lyon-mid);
+    color: var(--ivory-buff);
+    border-color: var(--lyon-border);
+  }
+  .btn-lyon:hover:not(:disabled) {
+    background: var(--lyon-soft);
+    border-color: rgba(196, 178, 125, 0.45);
+  }
+
+  .btn-primary-lyon {
+    background: var(--lyon-blue);
+    color: var(--ivory-bright);
+    border-color: #142238;
+    box-shadow: 0 1px 3px rgba(28, 46, 74, 0.2);
+  }
+  .btn-primary-lyon:hover:not(:disabled) {
+    background: var(--lyon-mid);
+    box-shadow: 0 3px 9px rgba(28, 46, 74, 0.25);
+  }
+
+  .btn-violet {
+    background: var(--blue-violet);
+    color: var(--ivory-bright);
+    border-color: var(--blue-violet-dark);
+    box-shadow: 0 1px 3px rgba(75, 87, 132, 0.24);
+  }
+  .btn-violet:hover:not(:disabled) {
+    background: var(--blue-violet-dark);
+    box-shadow: 0 3px 9px rgba(75, 87, 132, 0.3);
+  }
+
+  .btn-khaki {
+    background: var(--khaki-rich);
+    color: var(--ivory-bright);
+    border-color: var(--khaki-dark);
+    box-shadow: 0 1px 3px rgba(109, 92, 49, 0.24);
+  }
+  .btn-khaki:hover:not(:disabled) {
+    background: #7A6736;
+    box-shadow: 0 3px 9px rgba(109, 92, 49, 0.3);
+  }
+
+  .btn-soft-paper {
+    background: var(--ivory-bright);
+    color: var(--lyon-blue);
+    border-color: var(--ivory-border);
+  }
+  .btn-soft-paper:hover:not(:disabled) {
+    background: #FFFFFF;
+    border-color: var(--khaki);
+  }
+
+  .btn-ghost-paper {
+    background: transparent;
+    color: var(--lyon-blue);
+    border-color: var(--ivory-border);
+  }
+  .btn-ghost-paper:hover:not(:disabled) {
+    background: rgba(166, 146, 90, 0.14);
+    border-color: var(--khaki);
+  }
+
+  .btn-export {
+    background: rgba(94, 107, 156, 0.28);
+    color: var(--ivory-bright);
+    border-color: rgba(198, 204, 226, 0.35);
+  }
+  .btn-export:hover:not(:disabled) {
+    background: var(--blue-violet);
+    border-color: var(--blue-violet-light);
+  }
+
+  .btn-export-pdf {
+    background: rgba(166, 146, 90, 0.28);
+    color: var(--ivory-bright);
+    border-color: rgba(196, 178, 125, 0.48);
+  }
+  .btn-export-pdf:hover:not(:disabled) {
+    background: var(--khaki-rich);
+    border-color: var(--khaki-light);
+  }
+
+  .btn-danger {
+    background: rgba(111, 61, 59, 0.72);
+    color: #F6E6E2;
+    border-color: rgba(214, 158, 150, 0.3);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--umber-btn-hover);
+    border-color: rgba(214, 158, 150, 0.5);
+  }
+
+  .btn-icon {
+    padding: 5px 9px;
+    font-size: 13px;
+    min-width: 30px;
+    justify-content: center;
+  }
+
+  /* Área principal em tela dividida */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* Painel Esquerdo: PDF */
+  .left-pane {
+    width: 47%;
+    min-width: 290px;
+    display: flex;
+    flex-direction: column;
+    background: #1B2940;
+  }
+
+  .resizer {
+    width: 7px;
+    cursor: col-resize;
+    background: var(--lyon-deep);
+    flex-shrink: 0;
+    position: relative;
+    border-left: 1px solid rgba(196, 178, 125, 0.15);
+    border-right: 1px solid rgba(28, 46, 74, 0.28);
+    transition: background-color 0.2s ease;
+  }
+  .resizer::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 3px;
+    height: 44px;
+    border-radius: 999px;
+    background: rgba(196, 178, 125, 0.42);
+    transition: background-color 0.2s ease, height 0.2s ease;
+  }
+  .resizer:hover { background: var(--lyon-mid); }
+  .resizer:hover::after {
+    background: var(--khaki-light);
+    height: 64px;
+  }
+
+  .right-pane {
+    flex: 1;
+    min-width: 340px;
+    display: flex;
+    flex-direction: column;
+    background: var(--ivory-desk);
+  }
+
+  .pdf-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #1A2B45;
+    border-bottom: 1px solid rgba(244, 237, 224, 0.1);
+    font-size: 13px;
+    color: #DED7C8;
+    flex-wrap: wrap;
+  }
+
+  .pdf-toolbar input[type="number"] {
+    width: 60px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(244, 237, 224, 0.22);
+    background: var(--lyon-deep);
+    color: var(--ivory-bright);
+    text-align: center;
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pdf-toolbar input[type="number"]:focus {
+    outline: none;
+    border-color: var(--khaki-light);
+    box-shadow: 0 0 0 2px rgba(196, 178, 125, 0.2);
+  }
+
+  .pdf-hint {
+    background: linear-gradient(90deg, rgba(94, 107, 156, 0.28) 0%, rgba(28, 46, 74, 0.65) 100%);
+    color: #DAE0F2;
+    font-size: 12.5px;
+    padding: 6px 12px;
+    border-bottom: 1px solid rgba(244, 237, 224, 0.08);
+    border-left: 3px solid var(--khaki);
+    letter-spacing: 0.01em;
+  }
+
+  .pdf-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 18px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: #2B3442;
+  }
+
+  .pdf-empty {
+    margin: auto;
+    max-width: 400px;
+    text-align: center;
+    color: #DCD5C7;
+    border: 1.5px dashed rgba(196, 178, 125, 0.52);
+    border-radius: 14px;
+    padding: 40px 28px;
+    background: rgba(19, 32, 53, 0.62);
+    box-shadow: 0 12px 34px rgba(8, 15, 28, 0.35);
+    backdrop-filter: blur(4px);
+  }
+  .pdf-empty-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px auto;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background: rgba(94, 107, 156, 0.22);
+    border: 1px solid rgba(198, 204, 226, 0.32);
+    color: var(--khaki-light);
+  }
+  .pdf-empty h3 {
+    margin: 0 0 8px 0;
+    color: var(--ivory-bright);
+    font-family: var(--heading-font);
+    font-size: 23px;
+    font-weight: 600;
+  }
+  .pdf-empty p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 0 0 20px 0;
+    color: #CFC8BA;
+  }
+
+  /* Melhoria 1: Palco limpo estilo Edge, 1:1 com pixels físicos */
+  .canvas-stage {
+    position: relative;
+    display: none;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38), 0 1px 4px rgba(0, 0, 0, 0.24);
+    border-radius: 2px;
+    background: #FFFFFF;
+    user-select: none;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  #pdf-canvas {
+    display: block;
+    image-rendering: auto;
+  }
+  #selection-overlay { position: absolute; inset: 0; cursor: crosshair; }
+  #selection-box {
+    position: absolute;
+    border: 2px solid var(--blue-violet);
+    background: rgba(94, 107, 156, 0.18);
+    box-shadow: 0 0 0 1px rgba(196, 178, 125, 0.65), inset 0 0 0 1px rgba(250, 246, 238, 0.45);
+    display: none;
+    pointer-events: none;
+    border-radius: 2px;
+  }
+
+  /* Painel Direito: Barra de etapas */
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    background: linear-gradient(180deg, var(--ivory-buff) 0%, var(--ivory-warm) 100%);
+    border-bottom: 1px solid var(--ivory-border);
+    box-shadow: 0 1px 4px rgba(28, 46, 74, 0.06);
+    flex-wrap: wrap;
+    z-index: 5;
+  }
+
+  .typography-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: rgba(250, 246, 238, 0.85);
+    border: 1px solid var(--ivory-border);
+    flex-wrap: wrap;
+  }
+  .typography-controls select {
+    border: none;
+    background: transparent;
+    color: var(--lyon-blue);
+    font-family: var(--ui-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 3px 4px;
+    cursor: pointer;
+    outline: none;
+  }
+  .typography-controls select option {
+    background: #FAF6EE;
+    color: #1C2E4A;
+  }
+  .ctrl-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--ivory-border);
+    margin: 0 3px;
+  }
+  .font-btn {
+    padding: 2px 7px;
+    font-size: 12px;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--lyon-blue);
+    border: 1px solid transparent;
+    font-weight: 700;
+  }
+  .font-btn:hover:not(:disabled) {
+    background: var(--khaki-soft);
+    border-color: var(--khaki-border);
+  }
+
+  /* Mesa quente / noturna ao redor da folha */
+  .overleaf-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 24px 20px 44px 20px;
+    background: radial-gradient(circle at 50% 0%, #EAE2D1 0%, var(--ivory-desk) 55%, var(--ivory-desk-edge) 100%);
+    transition: background 0.25s ease;
+  }
+  .overleaf-scroll.desk-noturno {
+    background: radial-gradient(circle at 50% 0%, #1C2D47 0%, #121E31 60%, #0D1626 100%);
+  }
+
+  /* Base comum do papel */
+  .paper {
+    max-width: 794px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #F9F5EC 0%, var(--ivory-buff) 100%);
+    color: var(--ink);
+    padding: 44px 52px 52px 52px;
+    border-radius: 5px;
+    box-shadow:
+      0 10px 30px rgba(28, 46, 74, 0.12),
+      0 2px 6px rgba(28, 46, 74, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    border: 1px solid #D8CEB7;
+    min-height: 1123px;
+    font-family: var(--paper-font);
+    font-weight: var(--paper-weight);
+    font-size: var(--paper-size);
+    line-height: 1.66;
+    font-feature-settings: "kern" 1, "liga" 1;
+    text-rendering: optimizeLegibility;
+    hyphens: auto;
+    transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+  }
+
+  /* =========================================================
+     TEMAS DE PAPEL DE FUNDO
+     ========================================================= */
+
+  /* 1) Caderno Escolar A4 (Pautas SVG nítidas acopladas a pixels físicos) */
+  .paper.paper-caderno {
+    max-width: 794px;
+    min-height: 1123px;
+    padding: 0 36px 56px 76px;
+    color: #1A2B4C;
+    border-radius: 3px 6px 6px 3px;
+    border: 1px solid #CDD5E0;
+    background-color: #FCFBF6;
+    background-origin: padding-box;
+    background-attachment: local;
+    background-image:
+      radial-gradient(
+        circle at 20px calc(var(--caderno-line) * 0.5),
+        #DED6C3 0px,
+        #DED6C3 4.3px,
+        rgba(28, 46, 74, 0.22) 4.8px,
+        transparent 5.6px
+      ),
+      linear-gradient(
+        90deg,
+        transparent 54px,
+        rgba(214, 78, 92, 0.52) 54px,
+        rgba(214, 78, 92, 0.52) 55.5px,
+        transparent 55.5px,
+        transparent 58px,
+        rgba(214, 78, 92, 0.22) 58px,
+        rgba(214, 78, 92, 0.22) 59px,
+        transparent 59px
+      ),
+      var(--caderno-bg-svg);
+    background-size: 100% var(--caderno-line), 100% 100%, 16px var(--caderno-line);
+    background-position: 0 0, 0 0, 0 0;
+    background-repeat: repeat-y, no-repeat, repeat;
+    box-shadow:
+      0 12px 34px rgba(20, 38, 68, 0.16),
+      0 2px 6px rgba(20, 38, 68, 0.08),
+      inset 4px 0 10px rgba(28, 46, 74, 0.04);
+    line-height: var(--caderno-line);
+  }
+
+  .paper.paper-caderno .doc-header {
+    background: #FCFBF6;
+    margin: 0 -36px 0 -16px;
+    padding: 26px 36px 16px 16px;
+    border-bottom: 2px solid rgba(68, 134, 214, 0.55);
+    border-top-right-radius: 5px;
+  }
+  .paper.paper-caderno .doc-header::after {
+    background: rgba(68, 134, 214, 0.26);
+    bottom: -5px;
+  }
+  .paper.paper-caderno .doc-kicker { color: #3E6FAE; }
+  .paper.paper-caderno .doc-header h1 { color: #143266; }
+  .paper.paper-caderno .doc-header .subtitle { color: #3D5B8A; }
+
+  .paper.paper-caderno #notebook-content,
+  .paper.paper-caderno .entry,
+  .paper.paper-caderno .entry ul,
+  .paper.paper-caderno .entry ol,
+  .paper.paper-caderno .entry blockquote {
+    display: flow-root;
+  }
+
+  .paper.paper-caderno .entry {
+    border-bottom: none;
+    margin: 0;
+    padding: 0 0 var(--caderno-line) 0;
+    position: relative;
+  }
+  .paper.paper-caderno .entry::after {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    bottom: calc(var(--caderno-line) - var(--caderno-rule-y) - var(--caderno-rule-h));
+    border-bottom: 1px dashed rgba(68, 134, 214, 0.45);
+    pointer-events: none;
+  }
+  .paper.paper-caderno .entry:last-child::after { display: none; }
+
+  .paper.paper-caderno .entry .entry-badge {
+    display: flex;
+    width: fit-content;
+    margin: 0;
+  }
+  .paper.paper-caderno .entry .crop-preview {
+    background: #FFFFFF;
+    border: 1px solid rgba(68, 134, 214, 0.30);
+    box-shadow: 0 3px 10px rgba(26, 43, 76, 0.09);
+    margin: 0;
+  }
+  .paper.paper-caderno .entry .lean-status-box { margin: 0; }
+
+  .paper.paper-caderno .entry p,
+  .paper.paper-caderno .entry li {
+    margin: 0;
+    padding: 0;
+    line-height: var(--caderno-line);
+  }
+  .paper.paper-caderno .entry-body > p + p,
+  .paper.paper-caderno blockquote > p + p {
+    margin-top: var(--caderno-line);
+  }
+
+  .paper.paper-caderno .entry-body > h2 {
+    color: #143266;
+    font-size: 1.32em;
+    border-bottom: none;
+    margin: var(--caderno-line) 0 0 0;
+    padding: 0;
+    line-height: var(--caderno-line);
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent var(--caderno-rule-y),
+      rgba(43, 92, 168, 0.54) var(--caderno-rule-y),
+      rgba(43, 92, 168, 0.54) calc(var(--caderno-rule-y) + var(--caderno-rule-h)),
+      transparent calc(var(--caderno-rule-y) + var(--caderno-rule-h))
+    );
+    background-size: 100% var(--caderno-line);
+    background-repeat: repeat-y;
+    background-position: 0 0;
+  }
+  .paper.paper-caderno .entry-body > h3,
+  .paper.paper-caderno blockquote > h3 {
+    color: #2B4B80;
+    font-size: 1.15em;
+    margin: var(--caderno-line) 0 0 0;
+    padding: 0;
+    line-height: var(--caderno-line);
+  }
+  .paper.paper-caderno .entry-body > h4,
+  .paper.paper-caderno blockquote > h4 {
+    color: #2B4B80;
+    font-size: 1.04em;
+    font-weight: 700;
+    margin: var(--caderno-line) 0 0 0;
+    padding: 0;
+    line-height: var(--caderno-line);
+  }
+
+  .paper.paper-caderno .entry ul,
+  .paper.paper-caderno .entry ol {
+    margin: 0;
+    padding: 0 0 0 1.45em;
+  }
+
+  .paper.paper-caderno .entry-body > blockquote {
+    background: rgba(68, 134, 214, 0.06);
+    border: none;
+    border-left: 3.5px solid #3B7AC9;
+    box-shadow: inset 0 0 0 1px rgba(68, 134, 214, 0.24);
+    color: #182948;
+    margin: 0;
+    padding: 0 18px;
+    border-radius: 0 7px 7px 0;
+  }
+  .paper.paper-caderno blockquote .katex-display {
+    background: transparent !important;
+    padding: 0 6px;
+    margin: 0;
+  }
+
+  .paper.paper-caderno .entry-body > table {
+    background: transparent;
+    margin: 0;
+  }
+  .paper.paper-caderno th {
+    background: rgba(68, 134, 214, 0.14);
+    color: #142B54;
+    border-top: 1.5px solid #2A528A;
+    border-bottom: 1px solid rgba(68, 134, 214, 0.55);
+  }
+  .paper.paper-caderno td {
+    background: transparent;
+    border-bottom: 1px solid rgba(68, 134, 214, 0.28);
+  }
+  .paper.paper-caderno .entry-body > pre { margin: 0; }
+  .paper.paper-caderno hr {
+    border: none;
+    margin: 0;
+    height: var(--caderno-line);
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent var(--caderno-rule-y),
+      rgba(68, 134, 214, 0.52) var(--caderno-rule-y),
+      rgba(68, 134, 214, 0.52) calc(var(--caderno-rule-y) + var(--caderno-rule-h)),
+      transparent calc(var(--caderno-rule-y) + var(--caderno-rule-h))
+    );
+  }
+
+  .paper.paper-caderno strong { color: #0F1E3A; font-weight: 700; }
+  .paper.paper-caderno sup, .paper.paper-caderno sub { line-height: 0; }
+  .paper.paper-caderno code {
+    background: rgba(68, 134, 214, 0.11);
+    color: #132A52;
+    border-color: rgba(68, 134, 214, 0.28);
+    padding: 0 5px;
+    line-height: 0;
+    vertical-align: baseline;
+  }
+  .paper.paper-caderno pre code {
+    background: transparent;
+    color: inherit;
+    border: none;
+    padding: 0;
+    line-height: inherit;
+  }
+
+  .paper.paper-caderno .katex {
+    color: #132444;
+    font-size: 0.94em;
+    line-height: 0;
+    vertical-align: baseline;
+  }
+  .paper.paper-caderno .katex-display {
+    background: transparent !important;
+    border-radius: 0;
+    padding: 0 6px;
+    margin: 0;
+  }
+  .paper.paper-caderno .katex-display .katex {
+    font-size: 1em;
+    line-height: normal;
+  }
+
+  .paper.paper-caderno .empty-state {
+    background: transparent;
+    border-radius: 8px;
+    padding: 32px 20px 26px 20px;
+  }
+  .paper.paper-caderno .empty-ornament { color: #4486D6; }
+  .paper.paper-caderno .empty-state h2 {
+    color: #143266;
+    border-bottom: none;
+    background-image: none;
+    margin: 4px 0 10px 0;
+    line-height: 1.25;
+  }
+  .paper.paper-caderno .empty-lead { color: #3D5B8A; line-height: 1.5; }
+  .paper.paper-caderno .step-list {
+    background: rgba(68, 134, 214, 0.065);
+    border: 1px solid rgba(68, 134, 214, 0.28);
+    border-left: 3.5px solid #4486D6;
+    color: #1A2B4C;
+    line-height: 1.65;
+  }
+  .paper.paper-caderno .step-list li { line-height: 1.65; margin-bottom: 5px; }
+
+  /* 2) Ivory Buff */
+  .paper.paper-ivory {
+    max-width: 794px;
+    min-height: 1123px;
+    background: linear-gradient(180deg, #F9F5EC 0%, var(--ivory-buff) 100%);
+    color: var(--ink);
+    border: 1px solid #D8CEB7;
+  }
+
+  /* 3) Folha A4 Branca Lisa */
+  .paper.paper-a4-liso {
+    max-width: 794px;
+    min-height: 1123px;
+    padding: 48px 54px 56px 54px;
+    background: #FFFFFF;
+    color: #1E2430;
+    border: 1px solid #D4DAE3;
+    border-radius: 3px;
+    box-shadow: 0 12px 32px rgba(20, 34, 58, 0.14), 0 2px 6px rgba(20, 34, 58, 0.06);
+  }
+
+  /* 4) Folha A4 Quadriculada */
+  .paper.paper-quadriculado {
+    max-width: 794px;
+    min-height: 1123px;
+    padding: 42px 48px 56px 48px;
+    background-color: #FCFDFF;
+    background-attachment: local;
+    background-image:
+      linear-gradient(rgba(74, 144, 217, 0.28) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74, 144, 217, 0.28) 1px, transparent 1px),
+      linear-gradient(rgba(74, 144, 217, 0.14) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74, 144, 217, 0.14) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    color: #1A2A46;
+    border: 1px solid #CBD6E6;
+    border-radius: 3px;
+    box-shadow: 0 12px 32px rgba(20, 34, 58, 0.14), 0 2px 6px rgba(20, 34, 58, 0.06);
+  }
+  .paper.paper-quadriculado .katex-display { background: transparent; padding: 8px 12px; }
+  .paper.paper-quadriculado .doc-header {
+    background: rgba(252, 253, 255, 0.92);
+    padding: 12px 16px 16px 16px;
+    border-radius: 4px 4px 0 0;
+  }
+  .paper.paper-quadriculado .crop-preview { background: #FFFFFF; border-color: rgba(74, 144, 217, 0.30); }
+
+  /* 5) Folha A4 Pontilhada */
+  .paper.paper-pontilhado {
+    max-width: 794px;
+    min-height: 1123px;
+    padding: 44px 50px 56px 50px;
+    background-color: #FCFBF6;
+    background-attachment: local;
+    background-image: radial-gradient(rgba(94, 107, 156, 0.34) 1.25px, transparent 1.25px);
+    background-size: 24px 24px;
+    background-position: 12px 12px;
+    color: #1E2738;
+    border: 1px solid #D6D0C0;
+    border-radius: 4px;
+    box-shadow: 0 12px 32px rgba(20, 34, 58, 0.13), 0 2px 6px rgba(20, 34, 58, 0.06);
+  }
+
+  /* 6) Tema Noturno */
+  .paper.paper-noturno {
+    max-width: 794px;
+    min-height: 1123px;
+    background: linear-gradient(180deg, #1B2C46 0%, #16243A 100%);
+    color: #EDE6D6;
+    border: 1px solid rgba(196, 178, 125, 0.30);
+    box-shadow: 0 14px 36px rgba(5, 10, 20, 0.45), inset 0 1px 0 rgba(250, 246, 238, 0.05);
+  }
+  .paper.paper-noturno .doc-header { border-bottom-color: rgba(196, 178, 125, 0.55); }
+  .paper.paper-noturno .doc-header::after { background: rgba(196, 178, 125, 0.25); }
+  .paper.paper-noturno .doc-kicker { color: var(--khaki-light); }
+  .paper.paper-noturno .doc-header h1 { color: var(--ivory-bright); }
+  .paper.paper-noturno .doc-header .subtitle { color: var(--blue-violet-light); }
+  .paper.paper-noturno h2 { color: var(--khaki-light); border-bottom-color: rgba(196, 178, 125, 0.35); }
+  .paper.paper-noturno h3 { color: #C2CAEB; }
+  .paper.paper-noturno strong { color: #FAF4E6; }
+  .paper.paper-noturno .entry { border-bottom-color: rgba(196, 178, 125, 0.22); }
+  .paper.paper-noturno blockquote {
+    background: rgba(37, 59, 93, 0.55);
+    border-left-color: #92A0D4;
+    border-color: rgba(146, 160, 212, 0.28);
+    border-left-width: 4px;
+    color: #EFE8D8;
+  }
+  .paper.paper-noturno th {
+    background: rgba(49, 75, 114, 0.55);
+    color: #F4EAD2;
+    border-top-color: var(--khaki-light);
+    border-bottom-color: rgba(196, 178, 125, 0.45);
+  }
+  .paper.paper-noturno td { border-bottom-color: rgba(244, 237, 224, 0.14); }
+  .paper.paper-noturno code {
+    background: rgba(244, 237, 224, 0.10);
+    color: #F4E9CC;
+    border-color: rgba(196, 178, 125, 0.22);
+  }
+  .paper.paper-noturno pre { background: #0D1626; border-top-color: var(--khaki-light); }
+  .paper.paper-noturno pre code { background: transparent; border: none; color: inherit; }
+  .paper.paper-noturno .katex { color: #F5EFE0; }
+  .paper.paper-noturno .crop-preview { background: #F6F1E6; border-color: rgba(196, 178, 125, 0.45); }
+  .paper.paper-noturno .crop-preview img { mix-blend-mode: normal; }
+  .paper.paper-noturno .crop-caption { color: #4A5260; }
+  .paper.paper-noturno .badge-explain { background: rgba(110, 145, 200, 0.22); color: #D7E4F8; border-color: rgba(155, 185, 230, 0.35); }
+  .paper.paper-noturno .badge-formal { background: rgba(145, 155, 210, 0.22); color: #E2E5F8; border-color: rgba(175, 185, 230, 0.35); }
+  .paper.paper-noturno .badge-lean-ok { background: rgba(95, 155, 105, 0.22); color: #CAE6CC; border-color: rgba(135, 190, 140, 0.35); }
+  .paper.paper-noturno .badge-lean-warn { background: rgba(196, 178, 125, 0.20); color: #EAE0C2; border-color: rgba(196, 178, 125, 0.38); }
+  .paper.paper-noturno .badge-chat { background: rgba(150, 130, 190, 0.22); color: #E4DBF2; border-color: rgba(185, 165, 220, 0.35); }
+  .paper.paper-noturno .lean-ok { background: rgba(68, 118, 76, 0.24); border-color: rgba(130, 185, 136, 0.35); color: #D2E9D4; }
+  .paper.paper-noturno .lean-warn { background: rgba(166, 146, 90, 0.20); border-color: rgba(196, 178, 125, 0.4); color: #EDE1C0; }
+  .paper.paper-noturno .empty-state { color: #CBC4B5; }
+  .paper.paper-noturno .empty-state h2 { color: var(--ivory-bright); }
+  .paper.paper-noturno .empty-lead { color: var(--blue-violet-light); }
+  .paper.paper-noturno .step-list {
+    background: rgba(31, 48, 74, 0.72);
+    border-color: rgba(196, 178, 125, 0.26);
+    border-left-color: var(--khaki-light);
+    color: #ECE5D5;
+  }
+
+  /* Tipografia interna do documento */
+  .doc-header {
+    text-align: center;
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+    border-bottom: 2px solid var(--lyon-blue);
+    position: relative;
+  }
+  .doc-header::after {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    height: 1px;
+    background: var(--khaki);
+    opacity: 0.85;
+  }
+  .doc-kicker {
+    font-family: var(--ui-font);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--khaki-dark);
+    margin-bottom: 6px;
+  }
+  .doc-header h1 {
+    font-family: var(--paper-heading-font);
+    font-size: 31px;
+    font-weight: 600;
+    color: var(--lyon-blue);
+    letter-spacing: 0.015em;
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+  }
+  .doc-header .subtitle {
+    font-family: var(--paper-font);
+    font-size: 0.88em;
+    color: var(--blue-violet-dark);
+    font-style: italic;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .entry {
+    margin-bottom: 32px;
+    padding-bottom: 26px;
+    border-bottom: 1px solid rgba(166, 146, 90, 0.36);
+    animation: fadeUp 0.28s ease-out;
+    position: relative;
+  }
+  .entry:last-child { border-bottom: none; padding-bottom: 8px; margin-bottom: 10px; }
+
+  .entry-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--ui-font);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 4px 11px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+    border: 1px solid transparent;
+    line-height: 1.2;
+  }
+  .badge-explain { background: #E2E7F0; color: var(--lyon-blue); border-color: #C0CADC; }
+  .badge-formal { background: var(--blue-violet-soft); color: var(--blue-violet-dark); border-color: var(--blue-violet-line); }
+  .badge-lean-ok { background: var(--sage-bg); color: var(--sage-ink); border-color: var(--sage-line); }
+  .badge-lean-warn { background: var(--khaki-soft); color: var(--khaki-dark); border-color: var(--khaki-border); }
+  .badge-chat { background: #EAE5F0; color: #4A4066; border-color: #CDC3DA; }
+
+  .crop-preview {
+    background: var(--ivory-bright);
+    border: 1px solid #DCD2BC;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 18px;
+    text-align: center;
+    box-shadow: inset 0 1px 3px rgba(28, 46, 74, 0.05);
+  }
+  .crop-preview img {
+    max-width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    border-radius: 3px;
+    mix-blend-mode: multiply;
+  }
+  .crop-caption {
+    font-family: var(--ui-font);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    margin-top: 7px;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+  }
+
+  .paper h2 {
+    font-family: var(--paper-heading-font);
+    font-size: 1.38em;
+    font-weight: 600;
+    color: var(--lyon-blue);
+    border-bottom: 1px solid rgba(166, 146, 90, 0.55);
+    padding-bottom: 5px;
+    margin: 1.4em 0 0.7em 0;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+  }
+  .paper h3 {
+    font-family: var(--paper-heading-font);
+    font-size: 1.18em;
+    font-weight: 600;
+    color: var(--blue-violet-dark);
+    margin: 1.15em 0 0.45em 0;
+    line-height: 1.35;
+  }
+  .paper p { margin: 0.65em 0 0.9em 0; text-align: justify; }
+  .paper strong { color: var(--lyon-blue); font-weight: 700; }
+  .paper ul, .paper ol { padding-left: 1.45em; margin: 0.5em 0 0.95em 0; }
+  .paper li { margin-bottom: 0.35em; }
+
+  .paper blockquote {
+    margin: 16px 0;
+    padding: 13px 20px;
+    background: #EFE9DB;
+    border-left: 4px solid var(--blue-violet);
+    border-top: 1px solid rgba(188, 194, 220, 0.45);
+    border-right: 1px solid rgba(188, 194, 220, 0.45);
+    border-bottom: 1px solid rgba(188, 194, 220, 0.45);
+    border-radius: 0 8px 8px 0;
+    color: var(--ink);
+  }
+  .paper blockquote p:first-child { margin-top: 0; }
+  .paper blockquote p:last-child { margin-bottom: 0; }
+
+  .paper table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.95em;
+    line-height: 1.45;
+  }
+  .paper th {
+    background: #E5E0D2;
+    color: var(--lyon-blue);
+    font-family: var(--paper-heading-font);
+    font-weight: 700;
+    border-top: 1.5px solid var(--lyon-blue);
+    border-bottom: 1px solid var(--khaki);
+    padding: 8px 10px;
+    text-align: left;
+  }
+  .paper td { border-bottom: 1px solid #D9D0BC; padding: 7px 10px; }
+
+  .paper pre {
+    background: var(--lyon-deep);
+    color: var(--ivory-buff);
+    padding: 15px 18px;
+    border-radius: 8px;
+    border-top: 2px solid var(--khaki);
+    overflow-x: auto;
+    font-family: var(--mono-font);
+    font-size: 13px;
+    line-height: 1.56;
+    box-shadow: 0 4px 14px rgba(19, 32, 53, 0.16);
+    text-align: left;
+  }
+  .paper code {
+    font-family: var(--mono-font);
+    background: #EAE2D0;
+    color: var(--lyon-blue);
+    padding: 1.5px 5.5px;
+    border-radius: 4px;
+    font-size: 0.80em;
+    border: 1px solid rgba(166, 146, 90, 0.25);
+  }
+  .paper pre code { background: transparent; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+  .paper .katex { font-size: 0.98em; color: #192131; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: 8px 0; margin: 1.05em 0; }
+
+  .lean-status-box {
+    font-family: var(--ui-font);
+    font-size: 13.5px;
+    line-height: 1.45;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin: 12px 0 16px 0;
+  }
+  .lean-ok { background: var(--sage-bg); border: 1px solid var(--sage-line); color: var(--sage-ink); }
+  .lean-warn { background: var(--khaki-soft); border: 1px solid var(--khaki-border); color: var(--khaki-dark); }
+  .lean-log {
+    margin-top: 9px;
+    background: var(--lyon-deep);
+    color: var(--ivory-buff);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: var(--mono-font);
+    font-size: 12px;
+    white-space: pre-wrap;
+    max-height: 190px;
+    overflow-y: auto;
+  }
+
+  /* Estado inicial */
+  .empty-state {
+    text-align: center;
+    padding: 36px 18px 26px 18px;
+    color: var(--ink-muted);
+    font-family: var(--paper-font);
+  }
+  .empty-ornament {
+    font-family: var(--paper-heading-font);
+    font-size: 28px;
+    color: var(--khaki);
+    margin-bottom: 6px;
+    letter-spacing: 0.25em;
+    line-height: 1.2;
+  }
+  .empty-state h2 {
+    border: none;
+    color: var(--lyon-blue);
+    font-family: var(--paper-heading-font);
+    font-size: 27px;
+    margin: 4px 0 10px 0;
+    text-align: center;
+  }
+  .empty-lead {
+    font-size: 0.96em;
+    font-style: italic;
+    color: var(--blue-violet-dark);
+    margin: 0 auto 22px auto;
+    max-width: 460px;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .step-list {
+    text-align: left;
+    max-width: 490px;
+    margin: 0 auto;
+    padding: 18px 24px 18px 40px;
+    background: #EFE9DA;
+    border: 1px solid #DDD2BA;
+    border-left: 3.5px solid var(--khaki);
+    border-radius: 0 10px 10px 0;
+    line-height: 1.65;
+    font-size: 0.96em;
+    color: var(--ink);
+  }
+  .step-list li { margin-bottom: 5px; }
+
+  /* Barra de perguntas */
+  .ask-bar {
+    display: flex;
+    gap: 9px;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, var(--ivory-warm) 0%, var(--ivory-buff) 100%);
+    border-top: 1px solid var(--ivory-border);
+  }
+  .ask-bar input {
+    flex: 1;
+    padding: 9px 13px;
+    border-radius: 8px;
+    border: 1px solid #CFC3A8;
+    background: var(--ivory-bright);
+    color: var(--ink);
+    font-family: var(--ui-font);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .ask-bar input::placeholder { color: #7C7769; }
+  .ask-bar input:focus {
+    border-color: var(--blue-violet);
+    box-shadow: 0 0 0 3px rgba(94, 107, 156, 0.2);
+  }
+
+  /* Barra de Status */
+  .statusbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 14px;
+    background: var(--lyon-deep);
+    color: var(--blue-violet-light);
+    font-size: 12px;
+    border-top: 1px solid rgba(166, 146, 90, 0.35);
+    letter-spacing: 0.015em;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    color: var(--ivory-buff);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--khaki-light); }
+  .status-busy { color: var(--khaki-light); font-weight: 600; }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+  .status-busy .status-dot { background: var(--khaki-light); animation: pulseDot 1.1s ease-in-out infinite; }
+
+  /* Modal de Configurações */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 24, 42, 0.68);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+  .modal {
+    background: var(--ivory-bright);
+    color: var(--ink);
+    width: 600px;
+    max-width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 13px;
+    box-shadow: 0 24px 60px rgba(8, 15, 28, 0.5);
+    border: 1px solid var(--khaki-border);
+    animation: fadeUp 0.2s ease-out;
+  }
+  .modal-head {
+    background: linear-gradient(180deg, #16263F 0%, var(--lyon-blue) 100%);
+    color: var(--ivory-bright);
+    padding: 16px 24px;
+    border-bottom: 1.5px solid var(--khaki);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-family: var(--heading-font);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+  }
+  .modal-body { padding: 20px 24px 22px 24px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    color: var(--lyon-blue);
+  }
+  .field input[type="text"],
+  .field input[type="password"],
+  .field input[type="number"],
+  .field select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #CFC3A8;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: var(--ink);
+    font-family: var(--ui-font);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--blue-violet);
+    box-shadow: 0 0 0 3px rgba(94, 107, 156, 0.18);
+  }
+  .field input[type="checkbox"] { accent-color: var(--lyon-blue); width: 15px; height: 15px; }
+  .row-inline { display: flex; gap: 8px; align-items: center; }
+  .row-inline input { flex: 1; }
+  .field-hint { font-size: 12px; color: var(--ink-muted); margin-top: 5px; line-height: 1.45; }
+  .field-hint a { color: var(--blue-violet-dark); font-weight: 600; text-decoration-color: var(--khaki); }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #E2D9C6;
+  }
+
+  /* Seletor de provedor na topbar */
+  .provider-badge {
+    background: rgba(166, 146, 90, 0.16);
+    color: var(--ivory-bright);
+    border: 1px solid rgba(196, 178, 125, 0.45);
+    font-size: 12.5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .provider-badge:hover:not(:disabled) {
+    background: rgba(166, 146, 90, 0.28);
+    border-color: var(--khaki-light);
+  }
+  .provider-badge .prov-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6CCF7F;
+    display: inline-block;
+  }
+  .provider-badge.is-api .prov-dot { background: #7DB8FF; }
+  .provider-badge.is-web .prov-dot { background: #D8B4FF; }
+
+  /* Abas do Modal */
+  .cfg-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--ivory-border);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+  }
+  .cfg-tab {
+    background: var(--ivory-warm);
+    color: var(--ink-muted);
+    border: 1px solid var(--ivory-border);
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .cfg-tab.active {
+    background: var(--lyon-blue);
+    color: var(--ivory-bright);
+    border-color: var(--lyon-blue);
+  }
+  .cfg-pane { display: none; }
+  .cfg-pane.active { display: block; }
+  .cfg-test-box {
+    margin-top: 8px;
+    padding: 8px 11px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    background: var(--ivory-warm);
+    color: var(--ink);
+    border: 1px solid var(--ivory-border);
+    display: none;
+  }
+  .cfg-test-box.ok { display: block; background: var(--sage-bg); color: var(--sage-ink); border-color: var(--sage-line); }
+  .cfg-test-box.err { display: block; background: #F5E6E5; color: #742824; border-color: #D8B2AE; }
+  .cfg-test-box.wait { display: block; }
+  .cfg-divider { border: 0; border-top: 1px solid var(--ivory-border); margin: 14px 0; }
+  .cfg-active-radio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--khaki-soft);
+    border: 1px solid var(--khaki-border);
+    border-radius: 7px;
+    padding: 8px 11px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--lyon-blue);
+    cursor: pointer;
+  }
+
+  /* Card da Ponte Conta Web */
+  .web-bridge-card {
+    font-family: var(--ui-font);
+    background: var(--ivory-warm);
+    border: 1.5px solid var(--blue-violet-line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .paper.paper-noturno .web-bridge-card {
+    background: #1C2B45;
+    border-color: rgba(196, 178, 125, 0.45);
+    color: var(--ivory-buff);
+  }
+  .wb-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .wb-badge {
+    background: var(--blue-violet);
+    color: #fff;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .wb-action-label { font-size: 13px; font-weight: 700; opacity: 0.9; }
+  .wb-hint { font-size: 13px; margin: 4px 0 10px; opacity: 0.85; }
+  .wb-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .wb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--blue-violet-line);
+    background: var(--ivory-bright);
+    color: var(--lyon-blue);
+    font-family: var(--ui-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .wb-btn:hover { background: var(--blue-violet-soft); }
+  .wb-btn-open { background: var(--lyon-blue); color: var(--ivory-bright); border-color: var(--lyon-blue); }
+  .wb-btn-open:hover { background: var(--lyon-mid); }
+  .wb-btn-import { background: var(--blue-violet); color: #fff; border-color: var(--blue-violet-dark); }
+  .wb-btn-import:hover { background: var(--blue-violet-dark); }
+  .wb-prompt-details { margin-bottom: 10px; font-size: 12.5px; }
+  .wb-prompt-details summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }
+  .wb-prompt-source, .wb-paste-input {
+    width: 100%;
+    font-family: var(--mono-font);
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--ivory-border);
+    background: #fff;
+    color: #1F2531;
+    resize: vertical;
+  }
+  .wb-prompt-source { min-height: 92px; }
+  .wb-import-area label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+  .wb-import-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .wb-feedback { font-size: 12.5px; opacity: 0.85; }
+
+  /* =========================================================
+     MELHORIAS 2, 4, 5 E 6: BANNER WEB, CANETAS, ÁREA E ZOOM
+     ========================================================= */
+
+  /* Melhoria 2: Banner exclusivo da versão Conta Web (oculto nos demais modos) */
+  .web-mode-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    background: linear-gradient(90deg, #3A3463 0%, #4B437C 100%);
+    color: #F4F0FA;
+    font-size: 12.5px;
+    border-bottom: 1px solid rgba(216, 180, 255, 0.35);
+    flex-wrap: wrap;
+  }
+  .web-mode-banner.visible { display: flex; }
+  .web-mode-banner button {
+    padding: 4px 10px;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+  .web-mode-banner button:hover { background: rgba(255, 255, 255, 0.24); }
+
+  /* Barra de anotações manuais (canetas), escrita digitada e movimentação de área */
+  .notebook-tools-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: #EFE8D8;
+    border-bottom: 1px solid var(--ivory-border);
+    flex-wrap: wrap;
+    z-index: 4;
+  }
+  .tool-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+    border-radius: 7px;
+    background: rgba(250, 246, 238, 0.86);
+    border: 1px solid var(--ivory-border);
+  }
+  .tool-btn {
+    padding: 4px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--lyon-blue);
+    border: 1px solid transparent;
+  }
+  .tool-btn:hover:not(:disabled) {
+    background: var(--khaki-soft);
+    border-color: var(--khaki-border);
+  }
+  .tool-btn.active {
+    background: var(--lyon-blue);
+    color: var(--ivory-bright);
+    border-color: var(--lyon-blue);
+  }
+
+  .color-swatch {
+    width: 19px;
+    height: 19px;
+    min-width: 19px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(28, 46, 74, 0.22);
+    cursor: pointer;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+  .color-swatch.active {
+    border-color: var(--lyon-blue);
+    box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px var(--lyon-blue);
+    transform: scale(1.06);
+  }
+
+  .pen-width-slider {
+    width: 62px;
+    accent-color: var(--lyon-blue);
+    cursor: pointer;
+  }
+
+  .zoom-readout {
+    min-width: 40px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--lyon-blue);
+  }
+
+  /* Melhoria 6: Palco de Zoom da Folha A4 (lado direito) */
+  .paper-zoom-stage {
+    position: relative;
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+  .paper-zoom-stage > .paper {
+    position: relative;
+    width: 794px !important;
+    max-width: none !important;
+    margin: 0 !important;
+    transform-origin: top left;
+  }
+
+  /* Melhoria 4: Camada de tinta (caneta / marca-texto / borracha) */
+  .ink-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 6;
+    touch-action: none;
+  }
+  .ink-layer.interactive { pointer-events: auto; }
+  .ink-layer.cursor-pen { cursor: crosshair; }
+  .ink-layer.cursor-highlighter { cursor: cell; }
+  .ink-layer.cursor-eraser { cursor: not-allowed; }
+  .ink-print-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  /* Edição direta e blocos de anotação manual */
+  .paper.type-mode-active .entry-body,
+  .user-note-body {
+    outline: none;
+  }
+  .paper.type-mode-active .entry-body:hover,
+  .paper.type-mode-active .user-note-body:hover {
+    box-shadow: inset 0 0 0 1px rgba(94, 107, 156, 0.35);
+    border-radius: 4px;
+  }
+  .paper.type-mode-active .entry-body:focus,
+  .user-note-body:focus {
+    box-shadow: inset 0 0 0 1.5px var(--blue-violet);
+    background: rgba(94, 107, 156, 0.05);
+    border-radius: 4px;
+  }
+  .user-note-body {
+    min-height: 32px;
+    padding: 4px 6px;
+    cursor: text;
+  }
+  .user-note-body:empty::before {
+    content: "Digite suas anotações aqui... (dica: use $x^2$ e clique em Σ LaTeX para renderizar fórmulas)";
+    color: var(--ink-muted);
+    font-style: italic;
+    opacity: 0.72;
+  }
+  .badge-manual {
+    background: #EFE7D3;
+    color: var(--khaki-dark);
+    border-color: var(--khaki-border);
+  }
+  .paper.paper-noturno .badge-manual {
+    background: rgba(196, 178, 125, 0.22);
+    color: #F0E3C0;
+    border-color: rgba(196, 178, 125, 0.42);
+  }
+
+  /* Controles discretos de reorganização por bloco */
+  .entry-controls {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: flex;
+    gap: 3px;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+    z-index: 5;
+    background: rgba(250, 246, 238, 0.94);
+    border: 1px solid var(--ivory-border);
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .entry:hover .entry-controls,
+  .entry:focus-within .entry-controls { opacity: 1; }
+  .entry-ctrl-btn {
+    padding: 2px 6px;
+    font-size: 11.5px;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--lyon-blue);
+    border: none;
+  }
+  .entry-ctrl-btn:hover { background: var(--khaki-soft); }
+  .entry-ctrl-btn.del:hover { background: #F4DFDD; color: #7C2B27; }
+
+  /* Melhoria 5: Seleção e arraste de área no caderno */
+  .paper-area-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: none;
+    cursor: crosshair;
+    user-select: none;
+  }
+  .paper-area-overlay.active { display: block; }
+  .paper-area-box {
+    position: absolute;
+    display: none;
+    border: 2px dashed var(--blue-violet);
+    background: rgba(94, 107, 156, 0.12);
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65);
+  }
+  .paper-area-box.ready { cursor: grab; background: rgba(94, 107, 156, 0.10); }
+  .paper-area-box.ready:active { cursor: grabbing; }
+  .area-floating-bar {
+    position: absolute;
+    top: -34px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--lyon-blue);
+    color: var(--ivory-bright);
+    padding: 3px 6px;
+    border-radius: 6px;
+    font-family: var(--ui-font);
+    font-size: 11.5px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(10, 18, 32, 0.32);
+    cursor: default;
+  }
+  .area-floating-bar button {
+    padding: 2px 6px;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+  }
+  .area-floating-bar button:hover { background: rgba(255, 255, 255, 0.26); }
+  .area-selected {
+    outline: 2px solid rgba(94, 107, 156, 0.65);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* =========================================================
+     EXPORTAÇÃO PARA PDF / IMPRESSÃO A4
+     ========================================================= */
+  @page { size: A4 portrait; margin: 0; }
+
+  .pdf-export-body {
+    margin: 0;
+    padding: 0;
+    width: 794px;
+    background: transparent;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .pdf-bg-layer {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .pdf-page-frame {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0;
+    padding: 0;
+  }
+  .pdf-page-frame > thead > tr > td,
+  .pdf-page-frame > tfoot > tr > td,
+  .pdf-page-frame > tbody > tr > td {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+  .pdf-page-frame > thead { display: table-header-group; }
+  .pdf-page-frame > tfoot { display: table-footer-group; }
+
+  .pdf-spacer-top { height: 14mm; }
+  .pdf-spacer-bottom { height: 14mm; }
+  .pdf-theme-caderno .pdf-spacer-top { height: var(--caderno-line); }
+  .pdf-theme-caderno .pdf-spacer-bottom { height: var(--caderno-line); }
+
+  .pdf-content-sheet {
+    position: relative !important;
+    max-width: none !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-image: none !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    transform: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .pdf-content-sheet .entry { animation: none !important; }
+  .pdf-content-sheet .crop-preview,
+  .pdf-content-sheet .lean-status-box,
+  .pdf-content-sheet .katex-display,
+  .pdf-content-sheet pre,
+  .pdf-content-sheet blockquote,
+  .pdf-content-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .pdf-content-sheet .entry-badge,
+  .pdf-content-sheet h2,
+  .pdf-content-sheet h3,
+  .pdf-content-sheet h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .pdf-content-sheet p, .pdf-content-sheet li { orphans: 3; widows: 3; }
+  .pdf-content-sheet pre { white-space: pre-wrap; word-break: break-word; overflow-x: visible !important; }
+  .pdf-content-sheet .lean-log { max-height: none !important; overflow: visible !important; }
+  .pdf-content-sheet .katex-display { overflow: visible !important; }
+
+  @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body { height: auto !important; overflow: visible !important; background: transparent !important; }
+    .topbar,
+    .left-pane,
+    .resizer,
+    .stage-bar,
+    .web-mode-banner,
+    .notebook-tools-bar,
+    .entry-controls,
+    .paper-area-overlay,
+    .ask-bar,
+    .statusbar,
+    .modal-backdrop {
+      display: none !important;
+    }
+    .app-shell, .workspace, .right-pane, .overleaf-scroll {
+      display: block !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+    }
+    .paper-zoom-stage { width: auto !important; height: auto !important; }
+    .paper-zoom-stage > .paper { transform: none !important; width: 100% !important; }
+  }
+</style>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="apple-touch-icon" href="/icon-256.png" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#132035" />
+</head>
+<body>
+<div class="app-shell">
+  <div class="topbar">
+    <div class="brand-wrap">
+      <span class="brand-mark">∫</span>
+      <span class="brand">MathStudy Studio</span>
+      <span class="brand-sub">Atelier</span>
+    </div>
+    <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" style="display:none" />
+    <button class="btn-ivory" id="btn-open-pdf">Abrir PDF</button>
+    <button class="provider-badge" id="btn-provider-badge" title="Clique para trocar entre IA Local, API ou Conta Web">
+      <span class="prov-dot"></span>
+      <span id="provider-badge-text">Ollama · auto</span>
+    </button>
+    <button class="btn-lyon" id="btn-settings">⚙ Configurações</button>
+    <div class="spacer"></div>
+    <button class="btn-export-pdf" id="btn-export-pdf" title="Exportar caderno atual para arquivo PDF (A4)">Exportar PDF</button>
+    <button class="btn-export" id="btn-export-tex" title="Exportar código-fonte LaTeX">Exportar .tex</button>
+    <button class="btn-danger" id="btn-clear">Limpar</button>
+  </div>
+
+  <div class="workspace">
+    <div class="left-pane" id="left-pane">
+      <div class="pdf-toolbar">
+        <button class="btn-lyon btn-icon" id="btn-prev" disabled title="Página anterior">◀</button>
+        <span>Pág.</span>
+        <input type="number" id="page-input" min="1" value="1" disabled />
+        <span id="page-total">/ 0</span>
+        <button class="btn-lyon btn-icon" id="btn-next" disabled title="Próxima página">▶</button>
+        <div class="spacer"></div>
+        <span>Zoom</span>
+        <button class="btn-lyon btn-icon" id="btn-zoom-out" disabled title="Diminuir zoom">−</button>
+        <span id="zoom-label" style="min-width:42px; text-align:center; font-weight:600;">100%</span>
+        <button class="btn-lyon btn-icon" id="btn-zoom-in" disabled title="Aumentar zoom">+</button>
+        <button class="btn-lyon btn-icon" id="btn-pdf-fit" disabled title="Ajustar página à largura do painel">Ajustar</button>
+      </div>
+      <div class="pdf-hint">
+        Clique e arraste um retângulo sobre a fórmula ou teorema no livro abaixo para enviar ao caderno (Ctrl + scroll para dar zoom).
+      </div>
+      <div class="pdf-scroll" id="pdf-dropzone">
+        <div class="pdf-empty" id="pdf-empty">
+          <div class="pdf-empty-icon">∂</div>
+          <h3>Abra seu livro de Cálculo ou Física</h3>
+          <p>Escolha um arquivo pelo botão abaixo ou <b>arraste o PDF</b> diretamente para esta mesa.</p>
+          <button class="btn-violet" id="btn-open-pdf-2">Escolher Livro PDF</button>
+        </div>
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="pdf-canvas"></canvas>
+          <div id="selection-overlay">
+            <div id="selection-box"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="resizer" id="resizer" title="Arraste para redimensionar os painéis"></div>
+
+    <div class="right-pane">
+      <div class="stage-bar">
+        <button class="btn-primary-lyon" id="btn-explain">1. Explicar</button>
+        <button class="btn-violet" id="btn-formalize">2. Formalizar &amp; Limites</button>
+        <button class="btn-khaki" id="btn-lean">3. Provar em Lean 4</button>
+        <button class="btn-soft-paper" id="btn-lean-web" disabled title="Abrir prova no Lean 4 Web">Lean Web</button>
+        <button class="btn-ghost-paper" id="btn-copy-lean" disabled title="Copiar código Lean 4">Copiar Lean</button>
+
+        <div class="typography-controls" title="Personalize o papel, a fonte e o zoom da folha">
+          <select id="sel-paper-theme" aria-label="Papel de fundo" title="Escolher papel de fundo">
+            <option value="caderno">Caderno A4 (Linhas Azuis)</option>
+            <option value="ivory">Ivory Buff (Monografia)</option>
+            <option value="a4-liso">A4 Branco Liso</option>
+            <option value="quadriculado">A4 Quadriculado</option>
+            <option value="pontilhado">A4 Pontilhado</option>
+            <option value="noturno">Noturno (Deep Lyon)</option>
+          </select>
+          <span class="ctrl-sep"></span>
+          <select id="sel-paper-font" aria-label="Fonte do caderno" title="Escolher fonte do caderno">
+            <option value="garamond">EB Garamond</option>
+            <option value="stix">STIX Two</option>
+            <option value="cormorant">Cormorant Garamond</option>
+            <option value="baskerville">Baskerville</option>
+            <option value="sans">Source Sans 3</option>
+          </select>
+          <button type="button" class="font-btn" id="btn-font-dec" title="Diminuir letra">A−</button>
+          <span class="zoom-readout" id="font-size-label" style="min-width:34px;">17px</span>
+          <button type="button" class="font-btn" id="btn-font-inc" title="Aumentar letra">A+</button>
+          <span class="ctrl-sep"></span>
+          <button type="button" class="font-btn" id="btn-paper-zoom-out" title="Reduzir zoom da folha">−</button>
+          <span class="zoom-readout" id="paper-zoom-label">100%</span>
+          <button type="button" class="font-btn" id="btn-paper-zoom-in" title="Aumentar zoom da folha">+</button>
+          <button type="button" class="font-btn" id="btn-paper-zoom-fit" title="Ajustar folha A4 à largura do painel">Ajustar</button>
+        </div>
+      </div>
+
+      <!-- Melhoria 2: Cabeçalho exclusivo da versão Conta Web (só aparece quando selecionada nas Configurações) -->
+      <div class="web-mode-banner" id="web-mode-banner">
+        <span id="web-mode-banner-text">Modo Conta Web (Sem API) ativo — recorte o PDF para gerar o cartão de cópia/cola.</span>
+        <button type="button" id="btn-exit-web-mode">Trocar motor</button>
+      </div>
+
+      <!-- Melhorias 4 e 5: Canetas (mouse), escrita digitada e reorganização de área -->
+      <div class="notebook-tools-bar" id="notebook-tools-bar">
+        <div class="tool-group" title="Ferramenta ativa no caderno">
+          <button type="button" class="tool-btn active" id="tool-cursor" data-nb-tool="cursor">🖱 Cursor</button>
+          <button type="button" class="tool-btn" id="tool-pen" data-nb-tool="pen">✏️ Caneta</button>
+          <button type="button" class="tool-btn" id="tool-highlighter" data-nb-tool="highlighter">🖍 Destacar</button>
+          <button type="button" class="tool-btn" id="tool-eraser" data-nb-tool="eraser">⌫ Borracha</button>
+          <button type="button" class="tool-btn" id="tool-type" data-nb-tool="type">T Digitar</button>
+          <button type="button" class="tool-btn" id="tool-area" data-nb-tool="area">⬚ Mover Área</button>
+        </div>
+
+        <div class="tool-group" title="Cor e espessura da caneta">
+          <button type="button" class="color-swatch active" data-pen-color="#1B4B9C" style="background:#1B4B9C;" title="Azul caneta"></button>
+          <button type="button" class="color-swatch" data-pen-color="#1F2531" style="background:#1F2531;" title="Preto"></button>
+          <button type="button" class="color-swatch" data-pen-color="#C23B3B" style="background:#C23B3B;" title="Vermelho"></button>
+          <button type="button" class="color-swatch" data-pen-color="#2A7B4F" style="background:#2A7B4F;" title="Verde"></button>
+          <span class="ctrl-sep"></span>
+          <input type="range" class="pen-width-slider" id="pen-width" min="1.5" max="9" step="0.5" value="2.5" title="Espessura do traço" />
+        </div>
+
+        <div class="tool-group">
+          <button type="button" class="tool-btn" id="btn-add-note" title="Inserir bloco de texto editável no caderno">+ Nota</button>
+          <button type="button" class="tool-btn" id="btn-ink-undo" title="Desfazer último traço ou movimento (Ctrl+Z)">↶ Desfazer</button>
+          <button type="button" class="tool-btn" id="btn-ink-clear" title="Apagar todos os rabiscos de caneta">🗑 Traços</button>
+        </div>
+      </div>
+
+      <div class="overleaf-scroll" id="overleaf-scroll">
+        <div class="paper-zoom-stage" id="paper-zoom-stage">
+          <div class="paper paper-caderno" id="paper-sheet">
+            <div class="doc-header">
+              <div class="doc-kicker">Caderno de Estudos</div>
+              <h1>Notas de Cálculo, Física &amp; Demonstrações</h1>
+              <div class="subtitle">Explicação Intuitiva &middot; Formalização &amp; Limites do Argumento &middot; Verificação em Lean 4</div>
+            </div>
+            <div id="notebook-content">
+              <div class="empty-state">
+                <div class="empty-ornament">❦</div>
+                <h2>Pronto para iniciar sua leitura</h2>
+                <p class="empty-lead">Selecione qualquer teorema, dedução ou passagem do livro à esquerda para compor sua página de estudo em LaTeX.</p>
+                <ol class="step-list">
+                  <li>Clique em <b>⚙ Configurações</b> no topo para escolher entre IA Local, Conta via API ou Conta Web.</li>
+                  <li>Abra seu livro em PDF no painel da esquerda.</li>
+                  <li><b>Clique e arraste</b> um retângulo sobre a fórmula ou teorema que deseja estudar.</li>
+                  <li>Use as <b>canetas</b>, o modo <b>T Digitar</b> ou <b>⬚ Mover Área</b> para anotar e reorganizar seu caderno.</li>
+                </ol>
+              </div>
+            </div>
+            <canvas id="ink-layer" class="ink-layer"></canvas>
+            <div id="paper-area-overlay" class="paper-area-overlay">
+              <div id="paper-area-box" class="paper-area-box"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ask-bar">
+        <input type="text" id="txt-question" placeholder="Dúvida específica sobre o trecho selecionado? Digite aqui e aperte Enter..." />
+        <button class="btn-violet" id="btn-ask">Perguntar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="status-left">Pronto.</span>
+    <span id="status-right" class="status-pill"><span class="status-dot"></span><span id="status-right-text">Servidor local ativo</span></span>
+  </div>
+</div>
+
+<!-- Modal Configurações -->
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>⚙ Provedores de IA &amp; Configurações</h2>
+    </div>
+    <div class="modal-body">
+      <div class="cfg-tabs">
+        <button type="button" class="cfg-tab active" data-cfg-tab="local">IA Local (Ollama / LM Studio)</button>
+        <button type="button" class="cfg-tab" data-cfg-tab="api">Conta via API</button>
+        <button type="button" class="cfg-tab" data-cfg-tab="web">Conta Web (Sem API)</button>
+      </div>
+
+      <!-- Aba IA Local -->
+      <div class="cfg-pane active" data-cfg-pane="local">
+        <div class="field">
+          <label for="cfg-local-type">Servidor local</label>
+          <select id="cfg-local-type">
+            <option value="ollama">Ollama (http://localhost:11434)</option>
+            <option value="lmstudio">LM Studio (http://localhost:1234/v1)</option>
+            <option value="local_openai">Outro servidor OpenAI-compatível (llama-server, vLLM, Jan)</option>
+          </select>
+        </div>
+
+        <label class="cfg-active-radio">
+          <input type="radio" name="active-mode" value="local" id="radio-mode-local" checked />
+          Usar esta IA Local como motor ativo
+        </label>
+
+        <div class="field">
+          <label for="cfg-local-url">URL do servidor local</label>
+          <input type="text" id="cfg-local-url" placeholder="http://localhost:11434" />
+        </div>
+
+        <div class="field" id="grp-local-key" style="display:none;">
+          <label for="cfg-local-key">Chave local (opcional)</label>
+          <input type="password" id="cfg-local-key" placeholder="Deixe vazio se o servidor não exigir" />
+        </div>
+
+        <div class="field">
+          <label for="cfg-local-model">Modelo instalado (deixe vazio para autodetectar modelo com visão)</label>
+          <div class="row-inline">
+            <input type="text" id="cfg-local-model" list="local-model-suggestions" placeholder="Ex: qwen2.5vl:7b ou gemma3:12b" />
+            <button type="button" class="btn-soft-paper" id="btn-fetch-local">Detectar modelos</button>
+          </div>
+          <datalist id="local-model-suggestions"></datalist>
+          <div class="field-hint" id="cfg-local-hint">
+            Para ler recortes de PDF localmente, prefira modelos com visão no Ollama (ex.: <code>qwen2.5vl:7b</code>, <code>gemma3:12b</code> ou <code>llama3.2-vision</code>).
+          </div>
+        </div>
+
+        <button type="button" class="btn-soft-paper" id="btn-test-local">Testar conexão local</button>
+        <div class="cfg-test-box" id="cfg-test-local"></div>
+      </div>
+
+      <!-- Aba Conta via API -->
+      <div class="cfg-pane" data-cfg-pane="api">
+        <div class="field">
+          <label for="cfg-api-type">Provedor da sua conta (API oficial)</label>
+          <select id="cfg-api-type">
+            <option value="gemini_api">Google Gemini API</option>
+            <option value="openai_api">OpenAI / ChatGPT API</option>
+            <option value="anthropic_api">Anthropic / Claude API</option>
+          </select>
+        </div>
+
+        <label class="cfg-active-radio">
+          <input type="radio" name="active-mode" value="api" id="radio-mode-api" />
+          Usar esta Conta via API como motor ativo
+        </label>
+
+        <div class="field">
+          <label for="cfg-api-key">API Key</label>
+          <div class="row-inline">
+            <input type="password" id="cfg-api-key" placeholder="Cole sua chave..." autocomplete="off" />
+            <button type="button" class="btn-ghost-paper" id="btn-toggle-key">Mostrar</button>
+          </div>
+          <div class="field-hint" id="cfg-api-key-hint"></div>
+        </div>
+
+        <div class="field" id="grp-api-url" style="display:none;">
+          <label for="cfg-api-url">Base URL (opcional)</label>
+          <input type="text" id="cfg-api-url" placeholder="https://api.openai.com/v1" />
+        </div>
+
+        <div class="field">
+          <label for="cfg-api-model">Modelo (editável)</label>
+          <div class="row-inline">
+            <input type="text" id="cfg-api-model" list="api-model-suggestions" />
+            <button type="button" class="btn-soft-paper" id="btn-fetch-api">Buscar modelos</button>
+          </div>
+          <datalist id="api-model-suggestions"></datalist>
+          <div class="field-hint" id="cfg-api-hint">As chaves ficam salvas apenas localmente no seu <code>config.json</code> (nunca no navegador).</div>
+        </div>
+
+        <button type="button" class="btn-soft-paper" id="btn-test-api">Testar chave e conexão</button>
+        <div class="cfg-test-box" id="cfg-test-api"></div>
+      </div>
+
+      <!-- Aba Conta Web -->
+      <div class="cfg-pane" data-cfg-pane="web">
+        <label class="cfg-active-radio">
+          <input type="radio" name="active-mode" value="web" id="radio-mode-web" />
+          Usar Ponte Conta Web como motor ativo (sem chave de API)
+        </label>
+
+        <div class="field">
+          <label for="cfg-web-service">Qual conta você usa no navegador?</label>
+          <select id="cfg-web-service">
+            <option value="gemini_web">Google Gemini (gemini.google.com)</option>
+            <option value="chatgpt_web">ChatGPT (chatgpt.com)</option>
+            <option value="claude_web">Claude (claude.ai)</option>
+          </select>
+          <div class="field-hint">
+            Use sua assinatura ou conta gratuita sem pagar API. Ao clicar em Explicar / Formalizar / Lean 4,
+            o app monta um cartão com botões de 1 clique para copiar a imagem PNG, copiar o prompt, abrir sua conta
+            e importar a resposta de volta para o caderno (com KaTeX e checagem Lean 4 local).
+          </div>
+        </div>
+      </div>
+
+      <hr class="cfg-divider" />
+
+      <div class="field">
+        <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="cfg-auto" checked />
+          Explicar automaticamente assim que eu arrastar o retângulo no PDF
+        </label>
+      </div>
+      <div class="field">
+        <label for="cfg-lean-ws">Workspace Lean 4 Local (Opcional)</label>
+        <input type="text" id="cfg-lean-ws" placeholder="Ex: C:\MathStudyStudio\lean_workspace" />
+        <div class="field-hint" id="cfg-lean-diag">Verificando Lean 4...</div>
+      </div>
+      <div class="field">
+        <label for="cfg-retries">Tentativas de autocorreção Lean 4 local</label>
+        <input type="number" id="cfg-retries" min="1" max="8" value="4" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost-paper" id="btn-cfg-cancel">Cancelar</button>
+        <button type="button" class="btn-primary-lyon" id="btn-cfg-save">Salvar Configurações</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
+  }
+
+  // Segurança: remove qualquer chave API legada do localStorage
+  (function purgeLegacySecretStorage() {
+    try {
+      const legacy = localStorage.getItem("mathstudy_providers_cache_v2");
+      if (legacy && legacy.includes("api_key")) {
+        const parsed = JSON.parse(legacy);
+        for (const k of Object.keys(parsed || {})) {
+          if (parsed[k] && "api_key" in parsed[k]) delete parsed[k].api_key;
+        }
+        localStorage.setItem("mathstudy_providers_cache_v2", JSON.stringify(parsed));
+      }
+    } catch (_) {
+      try { localStorage.removeItem("mathstudy_providers_cache_v2"); } catch (__) {}
+    }
+  })();
+
+  function redactSecrets(text) {
+    return String(text || "")
+      .replace(/(key=)[^&\s"']+/gi, "$1[CHAVE_OCULTA]")
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[CHAVE_OCULTA]")
+      .replace(/sk-(?:ant-|proj-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]");
+  }
+
+  const FONT_PRESETS = {
+    garamond: {
+      body: '"EB Garamond", "STIX Two Text", Georgia, serif',
+      heading: '"EB Garamond", "STIX Two Text", Georgia, serif',
+      weight: "400",
+      opticalBoost: 0.5,
+    },
+    stix: {
+      body: '"STIX Two Text", "EB Garamond", "Cambria", Georgia, serif',
+      heading: '"EB Garamond", "STIX Two Text", Georgia, serif',
+      weight: "400",
+      opticalBoost: 0,
+    },
+    cormorant: {
+      body: '"Cormorant Garamond", "EB Garamond", Georgia, serif',
+      heading: '"Cormorant Garamond", "EB Garamond", Georgia, serif',
+      weight: "500",
+      opticalBoost: 2.0,
+    },
+    baskerville: {
+      body: '"Libre Baskerville", "EB Garamond", Georgia, serif',
+      heading: '"Libre Baskerville", "EB Garamond", Georgia, serif',
+      weight: "400",
+      opticalBoost: -1.0,
+    },
+    sans: {
+      body: '"Source Sans 3", "Segoe UI", system-ui, sans-serif',
+      heading: '"Source Sans 3", "Segoe UI", system-ui, sans-serif',
+      weight: "400",
+      opticalBoost: -1.0,
+    },
+  };
+
+  const PAPER_THEMES = ["caderno", "ivory", "a4-liso", "quadriculado", "pontilhado", "noturno"];
+  const PAPER_CLASSES = PAPER_THEMES.map(t => `paper-${t}`);
+  const A4_BASE_WIDTH = 794;
+
+  const LS_ACTIVE_PROVIDER = "mathstudy_active_provider_v2";
+  const LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
+
+  const PROVIDER_META = {
+    ollama: {
+      mode: "local",
+      label: "Ollama",
+      defaultUrl: "http://127.0.0.1:11434",
+      defaultModel: "",
+      placeholderModel: "Ex: qwen2.5vl:7b ou gemma3:12b",
+      showKey: false,
+      needsKey: false,
+    },
+    lmstudio: {
+      mode: "local",
+      label: "LM Studio",
+      defaultUrl: "http://127.0.0.1:1234/v1",
+      defaultModel: "",
+      placeholderModel: "Ex: qwen2.5-vl-7b-instruct",
+      showKey: false,
+      needsKey: false,
+    },
+    local_openai: {
+      mode: "local",
+      label: "Servidor Local",
+      defaultUrl: "http://127.0.0.1:8080/v1",
+      defaultModel: "",
+      placeholderModel: "Ex: nome do modelo carregado",
+      showKey: true,
+      needsKey: false,
+    },
+    gemini_api: {
+      mode: "api",
+      label: "Gemini API",
+      defaultUrl: "",
+      defaultModel: "gemini-2.5-flash",
+      placeholderModel: "Ex: gemini-2.5-flash",
+      keyPlaceholder: "AIza...",
+      keyHint: 'Obtenha sua chave em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.',
+      showUrl: false,
+      needsKey: true,
+    },
+    openai_api: {
+      mode: "api",
+      label: "OpenAI API",
+      defaultUrl: "https://api.openai.com/v1",
+      defaultModel: "gpt-4o-mini",
+      placeholderModel: "Ex: gpt-4o-mini ou gpt-4.1",
+      keyPlaceholder: "sk-...",
+      keyHint: 'Obtenha sua chave em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform</a>.',
+      showUrl: true,
+      needsKey: true,
+    },
+    anthropic_api: {
+      mode: "api",
+      label: "Claude API",
+      defaultUrl: "https://api.anthropic.com",
+      defaultModel: "claude-sonnet-4-20250514",
+      placeholderModel: "Ex: claude-sonnet-4-20250514",
+      keyPlaceholder: "sk-ant-...",
+      keyHint: 'Obtenha sua chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a>.',
+      showUrl: false,
+      needsKey: true,
+    },
+    gemini_web: {
+      mode: "web",
+      label: "Gemini Web",
+      webUrl: "https://gemini.google.com/app",
+      defaultModel: "",
+      needsKey: false,
+    },
+    chatgpt_web: {
+      mode: "web",
+      label: "ChatGPT Web",
+      webUrl: "https://chatgpt.com/",
+      defaultModel: "",
+      needsKey: false,
+    },
+    claude_web: {
+      mode: "web",
+      label: "Claude Web",
+      webUrl: "https://claude.ai/new",
+      defaultModel: "",
+      needsKey: false,
+    },
+  };
+
+  function isSafeGeminiModel(name) {
+    const clean = String(name || "").trim().replace(/^models\//i, "");
+    if (!clean || /[:\s/?#&\\]/.test(clean)) return false;
+    return /^[a-zA-Z0-9._-]+$/.test(clean) && /^gemini/i.test(clean);
+  }
+
+  function sanitizeModelForProvider(providerId, rawModel) {
+    const meta = PROVIDER_META[providerId];
+    if (!meta || meta.mode === "web") return "";
+    const trimmed = String(rawModel || "").trim();
+    if (providerId === "gemini_api") {
+      const stripped = trimmed.replace(/^models\//i, "");
+      return isSafeGeminiModel(stripped) ? stripped : meta.defaultModel;
+    }
+    if (meta.mode === "api") {
+      if (!trimmed || /[:\s/?#&\\]/.test(trimmed)) return meta.defaultModel;
+      return trimmed;
+    }
+    return trimmed;
+  }
+
+  function createDefaultProviders() {
+    const out = {};
+    for (const [id, meta] of Object.entries(PROVIDER_META)) {
+      out[id] = { api_key: "", base_url: meta.defaultUrl || "", model: meta.defaultModel || "" };
+    }
+    return out;
+  }
+
+  function readSafeProviderPrefs() {
+    try {
+      const raw = localStorage.getItem(LS_PROVIDERS_SAFE);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeSafeProviderPrefs(activeProvider, providersObj) {
+    try {
+      if (activeProvider && PROVIDER_META[activeProvider]) {
+        localStorage.setItem(LS_ACTIVE_PROVIDER, activeProvider);
+      }
+      const safeOnly = {};
+      for (const [id, data] of Object.entries(providersObj || {})) {
+        safeOnly[id] = { base_url: data.base_url || "", model: data.model || "" };
+      }
+      localStorage.setItem(LS_PROVIDERS_SAFE, JSON.stringify(safeOnly));
+    } catch (_) {}
+  }
+
+  const state = {
+    config: {
+      provider: "ollama",
+      providers: createDefaultProviders(),
+      api_key: "",
+      model_name: "gemini-2.5-flash",
+      auto_explain_on_select: true,
+      lean_workspace: "",
+      lean_max_retries: 4,
+    },
+    draftProviders: createDefaultProviders(),
+    editingLocalProvider: "ollama",
+    editingApiProvider: "gemini_api",
+    pdfDoc: null,
+    pdfName: "Estudo",
+    currentPage: 1,
+    zoom: 1.0,
+    pdfRenderTask: null,
+    lastCropDataUrl: null,
+    lastCropPage: 1,
+    lastExplanationMd: "",
+    lastFormalizationMd: "",
+    lastLeanCode: "",
+    lastLeanWebUrl: "",
+    rawSections: [],
+    hasEntries: false,
+    busy: false,
+    paperFontKey: "garamond",
+    paperBaseFontSize: 17,
+    paperZoom: 1.0,
+    cadernoLine: 32,
+    nbTool: "cursor",
+    penColor: "#1B4B9C",
+    penWidth: 2.5,
+    inkStrokes: [],
+    undoStack: [],
+  };
+
+  const els = {
+    fileInput: document.getElementById("pdf-file-input"),
+    btnOpenPdf: document.getElementById("btn-open-pdf"),
+    btnOpenPdf2: document.getElementById("btn-open-pdf-2"),
+    btnProviderBadge: document.getElementById("btn-provider-badge"),
+    providerBadgeText: document.getElementById("provider-badge-text"),
+    btnSettings: document.getElementById("btn-settings"),
+    btnExportPdf: document.getElementById("btn-export-pdf"),
+    btnExportTex: document.getElementById("btn-export-tex"),
+    btnClear: document.getElementById("btn-clear"),
+    btnPrev: document.getElementById("btn-prev"),
+    btnNext: document.getElementById("btn-next"),
+    pageInput: document.getElementById("page-input"),
+    pageTotal: document.getElementById("page-total"),
+    btnZoomOut: document.getElementById("btn-zoom-out"),
+    btnZoomIn: document.getElementById("btn-zoom-in"),
+    btnPdfFit: document.getElementById("btn-pdf-fit"),
+    zoomLabel: document.getElementById("zoom-label"),
+    pdfDropzone: document.getElementById("pdf-dropzone"),
+    pdfEmpty: document.getElementById("pdf-empty"),
+    canvasStage: document.getElementById("canvas-stage"),
+    pdfCanvas: document.getElementById("pdf-canvas"),
+    selectionOverlay: document.getElementById("selection-overlay"),
+    selectionBox: document.getElementById("selection-box"),
+    btnExplain: document.getElementById("btn-explain"),
+    btnFormalize: document.getElementById("btn-formalize"),
+    btnLean: document.getElementById("btn-lean"),
+    btnLeanWeb: document.getElementById("btn-lean-web"),
+    btnCopyLean: document.getElementById("btn-copy-lean"),
+    webModeBanner: document.getElementById("web-mode-banner"),
+    webModeBannerText: document.getElementById("web-mode-banner-text"),
+    btnExitWebMode: document.getElementById("btn-exit-web-mode"),
+    selPaperTheme: document.getElementById("sel-paper-theme"),
+    selPaperFont: document.getElementById("sel-paper-font"),
+    btnFontDec: document.getElementById("btn-font-dec"),
+    fontSizeLabel: document.getElementById("font-size-label"),
+    btnFontInc: document.getElementById("btn-font-inc"),
+    btnPaperZoomOut: document.getElementById("btn-paper-zoom-out"),
+    paperZoomLabel: document.getElementById("paper-zoom-label"),
+    btnPaperZoomIn: document.getElementById("btn-paper-zoom-in"),
+    btnPaperZoomFit: document.getElementById("btn-paper-zoom-fit"),
+    toolBtns: Array.from(document.querySelectorAll("[data-nb-tool]")),
+    colorSwatches: Array.from(document.querySelectorAll("[data-pen-color]")),
+    penWidth: document.getElementById("pen-width"),
+    btnAddNote: document.getElementById("btn-add-note"),
+    btnInkUndo: document.getElementById("btn-ink-undo"),
+    btnInkClear: document.getElementById("btn-ink-clear"),
+    paperZoomStage: document.getElementById("paper-zoom-stage"),
+    paperSheet: document.getElementById("paper-sheet"),
+    notebook: document.getElementById("notebook-content"),
+    inkLayer: document.getElementById("ink-layer"),
+    paperAreaOverlay: document.getElementById("paper-area-overlay"),
+    paperAreaBox: document.getElementById("paper-area-box"),
+    overleafScroll: document.getElementById("overleaf-scroll"),
+    txtQuestion: document.getElementById("txt-question"),
+    btnAsk: document.getElementById("btn-ask"),
+    statusLeft: document.getElementById("status-left"),
+    statusRight: document.getElementById("status-right"),
+    statusRightText: document.getElementById("status-right-text"),
+    modal: document.getElementById("settings-modal"),
+    cfgTabs: Array.from(document.querySelectorAll(".cfg-tab")),
+    cfgPanes: Array.from(document.querySelectorAll(".cfg-pane")),
+    radioModeLocal: document.getElementById("radio-mode-local"),
+    radioModeApi: document.getElementById("radio-mode-api"),
+    radioModeWeb: document.getElementById("radio-mode-web"),
+    cfgLocalType: document.getElementById("cfg-local-type"),
+    cfgLocalUrl: document.getElementById("cfg-local-url"),
+    grpLocalKey: document.getElementById("grp-local-key"),
+    cfgLocalKey: document.getElementById("cfg-local-key"),
+    cfgLocalModel: document.getElementById("cfg-local-model"),
+    localModelSuggestions: document.getElementById("local-model-suggestions"),
+    btnFetchLocal: document.getElementById("btn-fetch-local"),
+    cfgLocalHint: document.getElementById("cfg-local-hint"),
+    btnTestLocal: document.getElementById("btn-test-local"),
+    cfgTestLocal: document.getElementById("cfg-test-local"),
+    cfgApiType: document.getElementById("cfg-api-type"),
+    cfgApiKey: document.getElementById("cfg-api-key"),
+    btnToggleKey: document.getElementById("btn-toggle-key"),
+    cfgApiKeyHint: document.getElementById("cfg-api-key-hint"),
+    grpApiUrl: document.getElementById("grp-api-url"),
+    cfgApiUrl: document.getElementById("cfg-api-url"),
+    cfgApiModel: document.getElementById("cfg-api-model"),
+    apiModelSuggestions: document.getElementById("api-model-suggestions"),
+    btnFetchApi: document.getElementById("btn-fetch-api"),
+    cfgApiHint: document.getElementById("cfg-api-hint"),
+    btnTestApi: document.getElementById("btn-test-api"),
+    cfgTestApi: document.getElementById("cfg-test-api"),
+    cfgWebService: document.getElementById("cfg-web-service"),
+    cfgAuto: document.getElementById("cfg-auto"),
+    cfgLeanWs: document.getElementById("cfg-lean-ws"),
+    cfgRetries: document.getElementById("cfg-retries"),
+    cfgLeanDiag: document.getElementById("cfg-lean-diag"),
+    btnCfgCancel: document.getElementById("btn-cfg-cancel"),
+    btnCfgSave: document.getElementById("btn-cfg-save"),
+    leftPane: document.getElementById("left-pane"),
+    resizer: document.getElementById("resizer"),
+  };
+
+  /* =========================================================
+     MELHORIA 6: ZOOM DA FOLHA A4, FONTE CALIBRADA E PAUTAS
+     ========================================================= */
+
+  let alignRafId = 0;
+  let isAligning = false;
+  let lastDpr = window.devicePixelRatio || 1;
+  let lastPaperWidth = 0;
+
+  function snapToPhysPx(cssVal, dpr) {
+    return Math.round(cssVal * dpr) / dpr;
+  }
+
+  function getValidCadernoLines(dpr = window.devicePixelRatio || 1, minL = 24, maxL = 52) {
+    let exact = [];
+    for (let l = minL; l <= maxL; l++) {
+      const phys = l * dpr;
+      if (Math.abs(phys - Math.round(phys)) < 0.005) exact.push(l);
+    }
+    if (exact.length < 4) {
+      exact = [];
+      for (let l = minL; l <= maxL; l += 2) exact.push(l);
+    }
+    return exact;
+  }
+
+  function pickClosestCadernoLine(desiredL) {
+    const valid = getValidCadernoLines(window.devicePixelRatio || 1);
+    let best = valid[0];
+    let bestDist = Infinity;
+    for (const v of valid) {
+      const d = Math.abs(v - desiredL);
+      if (d < bestDist) { bestDist = d; best = v; }
+    }
+    return best;
+  }
+
+  function buildCadernoSvgTile(L, ruleY, strokeW) {
+    const alpha = Math.min(0.56, Math.max(0.24, 0.36 / strokeW)).toFixed(3);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="${L}" viewBox="0 0 16 ${L}" shape-rendering="crispEdges">` +
+      `<rect x="0" y="${+ruleY.toFixed(4)}" width="16" height="${+strokeW.toFixed(4)}" fill="#4486D6" fill-opacity="${alpha}"/>` +
+      `</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  function syncPaperZoomStage() {
+    const z = state.paperZoom;
+    els.paperSheet.style.transform = `scale(${z})`;
+    const unscaledH = Math.max(els.paperSheet.scrollHeight, els.paperSheet.offsetHeight, 1123);
+    els.paperZoomStage.style.width = Math.round(A4_BASE_WIDTH * z) + "px";
+    els.paperZoomStage.style.height = Math.round(unscaledH * z) + "px";
+    els.paperZoomLabel.textContent = Math.round(z * 100) + "%";
+    syncInkCanvasResolution();
+  }
+
+  function setPaperZoom(newZoom, save = true) {
+    state.paperZoom = Math.max(0.5, Math.min(2.0, Math.round(newZoom * 100) / 100));
+    if (save) localStorage.setItem("mathstudy_paper_zoom_v1", String(state.paperZoom));
+    syncPaperZoomStage();
+  }
+
+  function fitPaperToPane(save = true) {
+    const avail = Math.max(320, els.overleafScroll.clientWidth - 44);
+    const fit = Math.min(1.15, Math.max(0.55, avail / A4_BASE_WIDTH));
+    setPaperZoom(fit, save);
+  }
+
+  function measureFontBaseline(lineHeightPx) {
+    const probe = document.createElement("div");
+    probe.style.cssText = [
+      "position:absolute", "visibility:hidden", "pointer-events:none",
+      "left:-9999px", "top:0", "margin:0", "padding:0", "border:0", "white-space:nowrap",
+      "font-family:var(--paper-font)", "font-size:var(--paper-size)", "font-weight:var(--paper-weight)",
+      `line-height:${lineHeightPx}px`,
+    ].join(";");
+    const marker = document.createElement("span");
+    marker.style.cssText = "display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline;line-height:0;";
+    probe.appendChild(document.createTextNode("Hxpgj"));
+    probe.appendChild(marker);
+    els.paperSheet.appendChild(probe);
+    const z = state.paperZoom || 1;
+    const baseline = (marker.getBoundingClientRect().bottom - probe.getBoundingClientRect().top) / z;
+    probe.remove();
+    return baseline;
+  }
+
+  function getFirstBaselineY(el, paperOriginTop, z) {
+    const target = el.matches("li") ? (el.querySelector(":scope > p") || el) : el;
+    const marker = document.createElement("span");
+    marker.style.cssText = "display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline;line-height:0;overflow:hidden;";
+    target.insertBefore(marker, target.firstChild);
+    const baselineY = (marker.getBoundingClientRect().bottom - paperOriginTop) / z;
+    marker.remove();
+    return baselineY;
+  }
+
+  function clearCadernoSnaps() {
+    els.paperSheet.querySelectorAll("[data-caderno-snap]").forEach(node => {
+      node.style.marginTop = "";
+      node.style.marginBottom = "";
+      node.style.paddingTop = "";
+      node.style.paddingBottom = "";
+      node.style.position = "";
+      node.style.top = "";
+      node.style.backgroundPosition = "";
+      node.removeAttribute("data-caderno-snap");
+    });
+  }
+
+  function markSnap(el) { el.setAttribute("data-caderno-snap", "1"); }
+
+  function snapTopToGrid(el, paperOriginTop, L, z) {
+    const relTop = (el.getBoundingClientRect().top - paperOriginTop) / z;
+    const rem = ((relTop % L) + L) % L;
+    if (rem > 0.35 && rem < L - 0.35) {
+      const curMt = parseFloat(getComputedStyle(el).marginTop) || 0;
+      el.style.marginTop = (curMt + (L - rem)).toFixed(2) + "px";
+      markSnap(el);
+    }
+  }
+
+  function snapBottomToGrid(el, paperOriginTop, L, z, usePadding = false) {
+    const relBottom = (el.getBoundingClientRect().bottom - paperOriginTop) / z;
+    const rem = ((relBottom % L) + L) % L;
+    if (rem > 0.35 && rem < L - 0.35) {
+      const add = L - rem;
+      const cs = getComputedStyle(el);
+      if (usePadding) {
+        el.style.paddingBottom = ((parseFloat(cs.paddingBottom) || 0) + add).toFixed(2) + "px";
+      } else {
+        el.style.marginBottom = ((parseFloat(cs.marginBottom) || 0) + add).toFixed(2) + "px";
+      }
+      markSnap(el);
+    }
+  }
+
+  function alignTextNode(el, paperOriginTop, L, ruleY, gap, z) {
+    const targetMod = ruleY - gap;
+    const baselineY = getFirstBaselineY(el, paperOriginTop, z);
+    let diff = (((baselineY - targetMod) % L) + L) % L;
+    if (diff > L / 2) diff -= L;
+
+    if (Math.abs(diff) > 0.35) {
+      if (Math.abs(diff) <= L * 0.35) {
+        el.style.position = "relative";
+        el.style.top = (-diff).toFixed(2) + "px";
+        markSnap(el);
+      } else {
+        const rem = (((baselineY - targetMod) % L) + L) % L;
+        const curMt = parseFloat(getComputedStyle(el).marginTop) || 0;
+        el.style.marginTop = (curMt + (L - rem)).toFixed(2) + "px";
+        markSnap(el);
+      }
+    }
+
+    if (el.tagName === "H2") {
+      const h2Top = (el.getBoundingClientRect().top - paperOriginTop) / z;
+      const posY = ((-h2Top) % L + L) % L;
+      el.style.backgroundPosition = `0 ${posY.toFixed(2)}px`;
+      markSnap(el);
+    }
+  }
+
+  function snapKatexDisplay(el, paperOriginTop, L, z) {
+    snapTopToGrid(el, paperOriginTop, L, z);
+    el.style.paddingTop = "0px";
+    el.style.paddingBottom = "0px";
+    markSnap(el);
+
+    const rawH = el.getBoundingClientRect().height / z;
+    const targetH = Math.ceil((rawH + 8) / L) * L;
+    const extra = Math.max(0, targetH - rawH);
+    el.style.paddingTop = Math.floor(extra / 2) + "px";
+    el.style.paddingBottom = (extra - Math.floor(extra / 2)) + "px";
+    snapBottomToGrid(el, paperOriginTop, L, z, true);
+  }
+
+  function processCadernoContainer(container, paperOriginTop, L, ruleY, gap, z) {
+    for (const el of Array.from(container.children)) {
+      if (el.matches(".empty-state, .step-list, .entry-controls")) continue;
+      if (el.dataset.dragX || el.dataset.dragY) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.height === 0 && rect.width === 0) continue;
+
+      const tag = el.tagName;
+      if (el.classList.contains("entry-body")) {
+        processCadernoContainer(el, paperOriginTop, L, ruleY, gap, z);
+      } else if (tag === "BLOCKQUOTE") {
+        snapTopToGrid(el, paperOriginTop, L, z);
+        processCadernoContainer(el, paperOriginTop, L, ruleY, gap, z);
+        snapBottomToGrid(el, paperOriginTop, L, z, true);
+      } else if (tag === "UL" || tag === "OL") {
+        snapTopToGrid(el, paperOriginTop, L, z);
+        for (const li of Array.from(el.children)) {
+          if (li.tagName !== "LI") continue;
+          alignTextNode(li, paperOriginTop, L, ruleY, gap, z);
+          if (li.querySelector(":scope > ul, :scope > ol, :scope > .katex-display, :scope > pre, :scope > table")) {
+            processCadernoContainer(li, paperOriginTop, L, ruleY, gap, z);
+          }
+        }
+        snapBottomToGrid(el, paperOriginTop, L, z, false);
+      } else if (el.classList.contains("katex-display")) {
+        snapKatexDisplay(el, paperOriginTop, L, z);
+      } else if (tag === "H2" || tag === "H3" || tag === "H4" || tag === "P") {
+        alignTextNode(el, paperOriginTop, L, ruleY, gap, z);
+      } else if (
+        tag === "PRE" || tag === "TABLE" || tag === "HR" ||
+        el.classList.contains("entry-badge") ||
+        el.classList.contains("crop-preview") ||
+        el.classList.contains("lean-status-box") ||
+        el.classList.contains("web-bridge-card") ||
+        el.classList.contains("user-note-body")
+      ) {
+        snapTopToGrid(el, paperOriginTop, L, z);
+        snapBottomToGrid(el, paperOriginTop, L, z, false);
+      }
+    }
+  }
+
+  function updateCadernoMetricsAndTile() {
+    const dpr = window.devicePixelRatio || 1;
+    lastDpr = dpr;
+    const L = state.cadernoLine;
+    const strokeW = Math.max(1, Math.round(dpr)) / dpr;
+    const gap = 2;
+    const baseline = measureFontBaseline(L);
+    const ruleY = Math.max(0, Math.min(L - strokeW, snapToPhysPx(baseline + gap, dpr)));
+    const tileUrl = buildCadernoSvgTile(L, ruleY, strokeW);
+
+    document.documentElement.style.setProperty("--caderno-line", L + "px");
+    document.documentElement.style.setProperty("--caderno-rule-y", ruleY.toFixed(4) + "px");
+    document.documentElement.style.setProperty("--caderno-rule-h", strokeW.toFixed(4) + "px");
+    document.documentElement.style.setProperty("--caderno-bg-svg", tileUrl);
+    return { dpr, L, ruleY, gap };
+  }
+
+  function alignCadernoGrid() {
+    if (isAligning) return;
+    isAligning = true;
+    try {
+      clearCadernoSnaps();
+      if (els.paperSheet.classList.contains("paper-caderno")) {
+        const z = state.paperZoom || 1;
+        const { L, ruleY, gap } = updateCadernoMetricsAndTile();
+        void els.paperSheet.offsetHeight;
+        const paperOriginTop = els.paperSheet.getBoundingClientRect().top + els.paperSheet.clientTop * z;
+        const header = els.paperSheet.querySelector(".doc-header");
+
+        if (header) {
+          const headerBottom = (header.getBoundingClientRect().bottom - paperOriginTop) / z;
+          const rem = ((headerBottom % L) + L) % L;
+          let padTop = rem > 0.35 ? L - rem : 0;
+          if (padTop < L * 0.4) padTop += L;
+          els.notebook.style.paddingTop = padTop.toFixed(2) + "px";
+          markSnap(els.notebook);
+        }
+
+        els.notebook.querySelectorAll(":scope > .entry").forEach(entry => {
+          if (entry.dataset.dragX || entry.dataset.dragY) return;
+          snapTopToGrid(entry, paperOriginTop, L, z);
+          processCadernoContainer(entry, paperOriginTop, L, ruleY, gap, z);
+          snapBottomToGrid(entry, paperOriginTop, L, z, false);
+        });
+      }
+      syncPaperZoomStage();
+    } finally {
+      isAligning = false;
+    }
+  }
+
+  function scheduleCadernoAlign() {
+    if (alignRafId) cancelAnimationFrame(alignRafId);
+    alignRafId = requestAnimationFrame(() => {
+      alignRafId = 0;
+      const curDpr = window.devicePixelRatio || 1;
+      if (Math.abs(curDpr - lastDpr) > 0.01) {
+        applyPaperTypography(state.paperBaseFontSize, state.paperFontKey);
+        return;
+      }
+      alignCadernoGrid();
+    });
+  }
+
+  function applyPaperTypography(baseSizePx, fontKey) {
+    const validKey = FONT_PRESETS[fontKey] ? fontKey : "garamond";
+    const preset = FONT_PRESETS[validKey];
+    const clamped = Math.max(13, Math.min(24, Math.round(baseSizePx)));
+    const effectiveSize = +(clamped + preset.opticalBoost).toFixed(1);
+    const L = pickClosestCadernoLine(Math.round(effectiveSize * 1.78));
+
+    state.paperFontKey = validKey;
+    state.paperBaseFontSize = clamped;
+    state.cadernoLine = L;
+
+    els.selPaperFont.value = validKey;
+    els.fontSizeLabel.textContent = `${clamped}px`;
+    els.btnFontDec.disabled = clamped <= 13;
+    els.btnFontInc.disabled = clamped >= 24;
+
+    document.documentElement.style.setProperty("--paper-font", preset.body);
+    document.documentElement.style.setProperty("--paper-heading-font", preset.heading);
+    document.documentElement.style.setProperty("--paper-weight", preset.weight);
+    document.documentElement.style.setProperty("--paper-size", effectiveSize + "px");
+    document.documentElement.style.setProperty("--caderno-line", L + "px");
+
+    localStorage.setItem("mathstudy_paper_font_v3", validKey);
+    localStorage.setItem("mathstudy_paper_size_v3", String(clamped));
+
+    alignCadernoGrid();
+    scheduleCadernoAlign();
+  }
+
+  function applyPaperTheme(themeKey) {
+    const valid = PAPER_THEMES.includes(themeKey) ? themeKey : "caderno";
+    els.selPaperTheme.value = valid;
+    els.paperSheet.classList.remove(...PAPER_CLASSES);
+    els.paperSheet.classList.add(`paper-${valid}`);
+    els.overleafScroll.classList.toggle("desk-noturno", valid === "noturno");
+    localStorage.setItem("mathstudy_paper_theme", valid);
+    alignCadernoGrid();
+    scheduleCadernoAlign();
+  }
+
+  function applyTypographyPreferences() {
+    const savedTheme = localStorage.getItem("mathstudy_paper_theme") || "caderno";
+    const savedFont = localStorage.getItem("mathstudy_paper_font_v3") || "garamond";
+    const savedSize = parseInt(localStorage.getItem("mathstudy_paper_size_v3") || "17", 10);
+    const savedZoom = parseFloat(localStorage.getItem("mathstudy_paper_zoom_v1") || "");
+
+    applyPaperTheme(savedTheme);
+    applyPaperTypography(isNaN(savedSize) ? 17 : savedSize, savedFont);
+
+    if (!isNaN(savedZoom) && savedZoom >= 0.5 && savedZoom <= 2.0) {
+      setPaperZoom(savedZoom, false);
+    } else {
+      fitPaperToPane(false);
+    }
+  }
+
+  els.selPaperTheme.addEventListener("change", () => applyPaperTheme(els.selPaperTheme.value));
+  els.selPaperFont.addEventListener("change", () => applyPaperTypography(state.paperBaseFontSize, els.selPaperFont.value));
+  els.btnFontDec.addEventListener("click", () => applyPaperTypography(state.paperBaseFontSize - 1, state.paperFontKey));
+  els.btnFontInc.addEventListener("click", () => applyPaperTypography(state.paperBaseFontSize + 1, state.paperFontKey));
+  els.btnPaperZoomOut.addEventListener("click", () => setPaperZoom(state.paperZoom - 0.1));
+  els.btnPaperZoomIn.addEventListener("click", () => setPaperZoom(state.paperZoom + 0.1));
+  els.btnPaperZoomFit.addEventListener("click", () => fitPaperToPane(true));
+
+  els.overleafScroll.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+    setPaperZoom(state.paperZoom + delta);
+  }, { passive: false });
+
+  /* =========================================================
+     UTILITÁRIOS DE CADERNO E RENDERIZAÇÃO
+     ========================================================= */
+
+  function setStatus(msg, busy = false) {
+    state.busy = busy;
+    els.statusLeft.textContent = redactSecrets(msg);
+    els.statusRightText.textContent = busy ? "Processando..." : "Pronto";
+    els.statusRight.className = busy ? "status-pill status-busy" : "status-pill";
+    [els.btnExplain, els.btnFormalize, els.btnLean, els.btnAsk, els.btnExportPdf, els.btnExportTex].forEach(b => b.disabled = busy);
+    els.txtQuestion.disabled = busy;
+  }
+
+  function renderMathInNode(node) {
+    if (typeof renderMathInElement === "function") {
+      renderMathInElement(node, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "$", right: "$", display: false },
+          { left: "\\begin{equation}", right: "\\end{equation}", display: true },
+          { left: "\\begin{equation*}", right: "\\end{equation*}", display: true },
+          { left: "\\begin{align}", right: "\\end{align}", display: true },
+          { left: "\\begin{align*}", right: "\\end{align*}", display: true },
+          { left: "\\begin{aligned}", right: "\\end{aligned}", display: true },
+        ],
+        throwOnError: false,
+      });
+    }
+  }
+
+  function attachEntryControls(wrapper) {
+    if (wrapper.querySelector(".entry-controls")) return;
+    const bar = document.createElement("div");
+    bar.className = "entry-controls";
+    bar.innerHTML = `
+      <button type="button" class="entry-ctrl-btn up" title="Subir bloco">↑</button>
+      <button type="button" class="entry-ctrl-btn down" title="Descer bloco">↓</button>
+      <button type="button" class="entry-ctrl-btn del" title="Remover bloco">×</button>
+    `;
+    bar.querySelector(".up").addEventListener("click", () => {
+      const prev = wrapper.previousElementSibling;
+      if (prev && prev.classList.contains("entry")) {
+        els.notebook.insertBefore(wrapper, prev);
+        scheduleCadernoAlign();
+      }
+    });
+    bar.querySelector(".down").addEventListener("click", () => {
+      const next = wrapper.nextElementSibling;
+      if (next && next.classList.contains("entry")) {
+        els.notebook.insertBefore(next, wrapper);
+        scheduleCadernoAlign();
+      }
+    });
+    bar.querySelector(".del").addEventListener("click", () => {
+      wrapper.remove();
+      scheduleCadernoAlign();
+    });
+    wrapper.prepend(bar);
+  }
+
+  function appendEntry(htmlStr, titleForTex, mdForTex, opts = {}) {
+    if (!state.hasEntries) {
+      els.notebook.innerHTML = "";
+      state.hasEntries = true;
+    }
+    const wrapper = document.createElement("div");
+    wrapper.className = "entry" + (opts.extraClass ? ` ${opts.extraClass}` : "");
+    wrapper.innerHTML = `<div class="entry-body">${htmlStr}</div>`;
+    attachEntryControls(wrapper);
+    els.notebook.appendChild(wrapper);
+
+    if (state.nbTool === "type") {
+      const body = wrapper.querySelector(".entry-body");
+      if (body && !wrapper.querySelector(".web-bridge-card")) body.contentEditable = "true";
+    }
+
+    renderMathInNode(wrapper);
+    wrapper.querySelectorAll("img").forEach(img => {
+      if (!img.complete) img.addEventListener("load", scheduleCadernoAlign, { once: true });
+    });
+    alignCadernoGrid();
+    scheduleCadernoAlign();
+    els.overleafScroll.scrollTop = els.overleafScroll.scrollHeight;
+    if (titleForTex && mdForTex) {
+      state.rawSections.push({ title: titleForTex, md: mdForTex });
+    }
+    return wrapper;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* =========================================================
+     MELHORIA 4: CANETAS (MOUSE) + ESCRITA DIGITADA NO CADERNO
+     ========================================================= */
+
+  function getPaperPointFromEvent(e) {
+    const rect = els.paperSheet.getBoundingClientRect();
+    const z = state.paperZoom || 1;
+    return {
+      x: (e.clientX - rect.left) / z,
+      y: (e.clientY - rect.top) / z,
+    };
+  }
+
+  function syncInkCanvasResolution() {
+    const canvas = els.inkLayer;
+    if (!canvas) return;
+    const dpr = Math.max(window.devicePixelRatio || 1, 1);
+    const w = A4_BASE_WIDTH;
+    const h = Math.max(els.paperSheet.scrollHeight, els.paperSheet.offsetHeight, 1123);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    redrawInkLayer();
+  }
+
+  function redrawInkLayer(highlightSet = null) {
+    const canvas = els.inkLayer;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.max(window.devicePixelRatio || 1, 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(dpr, dpr);
+
+    for (const stroke of state.inkStrokes) {
+      if (!stroke.points || stroke.points.length === 0) continue;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = stroke.width;
+      ctx.strokeStyle = stroke.color;
+      ctx.globalAlpha = stroke.alpha;
+      if (stroke.tool === "highlighter") {
+        ctx.globalCompositeOperation = "multiply";
+      }
+      if (highlightSet && highlightSet.has(stroke)) {
+        ctx.shadowColor = "#5E6B9C";
+        ctx.shadowBlur = 8;
+      }
+
+      ctx.beginPath();
+      const pts = stroke.points;
+      if (pts.length === 1) {
+        ctx.arc(pts[0].x, pts[0].y, stroke.width / 2, 0, Math.PI * 2);
+        ctx.fillStyle = stroke.color;
+        ctx.fill();
+      } else {
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i + 1].x) / 2;
+          const my = (pts[i].y + pts[i + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function pointHitsStroke(pt, stroke, radius) {
+    const r2 = (radius + stroke.width * 0.6) ** 2;
+    for (const p of stroke.points) {
+      const dx = p.x - pt.x;
+      const dy = p.y - pt.y;
+      if (dx * dx + dy * dy <= r2) return true;
+    }
+    return false;
+  }
+
+  let activeInkStroke = null;
+  let erasingNow = false;
+  let erasedBatch = [];
+
+  els.inkLayer.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const pt = getPaperPointFromEvent(e);
+    els.inkLayer.setPointerCapture(e.pointerId);
+
+    if (state.nbTool === "eraser") {
+      erasingNow = true;
+      erasedBatch = [];
+      eraseAtPoint(pt);
+      return;
+    }
+
+    if (state.nbTool === "pen" || state.nbTool === "highlighter") {
+      const isHi = state.nbTool === "highlighter";
+      activeInkStroke = {
+        tool: state.nbTool,
+        color: isHi ? "#F4CE45" : state.penColor,
+        width: isHi ? Math.max(14, state.penWidth * 5) : state.penWidth,
+        alpha: isHi ? 0.42 : 0.95,
+        points: [pt],
+      };
+      state.inkStrokes.push(activeInkStroke);
+      redrawInkLayer();
+    }
+  });
+
+  function eraseAtPoint(pt) {
+    const kept = [];
+    let removedAny = false;
+    for (const st of state.inkStrokes) {
+      if (pointHitsStroke(pt, st, 12)) {
+        erasedBatch.push(st);
+        removedAny = true;
+      } else {
+        kept.push(st);
+      }
+    }
+    if (removedAny) {
+      state.inkStrokes = kept;
+      redrawInkLayer();
+    }
+  }
+
+  els.inkLayer.addEventListener("pointermove", e => {
+    const pt = getPaperPointFromEvent(e);
+    if (erasingNow) {
+      eraseAtPoint(pt);
+      return;
+    }
+    if (!activeInkStroke) return;
+    const prev = activeInkStroke.points[activeInkStroke.points.length - 1];
+    if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 1.5) {
+      activeInkStroke.points.push(pt);
+      redrawInkLayer();
+    }
+  });
+
+  function finishInkGesture() {
+    if (activeInkStroke) {
+      state.undoStack.push({ type: "add_stroke", stroke: activeInkStroke });
+      activeInkStroke = null;
+    }
+    if (erasingNow) {
+      if (erasedBatch.length > 0) {
+        state.undoStack.push({ type: "erase_strokes", strokes: erasedBatch.slice() });
+      }
+      erasingNow = false;
+      erasedBatch = [];
+    }
+  }
+
+  els.inkLayer.addEventListener("pointerup", finishInkGesture);
+  els.inkLayer.addEventListener("pointercancel", finishInkGesture);
+
+  function insertManualNoteBlock(initialText = "") {
+    const html = `
+      <span class="entry-badge badge-manual">Anotação Manual</span>
+      <div class="user-note-body" contenteditable="true" spellcheck="true">${escapeHtml(initialText)}</div>
+    `;
+    const wrapper = appendEntry(html, "", "", { extraClass: "user-note-block" });
+    const bar = wrapper.querySelector(".entry-controls");
+    const noteBody = wrapper.querySelector(".user-note-body");
+
+    const btnTex = document.createElement("button");
+    btnTex.type = "button";
+    btnTex.className = "entry-ctrl-btn";
+    btnTex.title = "Renderizar fórmulas $...$ digitadas nesta nota";
+    btnTex.textContent = "Σ LaTeX";
+    btnTex.addEventListener("click", () => {
+      renderMathInNode(noteBody);
+      scheduleCadernoAlign();
+    });
+    bar.prepend(btnTex);
+
+    noteBody.addEventListener("input", () => scheduleCadernoAlign());
+    noteBody.focus();
+    setStatus("Bloco de anotação criado! Digite livremente (use $...$ e clique em Σ LaTeX para fórmulas).");
+    return wrapper;
+  }
+
+  function setNotebookTool(toolName) {
+    state.nbTool = toolName;
+    els.toolBtns.forEach(b => b.classList.toggle("active", b.dataset.nbTool === toolName));
+
+    const isInk = toolName === "pen" || toolName === "highlighter" || toolName === "eraser";
+    els.inkLayer.classList.toggle("interactive", isInk);
+    els.inkLayer.classList.remove("cursor-pen", "cursor-highlighter", "cursor-eraser");
+    if (toolName === "pen") els.inkLayer.classList.add("cursor-pen");
+    if (toolName === "highlighter") els.inkLayer.classList.add("cursor-highlighter");
+    if (toolName === "eraser") els.inkLayer.classList.add("cursor-eraser");
+
+    const isType = toolName === "type";
+    els.paperSheet.classList.toggle("type-mode-active", isType);
+    els.notebook.querySelectorAll(".entry-body").forEach(body => {
+      if (body.querySelector(".web-bridge-card") || body.querySelector(".user-note-body")) return;
+      body.contentEditable = isType ? "true" : "false";
+    });
+
+    const isArea = toolName === "area";
+    els.paperAreaOverlay.classList.toggle("active", isArea);
+    if (!isArea) clearAreaSelection();
+
+    const hints = {
+      cursor: "Modo Cursor: leitura e seleção normal de texto.",
+      pen: "Modo Caneta: clique e arraste no caderno à direita para anotar à mão.",
+      highlighter: "Modo Marca-texto: destaque trechos importantes no caderno.",
+      eraser: "Modo Borracha: passe sobre os traços de caneta para apagar.",
+      type: "Modo Digitar: clique em qualquer texto do caderno para editar ou use '+ Nota'.",
+      area: "Modo Mover Área: arraste um retângulo sobre a área que deseja mover/reorganizar.",
+    };
+    if (hints[toolName]) setStatus(hints[toolName]);
+  }
+
+  els.toolBtns.forEach(btn => {
+    btn.addEventListener("click", () => setNotebookTool(btn.dataset.nbTool));
+  });
+
+  els.colorSwatches.forEach(sw => {
+    sw.addEventListener("click", () => {
+      state.penColor = sw.dataset.penColor;
+      els.colorSwatches.forEach(s => s.classList.toggle("active", s === sw));
+      if (state.nbTool !== "pen") setNotebookTool("pen");
+    });
+  });
+
+  els.penWidth.addEventListener("input", () => {
+    state.penWidth = parseFloat(els.penWidth.value) || 2.5;
+  });
+
+  els.btnAddNote.addEventListener("click", () => {
+    if (state.nbTool === "pen" || state.nbTool === "highlighter" || state.nbTool === "eraser" || state.nbTool === "area") {
+      setNotebookTool("type");
+    }
+    insertManualNoteBlock("");
+  });
+
+  function undoNotebookAction() {
+    const action = state.undoStack.pop();
+    if (!action) {
+      setStatus("Nada para desfazer.");
+      return;
+    }
+    if (action.type === "add_stroke") {
+      const idx = state.inkStrokes.lastIndexOf(action.stroke);
+      if (idx >= 0) state.inkStrokes.splice(idx, 1);
+      redrawInkLayer();
+    } else if (action.type === "erase_strokes") {
+      state.inkStrokes.push(...action.strokes);
+      redrawInkLayer();
+    } else if (action.type === "move_area") {
+      for (const item of action.elements) {
+        applyElementDragOffset(item.el, item.prevX, item.prevY);
+      }
+      for (const st of action.strokes) {
+        st.points.forEach(p => { p.x -= action.dx; p.y -= action.dy; });
+      }
+      redrawInkLayer();
+      syncPaperZoomStage();
+    }
+    setStatus("Última ação desfeita.");
+  }
+
+  els.btnInkUndo.addEventListener("click", undoNotebookAction);
+  els.btnInkClear.addEventListener("click", () => {
+    if (state.inkStrokes.length === 0) return;
+    if (!confirm("Apagar todos os rabiscos feitos com a caneta neste caderno?")) return;
+    state.undoStack.push({ type: "erase_strokes", strokes: state.inkStrokes.slice() });
+    state.inkStrokes = [];
+    redrawInkLayer();
+    setStatus("Traços de caneta apagados.");
+  });
+
+  window.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      const activeTag = (document.activeElement?.tagName || "").toLowerCase();
+      if (activeTag === "input" || activeTag === "textarea" || document.activeElement?.isContentEditable) return;
+      if (state.undoStack.length > 0) {
+        e.preventDefault();
+        undoNotebookAction();
+      }
+    }
+  });
+
+  /* =========================================================
+     MELHORIA 5: SELECIONAR ÁREA E REORGANIZAR ARRASTANDO
+     ========================================================= */
+
+  const areaSel = {
+    phase: "idle",
+    startPt: null,
+    box: null,
+    selectedEls: [],
+    selectedStrokes: [],
+    moveStartPt: null,
+    totalDx: 0,
+    totalDy: 0,
+    initialOffsets: [],
+  };
+
+  function applyElementDragOffset(el, x, y) {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    if (rx === 0 && ry === 0) {
+      el.style.transform = "";
+      el.style.zIndex = "";
+      delete el.dataset.dragX;
+      delete el.dataset.dragY;
+    } else {
+      el.dataset.dragX = String(rx);
+      el.dataset.dragY = String(ry);
+      el.style.position = "relative";
+      el.style.zIndex = "3";
+      el.style.transform = `translate(${rx}px, ${ry}px)`;
+    }
+  }
+
+  function rectsIntersect(a, b) {
+    return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+  }
+
+  function getUnscaledRectInPaper(el) {
+    const pr = els.paperSheet.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const z = state.paperZoom || 1;
+    return {
+      left: (r.left - pr.left) / z,
+      top: (r.top - pr.top) / z,
+      right: (r.right - pr.left) / z,
+      bottom: (r.bottom - pr.top) / z,
+    };
+  }
+
+  function clearAreaSelection() {
+    areaSel.selectedEls.forEach(el => el.classList.remove("area-selected"));
+    areaSel.selectedEls = [];
+    areaSel.selectedStrokes = [];
+    areaSel.phase = "idle";
+    areaSel.box = null;
+    els.paperAreaBox.style.display = "none";
+    els.paperAreaBox.classList.remove("ready");
+    els.paperAreaBox.innerHTML = "";
+    redrawInkLayer();
+  }
+
+  function renderAreaFloatingBar() {
+    const hasEntries = areaSel.selectedEls.some(el => el.classList.contains("entry"));
+    const bar = document.createElement("div");
+    bar.className = "area-floating-bar";
+    bar.innerHTML = `
+      <span>✥ Arraste para mover</span>
+      ${hasEntries ? '<button type="button" data-area-act="up">↑ Subir</button><button type="button" data-area-act="down">↓ Descer</button>' : ""}
+      <button type="button" data-area-act="reset">↺ Resetar</button>
+      <button type="button" data-area-act="done">✓ Concluir</button>
+    `;
+    bar.addEventListener("pointerdown", e => e.stopPropagation());
+    bar.querySelectorAll("[data-area-act]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        const act = btn.dataset.areaAct;
+        if (act === "done") {
+          clearAreaSelection();
+        } else if (act === "reset") {
+          areaSel.selectedEls.forEach(el => applyElementDragOffset(el, 0, 0));
+          scheduleCadernoAlign();
+          clearAreaSelection();
+        } else if (act === "up" || act === "down") {
+          const entries = areaSel.selectedEls.filter(el => el.classList.contains("entry"));
+          if (act === "up" && entries.length) {
+            const prev = entries[0].previousElementSibling;
+            if (prev && prev.classList.contains("entry")) {
+              entries.forEach(ent => els.notebook.insertBefore(ent, prev));
+            }
+          } else if (act === "down" && entries.length) {
+            const next = entries[entries.length - 1].nextElementSibling;
+            if (next && next.classList.contains("entry")) {
+              els.notebook.insertBefore(next, entries[0]);
+            }
+          }
+          scheduleCadernoAlign();
+          clearAreaSelection();
+        }
+      });
+    });
+    els.paperAreaBox.innerHTML = "";
+    els.paperAreaBox.appendChild(bar);
+  }
+
+  els.paperAreaOverlay.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || state.nbTool !== "area") return;
+    const pt = getPaperPointFromEvent(e);
+
+    if (areaSel.phase === "ready" && areaSel.box) {
+      const b = areaSel.box;
+      if (pt.x >= b.left && pt.x <= b.right && pt.y >= b.top && pt.y <= b.bottom) {
+        areaSel.phase = "moving";
+        areaSel.moveStartPt = pt;
+        areaSel.totalDx = 0;
+        areaSel.totalDy = 0;
+        areaSel.initialOffsets = areaSel.selectedEls.map(el => ({
+          el,
+          prevX: parseFloat(el.dataset.dragX || "0") || 0,
+          prevY: parseFloat(el.dataset.dragY || "0") || 0,
+        }));
+        els.paperAreaOverlay.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+
+    clearAreaSelection();
+    areaSel.phase = "drawing";
+    areaSel.startPt = pt;
+    els.paperAreaBox.style.left = pt.x + "px";
+    els.paperAreaBox.style.top = pt.y + "px";
+    els.paperAreaBox.style.width = "0px";
+    els.paperAreaBox.style.height = "0px";
+    els.paperAreaBox.style.display = "block";
+    els.paperAreaOverlay.setPointerCapture(e.pointerId);
+  });
+
+  els.paperAreaOverlay.addEventListener("pointermove", e => {
+    if (areaSel.phase === "drawing" && areaSel.startPt) {
+      const pt = getPaperPointFromEvent(e);
+      const x = Math.min(areaSel.startPt.x, pt.x);
+      const y = Math.min(areaSel.startPt.y, pt.y);
+      const w = Math.abs(pt.x - areaSel.startPt.x);
+      const h = Math.abs(pt.y - areaSel.startPt.y);
+      els.paperAreaBox.style.left = x + "px";
+      els.paperAreaBox.style.top = y + "px";
+      els.paperAreaBox.style.width = w + "px";
+      els.paperAreaBox.style.height = h + "px";
+      return;
+    }
+
+    if (areaSel.phase === "moving" && areaSel.moveStartPt) {
+      const pt = getPaperPointFromEvent(e);
+      const stepDx = pt.x - (areaSel.moveStartPt.x + areaSel.totalDx);
+      const stepDy = pt.y - (areaSel.moveStartPt.y + areaSel.totalDy);
+      areaSel.totalDx = pt.x - areaSel.moveStartPt.x;
+      areaSel.totalDy = pt.y - areaSel.moveStartPt.y;
+
+      for (const item of areaSel.initialOffsets) {
+        applyElementDragOffset(item.el, item.prevX + areaSel.totalDx, item.prevY + areaSel.totalDy);
+      }
+      for (const st of areaSel.selectedStrokes) {
+        st.points.forEach(p => { p.x += stepDx; p.y += stepDy; });
+      }
+      redrawInkLayer(new Set(areaSel.selectedStrokes));
+
+      els.paperAreaBox.style.left = (areaSel.box.left + areaSel.totalDx) + "px";
+      els.paperAreaBox.style.top = (areaSel.box.top + areaSel.totalDy) + "px";
+    }
+  });
+
+  els.paperAreaOverlay.addEventListener("pointerup", () => {
+    if (areaSel.phase === "moving") {
+      if (Math.abs(areaSel.totalDx) > 1 || Math.abs(areaSel.totalDy) > 1) {
+        state.undoStack.push({
+          type: "move_area",
+          elements: areaSel.initialOffsets,
+          strokes: areaSel.selectedStrokes.slice(),
+          dx: areaSel.totalDx,
+          dy: areaSel.totalDy,
+        });
+        areaSel.box = {
+          left: areaSel.box.left + areaSel.totalDx,
+          top: areaSel.box.top + areaSel.totalDy,
+          right: areaSel.box.right + areaSel.totalDx,
+          bottom: areaSel.box.bottom + areaSel.totalDy,
+        };
+        syncPaperZoomStage();
+      }
+      areaSel.phase = "ready";
+      return;
+    }
+
+    if (areaSel.phase === "drawing") {
+      const left = parseFloat(els.paperAreaBox.style.left) || 0;
+      const top = parseFloat(els.paperAreaBox.style.top) || 0;
+      const w = parseFloat(els.paperAreaBox.style.width) || 0;
+      const h = parseFloat(els.paperAreaBox.style.height) || 0;
+      if (w < 12 || h < 12) {
+        clearAreaSelection();
+        return;
+      }
+
+      const selRect = { left, top, right: left + w, bottom: top + h };
+      const entries = Array.from(els.notebook.querySelectorAll(":scope > .entry"));
+      const hitEntries = entries.filter(en => rectsIntersect(selRect, getUnscaledRectInPaper(en)));
+
+      let picked = [];
+      if (hitEntries.length === 1) {
+        const body = hitEntries[0].querySelector(":scope > .entry-body") || hitEntries[0];
+        const subBlocks = Array.from(body.children).filter(ch => !ch.classList.contains("entry-controls"));
+        const hitSubs = subBlocks.filter(ch => rectsIntersect(selRect, getUnscaledRectInPaper(ch)));
+        picked = (hitSubs.length > 0 && hitSubs.length < subBlocks.length) ? hitSubs : hitEntries;
+      } else {
+        picked = hitEntries;
+      }
+
+      const pickedStrokes = state.inkStrokes.filter(st =>
+        st.points.some(p => p.x >= selRect.left && p.x <= selRect.right && p.y >= selRect.top && p.y <= selRect.bottom)
+      );
+
+      if (picked.length === 0 && pickedStrokes.length === 0) {
+        clearAreaSelection();
+        setStatus("Nenhum bloco ou traço encontrado nessa área.");
+        return;
+      }
+
+      areaSel.selectedEls = picked;
+      areaSel.selectedStrokes = pickedStrokes;
+      areaSel.box = selRect;
+      areaSel.phase = "ready";
+      picked.forEach(el => el.classList.add("area-selected"));
+      els.paperAreaBox.classList.add("ready");
+      renderAreaFloatingBar();
+      redrawInkLayer(new Set(pickedStrokes));
+      setStatus(`Área selecionada (${picked.length} bloco(s), ${pickedStrokes.length} traço(s)). Arraste a área destacada para mover.`);
+    }
+  });
+
+  /* =========================================================
+     CONTROLADOR MULTIPROVEDOR + MELHORIA 2 (BANNER WEB CONDICIONAL)
+     ========================================================= */
+
+  function normalizeConfig(rawCfg = {}, forcedProvider = null) {
+    const providers = createDefaultProviders();
+    const safePrefs = readSafeProviderPrefs();
+    const incoming = rawCfg.providers || {};
+
+    for (const [id, meta] of Object.entries(PROVIDER_META)) {
+      const p = incoming[id] || {};
+      const c = safePrefs[id] || {};
+      providers[id] = {
+        api_key: p.api_key || "",
+        base_url: p.base_url || c.base_url || meta.defaultUrl || "",
+        model: sanitizeModelForProvider(id, p.model ?? p.model_name ?? c.model ?? meta.defaultModel ?? ""),
+      };
+    }
+
+    if (!providers.gemini_api.api_key && rawCfg.api_key) {
+      providers.gemini_api.api_key = rawCfg.api_key;
+    }
+    if (!incoming.gemini_api && isSafeGeminiModel(rawCfg.model_name)) {
+      providers.gemini_api.model = sanitizeModelForProvider("gemini_api", rawCfg.model_name);
+    }
+    if (!incoming.ollama && rawCfg.model_name && /:/.test(String(rawCfg.model_name))) {
+      providers.ollama.model = String(rawCfg.model_name).trim();
+    }
+
+    const savedLocal = localStorage.getItem(LS_ACTIVE_PROVIDER);
+    let activeProvider = forcedProvider || rawCfg.provider || rawCfg.active_provider || "";
+    if (!PROVIDER_META[activeProvider]) {
+      if (savedLocal && PROVIDER_META[savedLocal]) {
+        activeProvider = savedLocal;
+      } else {
+        activeProvider = providers.gemini_api.api_key ? "gemini_api" : "ollama";
+      }
+    }
+
+    const activeData = providers[activeProvider] || {};
+    const safeCloudModel = sanitizeModelForProvider("gemini_api", providers.gemini_api.model);
+    const activeModelName = PROVIDER_META[activeProvider].mode === "web"
+      ? safeCloudModel
+      : (activeData.model || safeCloudModel);
+
+    return {
+      ...rawCfg,
+      provider: activeProvider,
+      providers,
+      api_key: activeData.api_key || providers.gemini_api.api_key || rawCfg.api_key || "",
+      model_name: activeModelName,
+      auto_explain_on_select: rawCfg.auto_explain_on_select !== undefined ? !!rawCfg.auto_explain_on_select : true,
+      lean_workspace: rawCfg.lean_workspace || "",
+      lean_max_retries: parseInt(rawCfg.lean_max_retries, 10) || 4,
+    };
+  }
+
+  function getActiveProviderInfo() {
+    const id = state.config.provider && PROVIDER_META[state.config.provider] ? state.config.provider : "ollama";
+    const meta = PROVIDER_META[id];
+    const cfg = (state.config.providers && state.config.providers[id]) || {};
+    return { id, meta, cfg };
+  }
+
+  function isProviderConfigured() {
+    const { meta, cfg } = getActiveProviderInfo();
+    return meta.needsKey ? !!(cfg.api_key && cfg.api_key.trim()) : true;
+  }
+
+  function updateProviderBadge() {
+    const { meta, cfg } = getActiveProviderInfo();
+    els.btnProviderBadge.classList.remove("is-api", "is-web");
+    if (meta.mode === "api") els.btnProviderBadge.classList.add("is-api");
+    if (meta.mode === "web") els.btnProviderBadge.classList.add("is-web");
+
+    const suffix = meta.mode === "web" ? "sem API" : ((cfg.model || "").trim() || "auto");
+    els.providerBadgeText.textContent = `${meta.label} · ${suffix} ▾`;
+
+    // Melhoria 2: cabeçalho do modo Web só aparece quando essa versão sem API está selecionada
+    const isWeb = meta.mode === "web";
+    els.webModeBanner.classList.toggle("visible", isWeb);
+    if (isWeb) {
+      els.webModeBannerText.textContent = `Modo ${meta.label} (Sem API) ativo — recorte o PDF para copiar imagem/prompt e colar a resposta.`;
+    } else {
+      els.notebook.querySelectorAll(".entry").forEach(ent => {
+        if (ent.querySelector(".web-bridge-card")) ent.remove();
+      });
+    }
+    renderQuickSwitcherMenu();
+  }
+
+  let quickMenuEl = null;
+
+  function initQuickSwitcherMenu() {
+    const style = document.createElement("style");
+    style.textContent = `
+      .prov-quick-menu {
+        position: fixed; z-index: 9999; min-width: 265px;
+        background: #1B2436; color: #F4F1EA;
+        border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+        box-shadow: 0 14px 36px rgba(0,0,0,0.38); padding: 6px;
+        display: none; font-family: system-ui, -apple-system, sans-serif;
+      }
+      .prov-quick-menu.open { display: block; }
+      .prov-quick-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #9FB0CC; padding: 6px 10px 4px; }
+      .prov-quick-item {
+        width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: transparent; border: 0; color: #F4F1EA; text-align: left;
+        padding: 9px 10px; border-radius: 7px; cursor: pointer; font-size: 13px;
+      }
+      .prov-quick-item:hover { background: rgba(255,255,255,0.09); }
+      .prov-quick-item.active { background: rgba(125,184,255,0.18); font-weight: 600; }
+      .prov-quick-sub { font-size: 11px; color: #A7B5CD; font-weight: 400; }
+      .prov-quick-sep { border: 0; border-top: 1px solid rgba(255,255,255,0.12); margin: 6px 4px; }
+    `;
+    document.head.appendChild(style);
+    quickMenuEl = document.createElement("div");
+    quickMenuEl.className = "prov-quick-menu";
+    document.body.appendChild(quickMenuEl);
+
+    document.addEventListener("click", e => {
+      if (!quickMenuEl || !quickMenuEl.classList.contains("open")) return;
+      if (quickMenuEl.contains(e.target) || els.btnProviderBadge.contains(e.target)) return;
+      quickMenuEl.classList.remove("open");
+    });
+  }
+
+  function renderQuickSwitcherMenu() {
+    if (!quickMenuEl) return;
+    const activeId = state.config.provider;
+    const p = state.config.providers || {};
+    const ollamaModel = (p.ollama?.model || "").trim() || "auto";
+    const geminiModel = sanitizeModelForProvider("gemini_api", p.gemini_api?.model);
+    const hasGeminiKey = !!(p.gemini_api?.api_key || "").trim();
+
+    quickMenuEl.innerHTML = `
+      <div class="prov-quick-title">Alternar motor de IA</div>
+      <button type="button" class="prov-quick-item ${activeId === "ollama" ? "active" : ""}" data-quick-prov="ollama">
+        <span>🟢 Ollama Local<br><span class="prov-quick-sub">Modelo: ${escapeHtml(ollamaModel)}</span></span>
+        <span>${activeId === "ollama" ? "Ativo" : "Ligar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "gemini_api" ? "active" : ""}" data-quick-prov="gemini_api">
+        <span>🔵 Gemini API (Com chave)<br><span class="prov-quick-sub">${escapeHtml(geminiModel)} · ${hasGeminiKey ? "chave salva" : "sem chave"}</span></span>
+        <span>${activeId === "gemini_api" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "gemini_web" ? "active" : ""}" data-quick-prov="gemini_web">
+        <span>🟣 Gemini Web (Sem chave)<br><span class="prov-quick-sub">Ponte copiar/colar (sem API)</span></span>
+        <span>${activeId === "gemini_web" ? "Ativo" : "Usar"}</span>
+      </button>
+      <hr class="prov-quick-sep" />
+      <button type="button" class="prov-quick-item" data-quick-prov="__settings__">
+        <span>⚙ Abrir Configurações completas...</span>
+      </button>
+    `;
+
+    quickMenuEl.querySelectorAll("[data-quick-prov]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const target = btn.dataset.quickProv;
+        quickMenuEl.classList.remove("open");
+        if (target === "__settings__") {
+          openSettings(getActiveProviderInfo().meta.mode);
+          return;
+        }
+        await quickSwitchProvider(target);
+      });
+    });
+  }
+
+  function toggleQuickSwitcherMenu() {
+    if (!quickMenuEl) return;
+    renderQuickSwitcherMenu();
+    const rect = els.btnProviderBadge.getBoundingClientRect();
+    quickMenuEl.style.top = (rect.bottom + 6) + "px";
+    quickMenuEl.style.left = Math.max(8, Math.min(window.innerWidth - 280, rect.left)) + "px";
+    quickMenuEl.classList.toggle("open");
+  }
+
+  async function persistProviderConfig(activeProvider, providersMap, extraFlags = {}) {
+    const cleanProviders = createDefaultProviders();
+    for (const [id, meta] of Object.entries(PROVIDER_META)) {
+      const src = (providersMap && providersMap[id]) || {};
+      cleanProviders[id] = {
+        api_key: String(src.api_key || "").trim(),
+        base_url: String(src.base_url || meta.defaultUrl || "").trim(),
+        model: sanitizeModelForProvider(id, src.model),
+      };
+    }
+
+    const activeMeta = PROVIDER_META[activeProvider] || PROVIDER_META.ollama;
+    const activeData = cleanProviders[activeProvider] || {};
+    const cleanGeminiModel = sanitizeModelForProvider("gemini_api", cleanProviders.gemini_api.model);
+
+    let topLevelModel = cleanGeminiModel;
+    if (activeMeta.mode === "local") topLevelModel = activeData.model || "";
+    else if (activeMeta.mode === "api") topLevelModel = sanitizeModelForProvider(activeProvider, activeData.model);
+
+    const payload = {
+      provider: activeProvider,
+      active_provider: activeProvider,
+      providers: cleanProviders,
+      api_key: activeData.api_key || cleanProviders.gemini_api.api_key || "",
+      model_name: topLevelModel,
+      base_url: activeData.base_url || "",
+      auto_explain_on_select: extraFlags.auto_explain_on_select ?? state.config.auto_explain_on_select,
+      lean_workspace: extraFlags.lean_workspace ?? state.config.lean_workspace,
+      lean_max_retries: extraFlags.lean_max_retries ?? state.config.lean_max_retries,
+    };
+
+    writeSafeProviderPrefs(activeProvider, cleanProviders);
+
+    const res = await fetch("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+
+    state.config = normalizeConfig({ ...(data.config || {}), providers: cleanProviders }, activeProvider);
+    updateProviderBadge();
+  }
+
+  async function quickSwitchProvider(targetProvider) {
+    if (!PROVIDER_META[targetProvider]) return;
+    const meta = PROVIDER_META[targetProvider];
+    const targetCfg = state.config.providers?.[targetProvider] || {};
+
+    if (meta.needsKey && !(targetCfg.api_key || "").trim()) {
+      await openSettings("api");
+      els.cfgApiType.value = targetProvider;
+      renderApiProviderFields(targetProvider);
+      els.radioModeApi.checked = true;
+      setStatus(`Cole sua chave de API para ${meta.label} e clique em Salvar.`);
+      return;
+    }
+
+    try {
+      await persistProviderConfig(targetProvider, state.config.providers);
+      const { cfg } = getActiveProviderInfo();
+      const desc = meta.mode === "web" ? "Ponte Conta Web" : (cfg.model || "auto");
+      setStatus(`Motor alterado para ${meta.label} (${desc}).`);
+    } catch (err) {
+      alert("Erro ao trocar de motor: " + redactSecrets(err.message));
+    }
+  }
+
+  function setActiveCfgTab(tabName) {
+    els.cfgTabs.forEach(btn => btn.classList.toggle("active", btn.dataset.cfgTab === tabName));
+    els.cfgPanes.forEach(pane => pane.classList.toggle("active", pane.dataset.cfgPane === tabName));
+  }
+
+  function setTestBox(boxEl, kind, text) {
+    boxEl.className = "cfg-test-box" + (kind ? ` ${kind}` : "");
+    boxEl.textContent = redactSecrets(text || "");
+  }
+
+  function saveCurrentLocalInputsToDraft() {
+    const id = state.editingLocalProvider;
+    if (!id || !state.draftProviders[id]) return;
+    state.draftProviders[id].base_url = els.cfgLocalUrl.value.trim();
+    state.draftProviders[id].api_key = els.cfgLocalKey.value.trim();
+    state.draftProviders[id].model = els.cfgLocalModel.value.trim();
+  }
+
+  function saveCurrentApiInputsToDraft() {
+    const id = state.editingApiProvider;
+    if (!id || !state.draftProviders[id]) return;
+    state.draftProviders[id].api_key = els.cfgApiKey.value.trim();
+    state.draftProviders[id].base_url = els.cfgApiUrl.value.trim();
+    state.draftProviders[id].model = sanitizeModelForProvider(id, els.cfgApiModel.value.trim());
+  }
+
+  function renderLocalProviderFields(providerId) {
+    const id = PROVIDER_META[providerId]?.mode === "local" ? providerId : "ollama";
+    const meta = PROVIDER_META[id];
+    const data = state.draftProviders[id] || { api_key: "", base_url: meta.defaultUrl, model: "" };
+
+    state.editingLocalProvider = id;
+    els.cfgLocalType.value = id;
+    els.cfgLocalUrl.value = data.base_url || meta.defaultUrl || "";
+    els.cfgLocalUrl.placeholder = meta.defaultUrl || "http://127.0.0.1:11434";
+    els.grpLocalKey.style.display = meta.showKey ? "block" : "none";
+    els.cfgLocalKey.value = data.api_key || "";
+    els.cfgLocalModel.value = data.model || "";
+    els.cfgLocalModel.placeholder = meta.placeholderModel || "Nome do modelo";
+    els.localModelSuggestions.innerHTML = "";
+    setTestBox(els.cfgTestLocal, "", "");
+  }
+
+  function renderApiProviderFields(providerId) {
+    const id = PROVIDER_META[providerId]?.mode === "api" ? providerId : "gemini_api";
+    const meta = PROVIDER_META[id];
+    const data = state.draftProviders[id] || { api_key: "", base_url: meta.defaultUrl, model: meta.defaultModel };
+
+    state.editingApiProvider = id;
+    els.cfgApiType.value = id;
+    els.cfgApiKey.value = data.api_key || "";
+    els.cfgApiKey.type = "password";
+    els.cfgApiKey.placeholder = meta.keyPlaceholder || "Cole sua chave...";
+    els.btnToggleKey.textContent = "Mostrar";
+    els.cfgApiKeyHint.innerHTML = meta.keyHint || "";
+    els.grpApiUrl.style.display = meta.showUrl ? "block" : "none";
+    els.cfgApiUrl.value = data.base_url || meta.defaultUrl || "";
+    els.cfgApiModel.value = sanitizeModelForProvider(id, data.model || meta.defaultModel);
+    els.cfgApiModel.placeholder = meta.placeholderModel || "Nome do modelo";
+    els.apiModelSuggestions.innerHTML = "";
+    setTestBox(els.cfgTestApi, "", "");
+  }
+
+  function populateSettingsModal(preferredTab = null) {
+    state.draftProviders = JSON.parse(JSON.stringify(state.config.providers || createDefaultProviders()));
+    const { id: activeId, meta: activeMeta } = getActiveProviderInfo();
+    const localId = activeMeta.mode === "local" ? activeId : "ollama";
+    const apiId = activeMeta.mode === "api" ? activeId : "gemini_api";
+    const webId = activeMeta.mode === "web" ? activeId : "gemini_web";
+
+    renderLocalProviderFields(localId);
+    renderApiProviderFields(apiId);
+    els.cfgWebService.value = webId;
+
+    const targetTab = preferredTab || activeMeta.mode || "local";
+    els.radioModeLocal.checked = targetTab === "local";
+    els.radioModeApi.checked = targetTab === "api";
+    els.radioModeWeb.checked = targetTab === "web";
+
+    els.cfgAuto.checked = !!state.config.auto_explain_on_select;
+    els.cfgLeanWs.value = state.config.lean_workspace || "";
+    els.cfgRetries.value = state.config.lean_max_retries || 4;
+    setActiveCfgTab(targetTab);
+  }
+
+  async function loadConfig() {
+    try {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      state.config = normalizeConfig(data.config || {});
+      els.cfgLeanDiag.textContent = data.lean_diag || "";
+      updateProviderBadge();
+      const { meta } = getActiveProviderInfo();
+      if (meta.needsKey && !isProviderConfigured()) {
+        setStatus(`Configure sua chave em '${meta.label}' ou clique no selo do topo para alternar de motor.`);
+      }
+    } catch (_) {
+      updateProviderBadge();
+    }
+  }
+
+  async function openSettings(preferredTab = null) {
+    await loadConfig();
+    populateSettingsModal(preferredTab);
+    els.modal.style.display = "flex";
+  }
+
+  function closeSettings() {
+    els.cfgApiKey.type = "password";
+    els.btnToggleKey.textContent = "Mostrar";
+    els.modal.style.display = "none";
+  }
+
+  els.btnSettings.addEventListener("click", () => openSettings());
+  els.btnProviderBadge.addEventListener("click", () => toggleQuickSwitcherMenu());
+  els.btnExitWebMode.addEventListener("click", () => openSettings("api"));
+  els.btnCfgCancel.addEventListener("click", closeSettings);
+  els.modal.addEventListener("click", e => { if (e.target === els.modal) closeSettings(); });
+
+  els.cfgTabs.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.cfgTab;
+      setActiveCfgTab(tab);
+      if (tab === "local") els.radioModeLocal.checked = true;
+      if (tab === "api") els.radioModeApi.checked = true;
+      if (tab === "web") els.radioModeWeb.checked = true;
+    });
+  });
+
+  els.cfgLocalType.addEventListener("change", () => {
+    saveCurrentLocalInputsToDraft();
+    renderLocalProviderFields(els.cfgLocalType.value);
+    els.radioModeLocal.checked = true;
+  });
+
+  els.cfgApiType.addEventListener("change", () => {
+    saveCurrentApiInputsToDraft();
+    renderApiProviderFields(els.cfgApiType.value);
+    els.radioModeApi.checked = true;
+  });
+
+  els.cfgWebService.addEventListener("change", () => { els.radioModeWeb.checked = true; });
+
+  els.btnToggleKey.addEventListener("click", () => {
+    const showing = els.cfgApiKey.type === "text";
+    els.cfgApiKey.type = showing ? "password" : "text";
+    els.btnToggleKey.textContent = showing ? "Mostrar" : "Ocultar";
+  });
+
+  async function fetchModelsForProvider(kind) {
+    const isLocal = kind === "local";
+    const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
+    const apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    const baseUrl = (isLocal ? els.cfgLocalUrl.value : els.cfgApiUrl.value).trim() || PROVIDER_META[provider]?.defaultUrl || "";
+    const btn = isLocal ? els.btnFetchLocal : els.btnFetchApi;
+    const hintEl = isLocal ? els.cfgLocalHint : els.cfgApiHint;
+    const listEl = isLocal ? els.localModelSuggestions : els.apiModelSuggestions;
+    const modelInput = isLocal ? els.cfgLocalModel : els.cfgApiModel;
+
+    if (!isLocal && !apiKey) {
+      alert(`Cole sua chave de API para ${PROVIDER_META[provider]?.label || provider} antes de buscar os modelos.`);
+      return;
+    }
+
+    try {
+      btn.disabled = true;
+      hintEl.textContent = isLocal ? "Consultando modelos instalados..." : "Consultando modelos disponíveis...";
+      const res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+
+      const models = (data.models || []).map(m => provider === "gemini_api" ? String(m).replace(/^models\//i, "") : String(m));
+      if (models.length > 0) {
+        listEl.innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
+        if (isLocal && !modelInput.value.trim()) {
+          const visionPick = models.find(m => /vl|vision|gemma3|llava|minicpm|pixtral/i.test(m));
+          if (visionPick) modelInput.value = visionPick;
+        }
+        hintEl.textContent = `Encontrados ${models.length} modelos (ex.: ${models.slice(0, 3).join(", ")}).`;
+      } else {
+        hintEl.textContent = "Nenhum modelo retornado. Digite o nome do modelo manualmente.";
+      }
+    } catch (err) {
+      hintEl.textContent = "Erro ao buscar modelos: " + redactSecrets(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function testProviderConnection(kind) {
+    const isLocal = kind === "local";
+    const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
+    const apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    const baseUrl = (isLocal ? els.cfgLocalUrl.value : els.cfgApiUrl.value).trim() || PROVIDER_META[provider]?.defaultUrl || "";
+    const model = sanitizeModelForProvider(provider, (isLocal ? els.cfgLocalModel.value : els.cfgApiModel.value).trim());
+    const btn = isLocal ? els.btnTestLocal : els.btnTestApi;
+    const box = isLocal ? els.cfgTestLocal : els.cfgTestApi;
+
+    if (!isLocal && !apiKey) {
+      setTestBox(box, "err", "Cole sua API Key antes de testar a conexão.");
+      return;
+    }
+    try {
+      btn.disabled = true;
+      setTestBox(box, "wait", "Testando conexão...");
+      let res = await fetch("/api/test_provider", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl, model }),
+      });
+      if (res.status === 404) {
+        res = await fetch("/api/models", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
+        });
+      }
+      const data = await res.json();
+      if (!res.ok || data.error || data.ok === false) {
+        throw new Error(redactSecrets(data.error || data.message || `Erro HTTP ${res.status}`));
+      }
+      setTestBox(box, "ok", data.message || (Array.isArray(data.models) ? `Conexão OK! ${data.models.length} modelos acessíveis.` : "Conexão estabelecida!"));
+    } catch (err) {
+      setTestBox(box, "err", "Falha no teste: " + redactSecrets(err.message));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  els.btnFetchLocal.addEventListener("click", () => fetchModelsForProvider("local"));
+  els.btnFetchApi.addEventListener("click", () => fetchModelsForProvider("api"));
+  els.btnTestLocal.addEventListener("click", () => testProviderConnection("local"));
+  els.btnTestApi.addEventListener("click", () => testProviderConnection("api"));
+
+  els.btnCfgSave.addEventListener("click", async () => {
+    saveCurrentLocalInputsToDraft();
+    saveCurrentApiInputsToDraft();
+
+    let activeProvider = "ollama";
+    if (els.radioModeLocal.checked) activeProvider = els.cfgLocalType.value;
+    else if (els.radioModeApi.checked) activeProvider = els.cfgApiType.value;
+    else if (els.radioModeWeb.checked) activeProvider = els.cfgWebService.value;
+
+    try {
+      await persistProviderConfig(activeProvider, state.draftProviders, {
+        auto_explain_on_select: els.cfgAuto.checked,
+        lean_workspace: els.cfgLeanWs.value.trim(),
+        lean_max_retries: parseInt(els.cfgRetries.value, 10) || 4,
+      });
+      closeSettings();
+      const { meta, cfg } = getActiveProviderInfo();
+      setStatus(`Configurações salvas! Motor ativo: ${meta.label} (${meta.mode === "web" ? "Sem API" : (cfg.model || "auto")}).`);
+    } catch (err) {
+      alert("Erro ao salvar configurações: " + redactSecrets(err.message));
+    }
+  });
+
+  /* =========================================================
+     PONTE CONTA WEB (SEM CHAVE DE API)
+     ========================================================= */
+
+  function buildFallbackWebPrompt(action, extra = {}) {
+    if (action === "explain") {
+      return [
+        "Analise a imagem recortada do livro de matemática/física e escreva uma explicação clara em português.",
+        "Use Markdown com fórmulas LaTeX ($...$ e $$...$$).",
+        "Inclua: (1) Enunciado/fórmula transcrita, (2) Intuição física/geométrica, (3) Significado de cada termo e (4) Passo a passo da dedução.",
+      ].join("\n");
+    }
+    if (action === "formalize") {
+      return [
+        "Apresente uma formalização matemática rigorosa em português (Markdown + LaTeX) explicitando hipóteses, domínio de validade e limites/contraexemplos.",
+        extra.previous_explanation ? `\nContexto anterior:\n${extra.previous_explanation}` : "",
+      ].filter(Boolean).join("\n");
+    }
+    if (action === "lean") {
+      return [
+        "Escreva uma formalização completa em Lean 4 (evitando sorry) para o resultado abaixo, em bloco ```lean4 ... ```.",
+        extra.formalization_text ? `\nFormalização de referência:\n${extra.formalization_text}` : "",
+      ].filter(Boolean).join("\n");
+    }
+    return [
+      "Responda em português com rigor (Markdown + LaTeX) à dúvida sobre a imagem recortada.",
+      `Dúvida: ${extra.question || ""}`,
+      extra.history_text ? `\nContexto já estudado:\n${extra.history_text}` : "",
+    ].filter(Boolean).join("\n");
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(",");
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/png";
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function simpleMarkdownFallback(md) {
+    return escapeHtml(md)
+      .replace(/```(\w*)\n([\s\S]*?)```/g, (_, _lang, code) => `<pre><code>${code}</code></pre>`)
+      .replace(/^### (.*)$/gm, "<h3>$1</h3>")
+      .replace(/^## (.*)$/gm, "<h2>$1</h2>")
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n{2,}/g, "</p><p>")
+      .replace(/^/, "<p>")
+      .replace(/$/, "</p>");
+  }
+
+  function buildRenderedBlock(action, data, extra = {}) {
+    if (action === "explain") {
+      state.lastExplanationMd = data.markdown || "";
+      return {
+        title: `Explicacao (Pagina ${state.lastCropPage})`,
+        html: `
+          <span class="entry-badge badge-explain">1. Explicação &bull; Página ${state.lastCropPage}</span>
+          <div class="crop-preview">
+            <img src="${state.lastCropDataUrl}" alt="Recorte" />
+            <div class="crop-caption">Recorte capturado da página ${state.lastCropPage}</div>
+          </div>
+          ${data.html}
+        `,
+        statusMsg: "Explicação concluída. Você já pode clicar em '2. Formalizar & Limites'.",
+      };
+    }
+    if (action === "formalize") {
+      state.lastFormalizationMd = data.markdown || "";
+      return {
+        title: `Formalizacao e Limites (Pagina ${state.lastCropPage})`,
+        html: `
+          <span class="entry-badge badge-formal">2. Formalização Rigorosa &amp; Limites &bull; Página ${state.lastCropPage}</span>
+          ${data.html}
+        `,
+        statusMsg: "Formalização pronta. Clique em '3. Provar em Lean 4' para verificar.",
+      };
+    }
+    if (action === "lean") {
+      state.lastLeanCode = data.lean_code || "";
+      state.lastLeanWebUrl = data.lean_web_url || "";
+      els.btnLeanWeb.disabled = !state.lastLeanWebUrl;
+      els.btnCopyLean.disabled = !state.lastLeanCode;
+
+      const check = data.check || { lean_installed: false, success: false, has_sorry: false, message: "Código Lean 4 importado." };
+      const verified = check.lean_installed && check.success && !check.has_sorry;
+      const badgeCls = verified ? "badge-lean-ok" : "badge-lean-warn";
+      const statusCls = verified ? "lean-ok" : "lean-warn";
+      const badgeTitle = verified
+        ? `3. Lean 4 — Verificado pelo Compilador &bull; Página ${state.lastCropPage}`
+        : (check.lean_installed
+            ? `3. Lean 4 — Tentativa Compilada/Parcial &bull; Página ${state.lastCropPage}`
+            : `3. Lean 4 — Código Gerado (Lean Web) &bull; Página ${state.lastCropPage}`);
+      const logs = ((check.stdout || "") + "\n" + (check.stderr || "")).trim();
+      const logHtml = logs ? `<div class="lean-log">${escapeHtml(logs)}</div>` : "";
+      return {
+        title: `Demonstracao em Lean 4 (Pagina ${state.lastCropPage})`,
+        html: `
+          <span class="entry-badge ${badgeCls}">${badgeTitle}</span>
+          <div class="lean-status-box ${statusCls}"><b>Status:</b> ${escapeHtml(check.message)}${logHtml}</div>
+          ${data.html}
+        `,
+        statusMsg: check.message,
+      };
+    }
+    const q = extra.question || "";
+    return {
+      title: `Duvida: ${q.slice(0, 60)}`,
+      html: `
+        <span class="entry-badge badge-chat">Pergunta de Aprofundamento</span>
+        <blockquote><b>Você perguntou:</b> ${escapeHtml(q)}</blockquote>
+        ${data.html}
+      `,
+      statusMsg: "Resposta adicionada ao caderno.",
+    };
+  }
+
+  function renderWebBridgeCard(action, bridgeData, extra = {}) {
+    const { id: activeId, meta } = getActiveProviderInfo();
+    const serviceLabel = bridgeData.service_label || meta.label || "Conta Web";
+    const serviceUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
+    const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra);
+    const actionLabels = { explain: "1. Explicação", formalize: "2. Formalização & Limites", lean: "3. Prova em Lean 4", followup: "Pergunta" };
+
+    const cardHtml = `
+      <div class="web-bridge-card">
+        <div class="wb-head">
+          <span class="wb-badge">${escapeHtml(serviceLabel)}</span>
+          <span class="wb-action-label">${escapeHtml(actionLabels[action] || "Etapa")} &bull; Página ${state.lastCropPage}</span>
+        </div>
+        <p class="wb-hint">Sem chave de API: copie a imagem do recorte e o prompt, cole na sua conta no navegador e importe a resposta abaixo.</p>
+        <div class="wb-actions">
+          <button type="button" class="wb-btn wb-copy-img">1. Copiar Imagem (PNG)</button>
+          <button type="button" class="wb-btn wb-copy-prompt">2. Copiar Prompt</button>
+          <a class="wb-btn wb-btn-open" href="${escapeHtml(serviceUrl)}" target="_blank" rel="noopener">3. Abrir ${escapeHtml(serviceLabel)} ↗</a>
+        </div>
+        <details class="wb-prompt-details">
+          <summary>Ver / editar prompt gerado</summary>
+          <textarea class="wb-prompt-source">${escapeHtml(promptText)}</textarea>
+        </details>
+        <div class="wb-import-area">
+          <label>4. Cole aqui a resposta copiada da sua conta:</label>
+          <textarea class="wb-paste-input" rows="5" placeholder="Cole a resposta em Markdown/LaTeX e clique em Importar..."></textarea>
+          <div class="wb-import-row">
+            <span class="wb-feedback">Aguardando resposta...</span>
+            <button type="button" class="wb-btn wb-btn-import">Importar para o caderno</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const wrapper = appendEntry(cardHtml, "", "");
+    const btnCopyImg = wrapper.querySelector(".wb-copy-img");
+    const btnCopyPrompt = wrapper.querySelector(".wb-copy-prompt");
+    const promptSource = wrapper.querySelector(".wb-prompt-source");
+    const pasteInput = wrapper.querySelector(".wb-paste-input");
+    const btnImport = wrapper.querySelector(".wb-btn-import");
+    const feedback = wrapper.querySelector(".wb-feedback");
+
+    btnCopyImg.addEventListener("click", async () => {
+      try {
+        const blob = dataUrlToBlob(state.lastCropDataUrl);
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          feedback.textContent = "Imagem PNG copiada! Cole (Ctrl+V) no chat.";
+          return;
+        }
+        throw new Error();
+      } catch (_) {
+        const a = document.createElement("a");
+        a.href = state.lastCropDataUrl;
+        a.download = `recorte_pag_${state.lastCropPage}.png`;
+        a.click();
+        feedback.textContent = "Imagem baixada (PNG) — arraste para o chat.";
+      }
+    });
+
+    btnCopyPrompt.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(promptSource.value); }
+      catch (_) { promptSource.select(); document.execCommand("copy"); }
+      feedback.textContent = "Prompt copiado!";
+    });
+
+    btnImport.addEventListener("click", async () => {
+      const rawMd = pasteInput.value.trim();
+      if (!rawMd) { feedback.textContent = "Cole a resposta antes de importar."; return; }
+      btnImport.disabled = true;
+      feedback.textContent = "Renderizando no caderno...";
+
+      let data = null;
+      try {
+        const res = await fetch("/api/web_import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, provider: activeId, markdown: rawMd, page: state.lastCropPage, question: extra.question || "" }),
+        });
+        if (res.ok) {
+          const parsed = await res.json();
+          if (!parsed.error) data = parsed;
+        }
+      } catch (_) {}
+
+      if (!data) {
+        const leanMatch = rawMd.match(/```(?:lean4?|lean)\s*([\s\S]*?)```/i);
+        const leanCode = leanMatch ? leanMatch[1].trim() : "";
+        data = {
+          markdown: rawMd,
+          html: simpleMarkdownFallback(rawMd),
+          lean_code: leanCode,
+          lean_web_url: leanCode ? `https://live.lean-lang.org/#code=${encodeURIComponent(leanCode)}` : "",
+          check: action === "lean"
+            ? { lean_installed: false, success: false, has_sorry: /\bsorry\b/.test(leanCode), message: "Código Lean 4 importado." }
+            : undefined,
+        };
+      }
+
+      const rendered = buildRenderedBlock(action, data, extra);
+      const bodyEl = wrapper.querySelector(".entry-body");
+      bodyEl.innerHTML = rendered.html;
+      if (state.nbTool === "type") bodyEl.contentEditable = "true";
+      renderMathInNode(wrapper);
+      alignCadernoGrid();
+      scheduleCadernoAlign();
+      state.rawSections.push({ title: rendered.title, md: data.markdown || rawMd });
+      setStatus(rendered.statusMsg);
+    });
+
+    setStatus(`Ponte ${serviceLabel} pronta: copie a imagem e o prompt.`);
+  }
+
+  /* =========================================================
+     MELHORIA 1: VISUALIZADOR PDF NÍTIDO (ESTILO EDGE, 1:1 DPR)
+     ========================================================= */
+
+  async function fitPdfToWidth() {
+    if (!state.pdfDoc) return;
+    const page = await state.pdfDoc.getPage(state.currentPage);
+    const unscaled = page.getViewport({ scale: 1.0 });
+    const availW = Math.max(260, els.pdfDropzone.clientWidth - 40);
+    state.zoom = Math.max(0.5, Math.min(2.6, +(availW / unscaled.width).toFixed(2)));
+    await renderPdfPage();
+  }
+
+  async function openPdfFile(file) {
+    if (!file) return;
+    if (!window.pdfjsLib) {
+      alert("PDF.js não carregou. Verifique sua conexão e recarregue a página.");
+      return;
+    }
+    try {
+      setStatus("Carregando livro PDF...", true);
+      const buf = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: buf });
+      state.pdfDoc = await loadingTask.promise;
+      state.pdfName = file.name;
+      state.currentPage = 1;
+      els.pageTotal.textContent = `/ ${state.pdfDoc.numPages}`;
+      els.pageInput.max = state.pdfDoc.numPages;
+      els.pageInput.value = 1;
+      [els.btnPrev, els.btnNext, els.pageInput, els.btnZoomOut, els.btnZoomIn, els.btnPdfFit].forEach(e => e.disabled = false);
+      els.pdfEmpty.style.display = "none";
+      els.canvasStage.style.display = "block";
+      await fitPdfToWidth();
+      setStatus(`PDF carregado: ${file.name} (${state.pdfDoc.numPages} páginas). Arraste o mouse sobre uma fórmula.`);
+    } catch (err) {
+      setStatus("Erro ao abrir PDF.");
+      alert("Não foi possível abrir o PDF: " + redactSecrets(err.message));
+    }
+  }
+
+  async function renderPdfPage() {
+    if (!state.pdfDoc) return;
+    if (state.pdfRenderTask) {
+      try { state.pdfRenderTask.cancel(); } catch (_) {}
+      state.pdfRenderTask = null;
+    }
+    const page = await state.pdfDoc.getPage(state.currentPage);
+    const outputScale = window.devicePixelRatio || 1;
+    const viewport = page.getViewport({ scale: state.zoom });
+
+    const canvas = els.pdfCanvas;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const cssW = Math.floor(viewport.width);
+    const cssH = Math.floor(viewport.height);
+
+    canvas.width = Math.floor(viewport.width * outputScale);
+    canvas.height = Math.floor(viewport.height * outputScale);
+    canvas.style.width = cssW + "px";
+    canvas.style.height = cssH + "px";
+    els.canvasStage.style.width = cssW + "px";
+    els.canvasStage.style.height = cssH + "px";
+    els.selectionBox.style.display = "none";
+    els.zoomLabel.textContent = Math.round(state.zoom * 100) + "%";
+    els.pageInput.value = state.currentPage;
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
+    const task = page.render({ canvasContext: ctx, viewport, transform });
+    state.pdfRenderTask = task;
+    try {
+      await task.promise;
+    } catch (err) {
+      if (err?.name !== "RenderingCancelledException") throw err;
+    } finally {
+      if (state.pdfRenderTask === task) state.pdfRenderTask = null;
+    }
+  }
+
+  async function captureHighResCrop(cssX, cssY, cssW, cssH) {
+    try {
+      if (state.pdfDoc) {
+        const page = await state.pdfDoc.getPage(state.currentPage);
+        const hiScale = Math.max(state.zoom * (window.devicePixelRatio || 1), 2.5);
+        const ratio = hiScale / state.zoom;
+        const viewport = page.getViewport({ scale: hiScale });
+
+        const cropCanvas = document.createElement("canvas");
+        cropCanvas.width = Math.max(1, Math.round(cssW * ratio));
+        cropCanvas.height = Math.max(1, Math.round(cssH * ratio));
+        const cctx = cropCanvas.getContext("2d", { alpha: false });
+        cctx.fillStyle = "#FFFFFF";
+        cctx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+        const offsetTransform = [1, 0, 0, 1, -cssX * ratio, -cssY * ratio];
+        await page.render({ canvasContext: cctx, viewport, transform: offsetTransform }).promise;
+        return cropCanvas.toDataURL("image/png");
+      }
+    } catch (_) {}
+
+    const displayW = els.selectionOverlay.clientWidth || 1;
+    const displayH = els.selectionOverlay.clientHeight || 1;
+    const scaleX = els.pdfCanvas.width / displayW;
+    const scaleY = els.pdfCanvas.height / displayH;
+    const cropCanvas = document.createElement("canvas");
+    cropCanvas.width = Math.max(1, Math.floor(cssW * scaleX));
+    cropCanvas.height = Math.max(1, Math.floor(cssH * scaleY));
+    const cctx = cropCanvas.getContext("2d");
+    cctx.drawImage(
+      els.pdfCanvas,
+      Math.floor(cssX * scaleX), Math.floor(cssY * scaleY),
+      cropCanvas.width, cropCanvas.height,
+      0, 0, cropCanvas.width, cropCanvas.height
+    );
+    return cropCanvas.toDataURL("image/png");
+  }
+
+  els.btnOpenPdf.addEventListener("click", () => els.fileInput.click());
+  els.btnOpenPdf2.addEventListener("click", () => els.fileInput.click());
+  els.fileInput.addEventListener("change", e => {
+    if (e.target.files && e.target.files[0]) openPdfFile(e.target.files[0]);
+  });
+
+  els.pdfDropzone.addEventListener("dragover", e => { e.preventDefault(); });
+  els.pdfDropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) openPdfFile(e.dataTransfer.files[0]);
+  });
+
+  els.pdfDropzone.addEventListener("wheel", e => {
+    if (!e.ctrlKey || !state.pdfDoc) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    state.zoom = Math.max(0.5, Math.min(3.0, +(state.zoom + delta).toFixed(2)));
+    renderPdfPage();
+  }, { passive: false });
+
+  els.btnPrev.addEventListener("click", () => {
+    if (state.pdfDoc && state.currentPage > 1) { state.currentPage--; renderPdfPage(); }
+  });
+  els.btnNext.addEventListener("click", () => {
+    if (state.pdfDoc && state.currentPage < state.pdfDoc.numPages) { state.currentPage++; renderPdfPage(); }
+  });
+  els.pageInput.addEventListener("change", () => {
+    if (!state.pdfDoc) return;
+    let p = parseInt(els.pageInput.value, 10) || 1;
+    p = Math.max(1, Math.min(state.pdfDoc.numPages, p));
+    state.currentPage = p;
+    renderPdfPage();
+  });
+  els.btnZoomIn.addEventListener("click", () => {
+    state.zoom = Math.min(3.0, +(state.zoom + 0.15).toFixed(2));
+    renderPdfPage();
+  });
+  els.btnZoomOut.addEventListener("click", () => {
+    state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
+    renderPdfPage();
+  });
+  els.btnPdfFit.addEventListener("click", () => fitPdfToWidth());
+
+  let dragging = false;
+  let startX = 0, startY = 0;
+
+  els.selectionOverlay.addEventListener("mousedown", e => {
+    if (e.button !== 0 || !state.pdfDoc) return;
+    const rect = els.selectionOverlay.getBoundingClientRect();
+    startX = e.clientX - rect.left;
+    startY = e.clientY - rect.top;
+    dragging = true;
+    els.selectionBox.style.left = startX + "px";
+    els.selectionBox.style.top = startY + "px";
+    els.selectionBox.style.width = "0px";
+    els.selectionBox.style.height = "0px";
+    els.selectionBox.style.display = "block";
+  });
+
+  window.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    const rect = els.selectionOverlay.getBoundingClientRect();
+    const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+    const x = Math.min(startX, curX);
+    const y = Math.min(startY, curY);
+    const w = Math.abs(curX - startX);
+    const h = Math.abs(curY - startY);
+    els.selectionBox.style.left = x + "px";
+    els.selectionBox.style.top = y + "px";
+    els.selectionBox.style.width = w + "px";
+    els.selectionBox.style.height = h + "px";
+  });
+
+  window.addEventListener("mouseup", async () => {
+    if (!dragging) return;
+    dragging = false;
+    const box = els.selectionBox;
+    const x = parseFloat(box.style.left) || 0;
+    const y = parseFloat(box.style.top) || 0;
+    const w = parseFloat(box.style.width) || 0;
+    const h = parseFloat(box.style.height) || 0;
+    if (w < 14 || h < 14) {
+      box.style.display = "none";
+      return;
+    }
+
+    state.lastCropDataUrl = await captureHighResCrop(x, y, w, h);
+    state.lastCropPage = state.currentPage;
+    state.lastExplanationMd = "";
+    state.lastFormalizationMd = "";
+    setStatus(`Trecho capturado da página ${state.currentPage} em alta resolução.`);
+
+    if (state.config.auto_explain_on_select) {
+      if (isProviderConfigured()) {
+        runExplain();
+      } else {
+        const { meta } = getActiveProviderInfo();
+        setStatus(`Trecho capturado! Configure sua chave em '${meta.label}' ou troque de motor.`);
+        openSettings(meta.mode);
+      }
+    }
+  });
+
+  /* =========================================================
+     CHAMADAS DE IA (LOCAL, API E PONTE WEB)
+     ========================================================= */
+
+  function ensureReady() {
+    if (!isProviderConfigured()) {
+      const { meta } = getActiveProviderInfo();
+      alert(`Configure sua chave de API para ${meta.label} nas Configurações ou escolha IA Local / Conta Web.`);
+      openSettings(meta.mode);
+      return false;
+    }
+    if (!state.lastCropDataUrl) {
+      alert("Primeiro abra um PDF à esquerda e arraste um retângulo sobre a fórmula ou teorema.");
+      return false;
+    }
+    return true;
+  }
+
+  async function postJson(url, payload) {
+    const { id: activeId } = getActiveProviderInfo();
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: activeId, ...payload }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+    }
+    return data;
+  }
+
+  async function triggerWebBridge(action, extra = {}) {
+    const { id: activeId, meta } = getActiveProviderInfo();
+    let bridgeData = {
+      service_label: meta.label,
+      service_url: meta.webUrl,
+      prompt: buildFallbackWebPrompt(action, extra),
+    };
+    try {
+      const res = await fetch("/api/web_prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, provider: activeId, ...extra }),
+      });
+      if (res.ok) {
+        const parsed = await res.json();
+        if (!parsed.error) bridgeData = { ...bridgeData, ...parsed };
+      }
+    } catch (_) {}
+    renderWebBridgeCard(action, bridgeData, extra);
+  }
+
+  async function runExplain() {
+    if (!ensureReady()) return;
+    const { meta, cfg } = getActiveProviderInfo();
+    if (meta.mode === "web") {
+      await triggerWebBridge("explain", { page: state.lastCropPage });
+      return;
+    }
+    try {
+      setStatus(`Gerando explicação no Caderno de Estudos (${meta.label}${cfg.model ? " · " + cfg.model : ""})...`, true);
+      const data = await postJson("/api/explain", {
+        image_data_url: state.lastCropDataUrl,
+        page: state.lastCropPage,
+      });
+      const rendered = buildRenderedBlock("explain", data);
+      appendEntry(rendered.html, rendered.title, data.markdown);
+      setStatus(rendered.statusMsg);
+    } catch (err) {
+      setStatus("Erro ao explicar.");
+      alert("Erro: " + redactSecrets(err.message));
+    }
+  }
+
+  async function runFormalize() {
+    if (!ensureReady()) return;
+    const { meta } = getActiveProviderInfo();
+    if (meta.mode === "web") {
+      await triggerWebBridge("formalize", { previous_explanation: state.lastExplanationMd });
+      return;
+    }
+    try {
+      setStatus("Formalizando demonstração e analisando os limites do argumento...", true);
+      const data = await postJson("/api/formalize", {
+        image_data_url: state.lastCropDataUrl,
+        previous_explanation: state.lastExplanationMd,
+      });
+      const rendered = buildRenderedBlock("formalize", data);
+      appendEntry(rendered.html, rendered.title, data.markdown);
+      setStatus(rendered.statusMsg);
+    } catch (err) {
+      setStatus("Erro na formalização.");
+      alert("Erro: " + redactSecrets(err.message));
+    }
+  }
+
+  async function runLean() {
+    if (!ensureReady()) return;
+    const { meta } = getActiveProviderInfo();
+    if (meta.mode === "web") {
+      await triggerWebBridge("lean", { formalization_text: state.lastFormalizationMd || state.lastExplanationMd });
+      return;
+    }
+    try {
+      setStatus("Formalizando demonstração em Lean 4 (pode levar alguns segundos)...", true);
+      const data = await postJson("/api/lean", {
+        image_data_url: state.lastCropDataUrl,
+        formalization_text: state.lastFormalizationMd || state.lastExplanationMd,
+      });
+      const rendered = buildRenderedBlock("lean", data);
+      appendEntry(rendered.html, rendered.title, data.markdown);
+      setStatus(rendered.statusMsg);
+    } catch (err) {
+      setStatus("Erro ao gerar Lean 4.");
+      alert("Erro: " + redactSecrets(err.message));
+    }
+  }
+
+  async function runFollowup() {
+    const q = els.txtQuestion.value.trim();
+    if (!q) return;
+    if (!ensureReady()) return;
+    els.txtQuestion.value = "";
+    const { meta } = getActiveProviderInfo();
+    const history_text = (state.lastExplanationMd + "\n\n" + state.lastFormalizationMd).trim();
+    if (meta.mode === "web") {
+      await triggerWebBridge("followup", { question: q, history_text });
+      return;
+    }
+    try {
+      setStatus("Respondendo sua dúvida...", true);
+      const data = await postJson("/api/followup", {
+        image_data_url: state.lastCropDataUrl,
+        question: q,
+        history_text,
+      });
+      const rendered = buildRenderedBlock("followup", data, { question: q });
+      appendEntry(rendered.html, rendered.title, data.markdown);
+      setStatus(rendered.statusMsg);
+    } catch (err) {
+      setStatus("Erro ao responder.");
+      alert("Erro: " + redactSecrets(err.message));
+    }
+  }
+
+  els.btnExplain.addEventListener("click", runExplain);
+  els.btnFormalize.addEventListener("click", runFormalize);
+  els.btnLean.addEventListener("click", runLean);
+  els.btnAsk.addEventListener("click", runFollowup);
+  els.txtQuestion.addEventListener("keydown", e => { if (e.key === "Enter") runFollowup(); });
+
+  els.btnLeanWeb.addEventListener("click", () => {
+    if (state.lastLeanWebUrl) window.open(state.lastLeanWebUrl, "_blank", "noopener");
+  });
+
+  els.btnCopyLean.addEventListener("click", async () => {
+    if (!state.lastLeanCode) return;
+    await navigator.clipboard.writeText(state.lastLeanCode);
+    setStatus("Código Lean 4 copiado para a área de transferência!");
+  });
+
+  els.btnClear.addEventListener("click", () => {
+    state.rawSections = [];
+    state.hasEntries = false;
+    state.inkStrokes = [];
+    state.undoStack = [];
+    clearAreaSelection();
+    els.notebook.innerHTML = `<div class="empty-state"><div class="empty-ornament">❦</div><h2>Caderno limpo</h2><p class="empty-lead">Arraste um retângulo no PDF à esquerda ou clique em <b>+ Nota</b> para começar uma nova anotação.</p></div>`;
+    redrawInkLayer();
+    scheduleCadernoAlign();
+    setStatus("Caderno limpo.");
+  });
+
+  /* =========================================================
+     EXPORTAÇÃO PDF (INCLUINDO ANOTAÇÕES DE CANETA E TEXTO) E .TEX
+     ========================================================= */
+
+  function sanitizePdfFilename(rawName) {
+    const base = String(rawName || "Estudo")
+      .replace(/\.pdf$/i, "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 60);
+    return base ? `caderno_${base}.pdf` : "caderno_estudo.pdf";
+  }
+
+  function buildPrintableHtml() {
+    clearAreaSelection();
+    alignCadernoGrid();
+
+    const activeTheme = PAPER_THEMES.find(t => els.paperSheet.classList.contains(`paper-${t}`)) || "caderno";
+    const rootStyle = document.documentElement.style;
+    const computedRoot = getComputedStyle(document.documentElement);
+    const varNames = [
+      "--paper-font",
+      "--paper-heading-font",
+      "--paper-weight",
+      "--paper-size",
+      "--caderno-line",
+      "--caderno-rule-y",
+      "--caderno-rule-h",
+      "--caderno-bg-svg",
+    ];
+    const varsCss = varNames
+      .map(v => {
+        const val = rootStyle.getPropertyValue(v) || computedRoot.getPropertyValue(v);
+        return val ? `${v}: ${val.trim()};` : "";
+      })
+      .filter(Boolean)
+      .join("\n    ");
+
+    const linkTags = Array.from(document.querySelectorAll('head link[rel="stylesheet"], head link[rel="preconnect"]'))
+      .map(el => el.outerHTML)
+      .join("\n");
+    const mainStyle = document.querySelector("head style")?.textContent || "";
+
+    const clone = els.paperSheet.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.style.transform = "";
+    clone.classList.remove("type-mode-active");
+    clone.classList.add("pdf-content-sheet");
+    clone.querySelectorAll(".entry-controls, .paper-area-overlay, .ink-layer").forEach(n => n.remove());
+    clone.querySelectorAll("[contenteditable]").forEach(n => n.removeAttribute("contenteditable"));
+
+    // Preserva os desenhos de caneta/marca-texto na exportação PDF
+    if (state.inkStrokes.length > 0 && els.inkLayer) {
+      const inkImg = document.createElement("img");
+      inkImg.className = "ink-print-overlay";
+      inkImg.src = els.inkLayer.toDataURL("image/png");
+      inkImg.alt = "";
+      clone.appendChild(inkImg);
+    }
+
+    const safeTitle = escapeHtml(`MathStudy Studio — ${state.pdfName || "Caderno de Estudos"}`);
+
+    return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>${safeTitle}</title>
+${linkTags}
+<style>
+${mainStyle}
+  :root {
+    ${varsCss}
+  }
+</style>
+</head>
+<body class="pdf-export-body pdf-theme-${activeTheme}">
+  <div class="paper paper-${activeTheme} pdf-bg-layer" aria-hidden="true"></div>
+  <table class="pdf-page-frame" role="presentation">
+    <thead><tr><td class="pdf-spacer-top"></td></tr></thead>
+    <tfoot><tr><td class="pdf-spacer-bottom"></td></tr></tfoot>
+    <tbody>
+      <tr>
+        <td class="pdf-body-cell">${clone.outerHTML}</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>`;
+  }
+
+  function exportPdfViaPrintFallback(htmlDoc) {
+    const oldFrame = document.getElementById("mathstudy-print-frame");
+    if (oldFrame) oldFrame.remove();
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "mathstudy-print-frame";
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:794px;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(htmlDoc);
+    doc.close();
+
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } finally {
+        setTimeout(() => iframe.remove(), 1500);
+      }
+    };
+
+    const waitReady = () => {
+      const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
+      fontsReady.then(() => setTimeout(triggerPrint, 220)).catch(() => setTimeout(triggerPrint, 300));
+    };
+
+    if (doc.readyState === "complete") {
+      waitReady();
+    } else {
+      iframe.addEventListener("load", waitReady, { once: true });
+    }
+  }
+
+  els.btnExportPdf.addEventListener("click", async () => {
+    if (!state.hasEntries && state.rawSections.length === 0 && state.inkStrokes.length === 0) {
+      alert("Faça ao menos uma explicação ou anotação antes de exportar para PDF.");
+      return;
+    }
+
+    const htmlDoc = buildPrintableHtml();
+    const filename = sanitizePdfFilename(state.pdfName);
+
+    try {
+      setStatus("Gerando arquivo PDF do caderno (aguarde alguns segundos)...", true);
+      const res = await fetch("/api/export_pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          html: htmlDoc,
+          pdf_name: state.pdfName,
+          filename: filename,
+        }),
+      });
+
+      const contentType = (res.headers.get("Content-Type") || "").toLowerCase();
+      if (res.ok && contentType.includes("application/pdf")) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus(`Arquivo ${filename} baixado com sucesso!`, false);
+        return;
+      }
+
+      setStatus("Abrindo janela de impressão para salvar como PDF...", false);
+      exportPdfViaPrintFallback(htmlDoc);
+    } catch (_) {
+      setStatus("Abrindo janela de impressão para salvar como PDF...", false);
+      exportPdfViaPrintFallback(htmlDoc);
+    }
+  });
+
+  els.btnExportTex.addEventListener("click", async () => {
+    if (state.rawSections.length === 0) {
+      alert("Faça ao menos uma explicação antes de exportar para .tex.");
+      return;
+    }
+    try {
+      const data = await postJson("/api/export_tex", {
+        sections: state.rawSections,
+        pdf_name: state.pdfName,
+      });
+      const blob = new Blob([data.tex], { type: "application/x-tex;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "caderno_estudo.tex";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus("Arquivo caderno_estudo.tex baixado!");
+    } catch (err) {
+      alert("Erro ao exportar .tex: " + redactSecrets(err.message));
+    }
+  });
+
+  /* =========================================================
+     REDIMENSIONAMENTO E INICIALIZAÇÃO
+     ========================================================= */
+
+  let resizing = false;
+  els.resizer.addEventListener("mousedown", () => { resizing = true; document.body.style.cursor = "col-resize"; });
+  window.addEventListener("mousemove", e => {
+    if (!resizing) return;
+    const pct = Math.max(25, Math.min(72, (e.clientX / window.innerWidth) * 100));
+    els.leftPane.style.width = pct + "%";
+    scheduleCadernoAlign();
+  });
+  window.addEventListener("mouseup", () => {
+    if (resizing) {
+      resizing = false;
+      document.body.style.cursor = "";
+      scheduleCadernoAlign();
+    }
+  });
+  window.addEventListener("resize", scheduleCadernoAlign);
+
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(entries => {
+      const w = Math.round(entries[0]?.contentRect?.width || 0);
+      if (w && w !== lastPaperWidth) {
+        lastPaperWidth = w;
+        scheduleCadernoAlign();
+      }
+    });
+    ro.observe(els.paperSheet);
+  }
+
+  if (document.fonts) {
+    if (document.fonts.ready) {
+      document.fonts.ready.then(() => scheduleCadernoAlign());
+    }
+    if (typeof document.fonts.addEventListener === "function") {
+      document.fonts.addEventListener("loadingdone", scheduleCadernoAlign);
+    }
+  }
+
+  initQuickSwitcherMenu();
+  applyTypographyPreferences();
+  loadConfig();
+</script>
+</body>
+</html>

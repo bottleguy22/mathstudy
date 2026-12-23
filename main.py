@@ -1,0 +1,702 @@
+import base64
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import traceback
+import urllib.request
+import uuid
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from core.config import AppConfig
+from core.latex_renderer import markdown_latex_to_html
+from core.lean_runner import build_lean_web_url, get_lean_status_summary
+from core.llm_service import (
+    LLMService,
+    WEB_SERVICES,
+    build_web_bridge_html,
+    build_web_prompt,
+    extract_lean_code,
+    get_web_service_url,
+    list_models_for_provider,
+    test_provider_connection,
+    verify_lean_code,
+)
+from core.tex_exporter import export_session_to_tex
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.join(BASE_DIR, "web")
+WEB_INDEX = os.path.join(WEB_DIR, "index.html")
+ICON_ICO = os.path.join(WEB_DIR, "icon.ico")
+ICON_PNG = os.path.join(WEB_DIR, "icon-256.png")
+VENDOR_CACHE_DIR = os.path.join(WEB_DIR, "cache")
+PDF_WORKER_URLS = [
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
+]
+
+APP_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3A424E"/>
+      <stop offset="100%" stop-color="#19283E"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bg)" stroke="#C4B27D" stroke-width="2.6" stroke-opacity="0.82"/>
+  <text x="32" y="34" text-anchor="middle" dominant-baseline="central"
+        font-family="Cambria, Georgia, 'Times New Roman', serif"
+        font-size="40" font-weight="700" fill="#C4B27D">&#x222B;</text>
+</svg>
+""".encode("utf-8")
+
+APP_MANIFEST = json.dumps(
+    {
+        "name": "MathStudy Studio",
+        "short_name": "MathStudy",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#132035",
+        "theme_color": "#132035",
+        "icons": [
+            {"src": "/icon-256.png", "sizes": "256x256", "type": "image/png"},
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
+        ],
+    },
+    ensure_ascii=False,
+).encode("utf-8")
+
+
+def _decode_data_url(data_url: str) -> bytes:
+    if "," in data_url:
+        _, b64 = data_url.split(",", 1)
+    else:
+        b64 = data_url
+    return base64.b64decode(b64)
+
+
+def _get_pdf_worker_bytes() -> bytes:
+    os.makedirs(VENDOR_CACHE_DIR, exist_ok=True)
+    cache_file = os.path.join(VENDOR_CACHE_DIR, "pdf.worker.min.js")
+    if os.path.isfile(cache_file) and os.path.getsize(cache_file) > 10000:
+        with open(cache_file, "rb") as f:
+            return f.read()
+
+    last_err = None
+    for url in PDF_WORKER_URLS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "MathStudyStudio/3.2"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = resp.read()
+            if len(data) > 10000:
+                with open(cache_file, "wb") as f:
+                    f.write(data)
+                return data
+        except Exception as exc:
+            last_err = exc
+    raise RuntimeError(f"Nao foi possivel baixar pdf.worker.min.js: {last_err}")
+
+
+_PRINT_JOBS_LOCK = threading.Lock()
+_PRINT_JOBS: dict[str, tuple[float, bytes]] = {}
+
+
+def _cleanup_expired_print_jobs(max_age_sec: float = 120.0):
+    now = time.time()
+    with _PRINT_JOBS_LOCK:
+        expired = [k for k, (ts, _) in _PRINT_JOBS.items() if now - ts > max_age_sec]
+        for k in expired:
+            _PRINT_JOBS.pop(k, None)
+
+
+def _find_chromium_executable() -> str | None:
+    candidates = [
+        shutil.which("msedge"),
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        shutil.which("chrome"),
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\Application\chrome.exe"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ]
+    for exe in candidates:
+        if exe and os.path.isfile(exe):
+            return exe
+    return None
+
+
+def _sanitize_pdf_filename(raw_name: str) -> str:
+    name = (raw_name or "").strip()
+    if name.lower().endswith(".pdf"):
+        name = name[:-4]
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("._-")[:64]
+    if not cleaned:
+        return "caderno_estudo.pdf"
+    if not cleaned.lower().startswith("caderno_"):
+        cleaned = f"caderno_{cleaned}"
+    return f"{cleaned}.pdf"
+
+
+def _render_html_to_pdf_bytes(html_str: str, server_port: int) -> bytes:
+    exe = _find_chromium_executable()
+    if not exe:
+        raise RuntimeError("Navegador Edge/Chrome nao encontrado para conversao direta em PDF.")
+
+    _cleanup_expired_print_jobs()
+    token = uuid.uuid4().hex
+    html_bytes = html_str.encode("utf-8")
+    with _PRINT_JOBS_LOCK:
+        _PRINT_JOBS[token] = (time.time(), html_bytes)
+
+    doc_url = f"http://127.0.0.1:{server_port}/api/print_doc/{token}"
+    creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="mathstudy_pdf_") as tmpdir:
+            out_pdf = os.path.join(tmpdir, "caderno.pdf")
+            profile_dir = os.path.join(tmpdir, "profile")
+            os.makedirs(profile_dir, exist_ok=True)
+
+            last_stderr = ""
+            for headless_flag in ("--headless=new", "--headless"):
+                if os.path.exists(out_pdf):
+                    try:
+                        os.remove(out_pdf)
+                    except OSError:
+                        pass
+                cmd = [
+                    exe,
+                    headless_flag,
+                    "--disable-gpu",
+                    "--no-first-run",
+                    "--no-default-browser-check",
+                    "--disable-extensions",
+                    "--run-all-compositor-stages-before-draw",
+                    "--virtual-time-budget=8000",
+                    "--no-pdf-header-footer",
+                    "--print-to-pdf-no-header",
+                    f"--user-data-dir={profile_dir}",
+                    f"--print-to-pdf={out_pdf}",
+                    doc_url,
+                ]
+                proc = subprocess.run(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=45,
+                    creationflags=creationflags,
+                )
+                last_stderr = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
+                if os.path.isfile(out_pdf) and os.path.getsize(out_pdf) > 200:
+                    with open(out_pdf, "rb") as f:
+                        pdf_bytes = f.read()
+                    if pdf_bytes.startswith(b"%PDF"):
+                        return pdf_bytes
+
+            raise RuntimeError(
+                f"Falha ao gerar PDF via navegador headless. Detalhes: {last_stderr[:300]}"
+            )
+    finally:
+        with _PRINT_JOBS_LOCK:
+            _PRINT_JOBS.pop(token, None)
+
+
+def _web_bridge_response(cfg: AppConfig, action: str, **prompt_kwargs) -> dict:
+    service_key = cfg.get_provider_config("web_account").get("service", "gemini_web")
+    prompt = build_web_prompt(action, **prompt_kwargs)
+    html_card = build_web_bridge_html(action, prompt, service_key=service_key)
+    svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
+    resp = {
+        "web_bridge": True,
+        "action": action,
+        "service": service_key,
+        "service_name": svc["name"],
+        "service_url": get_web_service_url(service_key, prompt),
+        "prompt": prompt,
+        "markdown": prompt,
+        "html": html_card,
+    }
+    if action == "lean":
+        resp.update({
+            "lean_code": "",
+            "lean_web_url": "",
+            "check": {
+                "ok": False,
+                "verified": False,
+                "status": "pending_web",
+                "message": "Aguardando resposta colada da sua conta Web.",
+            },
+        })
+    return resp
+
+
+class StudioHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+    def _send_bytes(self, data: bytes, content_type: str, status: int = 200):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _send_json(self, obj: dict, status: int = 200):
+        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self._send_bytes(raw, "application/json; charset=utf-8", status=status)
+
+    def _read_json(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        body = self.rfile.read(length) if length > 0 else b"{}"
+        return json.loads(body.decode("utf-8"))
+
+    def do_GET(self):
+        try:
+            route = self.path.split("?", 1)[0]
+
+            if route == "/":
+                with open(WEB_INDEX, "rb") as f:
+                    data = f.read()
+                self._send_bytes(data, "text/html; charset=utf-8")
+                return
+
+            if route == "/favicon.ico":
+                if os.path.isfile(ICON_ICO):
+                    with open(ICON_ICO, "rb") as f:
+                        self._send_bytes(f.read(), "image/x-icon")
+                    return
+                self.send_response(404)
+                self.end_headers()
+                return
+
+            if route == "/icon-256.png":
+                if os.path.isfile(ICON_PNG):
+                    with open(ICON_PNG, "rb") as f:
+                        self._send_bytes(f.read(), "image/png")
+                    return
+                self.send_response(404)
+                self.end_headers()
+                return
+
+            if route == "/icon.svg":
+                self._send_bytes(APP_ICON_SVG, "image/svg+xml; charset=utf-8")
+                return
+
+            if route == "/manifest.json":
+                self._send_bytes(APP_MANIFEST, "application/manifest+json; charset=utf-8")
+                return
+
+            if route == "/vendor/pdf.worker.min.js":
+                data = _get_pdf_worker_bytes()
+                self._send_bytes(data, "application/javascript; charset=utf-8")
+                return
+
+            if route.startswith("/api/print_doc/"):
+                token = route.split("/api/print_doc/", 1)[1].strip()
+                with _PRINT_JOBS_LOCK:
+                    item = _PRINT_JOBS.get(token)
+                if not item:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self._send_bytes(item[1], "text/html; charset=utf-8")
+                return
+
+            if route == "/api/config":
+                cfg = AppConfig.load()
+                self._send_json({
+                    "config": cfg.to_dict(),
+                    "lean_diag": get_lean_status_summary(cfg.lean_workspace),
+                    "web_services": WEB_SERVICES,
+                })
+                return
+
+            self.send_response(404)
+            self.end_headers()
+        except Exception as exc:
+            self._send_json({"error": str(exc)}, status=500)
+
+    def do_POST(self):
+        try:
+            payload = self._read_json()
+
+            if self.path == "/api/config":
+                current = AppConfig.load()
+                cfg = AppConfig.from_dict(payload, base=current)
+                cfg.save()
+                self._send_json({
+                    "config": cfg.to_dict(),
+                    "lean_diag": get_lean_status_summary(cfg.lean_workspace),
+                })
+                return
+
+            if self.path == "/api/models":
+                cfg = AppConfig.load()
+                provider = (payload.get("provider") or cfg.provider).strip()
+                pcfg = cfg.get_provider_config(provider)
+                key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
+                base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
+                res = list_models_for_provider(provider, api_key=key, base_url=base_url)
+                self._send_json(res)
+                return
+
+            if self.path == "/api/test_provider":
+                cfg = AppConfig.load()
+                provider = (payload.get("provider") or cfg.provider).strip()
+                pcfg = cfg.get_provider_config(provider)
+                key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
+                base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
+                model_name = (
+                    payload.get("model_name")
+                    if "model_name" in payload
+                    else pcfg.get("model_name") or pcfg.get("service", "")
+                ).strip()
+                res = test_provider_connection(
+                    provider=provider,
+                    api_key=key,
+                    base_url=base_url,
+                    model_name=model_name,
+                )
+                self._send_json(res)
+                return
+
+            if self.path == "/api/web_prompt":
+                cfg = AppConfig.load()
+                action = (payload.get("action") or "explain").strip()
+                service_key = (
+                    payload.get("service")
+                    or cfg.get_provider_config("web_account").get("service", "gemini_web")
+                ).strip()
+                prompt = build_web_prompt(
+                    action,
+                    question=payload.get("question", ""),
+                    history_text=payload.get("history_text", ""),
+                    previous_explanation=payload.get("previous_explanation", ""),
+                    formalization_text=payload.get("formalization_text", ""),
+                )
+                svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
+                self._send_json({
+                    "action": action,
+                    "service": service_key,
+                    "service_name": svc["name"],
+                    "service_url": get_web_service_url(service_key, prompt),
+                    "prompt": prompt,
+                    "html": build_web_bridge_html(action, prompt, service_key=service_key),
+                })
+                return
+
+            if self.path == "/api/import_web_response":
+                cfg = AppConfig.load()
+                action = (payload.get("action") or "explain").strip().lower()
+                text = (payload.get("response_text") or "").strip()
+                if not text:
+                    self._send_json({"error": "Cole a resposta antes de importar."}, status=400)
+                    return
+
+                if action == "lean":
+                    lean_code = extract_lean_code(text)
+                    check = verify_lean_code(lean_code, workspace_dir=cfg.lean_workspace)
+                    if check.ok:
+                        status_md = f"\n\n---\n**Status Lean 4 Local:** ✅ {check.message}"
+                    elif check.status == "unavailable":
+                        status_md = f"\n\n---\n**Status Lean 4 Local:** ℹ️ {check.message}"
+                    else:
+                        tail = ((check.stdout + "\n" + check.stderr).strip())[:1500]
+                        status_md = f"\n\n---\n**Status Lean 4 Local:** ⚠️ {check.message}"
+                        if tail:
+                            status_md += f"\n\n```\n{tail}\n```"
+                    full_md = text + status_md
+                    self._send_json({
+                        "markdown": full_md,
+                        "html": markdown_latex_to_html(full_md),
+                        "lean_code": lean_code,
+                        "lean_web_url": build_lean_web_url(lean_code) if lean_code.strip() else "",
+                        "check": check.to_dict(),
+                    })
+                    return
+
+                self._send_json({
+                    "markdown": text,
+                    "html": markdown_latex_to_html(text),
+                })
+                return
+
+            if self.path == "/api/explain":
+                cfg = AppConfig.load()
+                override = (payload.get("override_provider") or "").strip() or None
+                active = override or cfg.provider
+                if active == "web_account":
+                    self._send_json(_web_bridge_response(cfg, "explain"))
+                    return
+                raw_img = payload.get("image_data_url") or ""
+                if not raw_img:
+                    self._send_json({"error": "Selecione um recorte do PDF primeiro."}, status=400)
+                    return
+                img_bytes = _decode_data_url(raw_img)
+                svc = LLMService.from_config(cfg, override_provider=override)
+                md = svc.explain_crop(img_bytes)
+                self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
+                return
+
+            if self.path == "/api/formalize":
+                cfg = AppConfig.load()
+                override = (payload.get("override_provider") or "").strip() or None
+                active = override or cfg.provider
+                prev = payload.get("previous_explanation", "")
+                if active == "web_account":
+                    self._send_json(_web_bridge_response(cfg, "formalize", previous_explanation=prev))
+                    return
+                raw_img = payload.get("image_data_url") or ""
+                if not raw_img:
+                    self._send_json({"error": "Selecione um recorte do PDF primeiro."}, status=400)
+                    return
+                img_bytes = _decode_data_url(raw_img)
+                svc = LLMService.from_config(cfg, override_provider=override)
+                md = svc.formalize_and_limits(img_bytes, previous_explanation=prev)
+                self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
+                return
+
+            if self.path == "/api/lean":
+                cfg = AppConfig.load()
+                override = (payload.get("override_provider") or "").strip() or None
+                active = override or cfg.provider
+                form_txt = payload.get("formalization_text", "")
+                if active == "web_account":
+                    self._send_json(_web_bridge_response(cfg, "lean", formalization_text=form_txt))
+                    return
+                raw_img = payload.get("image_data_url") or ""
+                if not raw_img:
+                    self._send_json({"error": "Selecione um recorte do PDF primeiro."}, status=400)
+                    return
+                img_bytes = _decode_data_url(raw_img)
+                svc = LLMService.from_config(cfg, override_provider=override)
+                full_md, lean_code, check = svc.prove_in_lean4(
+                    img_bytes,
+                    formalization_text=form_txt,
+                    workspace_dir=cfg.lean_workspace,
+                    max_retries=cfg.lean_max_retries,
+                )
+                self._send_json({
+                    "markdown": full_md,
+                    "html": markdown_latex_to_html(full_md),
+                    "lean_code": lean_code,
+                    "lean_web_url": build_lean_web_url(lean_code) if lean_code.strip() else "",
+                    "check": check.to_dict(),
+                })
+                return
+
+            if self.path == "/api/followup":
+                cfg = AppConfig.load()
+                override = (payload.get("override_provider") or "").strip() or None
+                active = override or cfg.provider
+                q = payload.get("question", "")
+                hist = payload.get("history_text", "")
+                if active == "web_account":
+                    self._send_json(_web_bridge_response(cfg, "followup", question=q, history_text=hist))
+                    return
+                raw_img = payload.get("image_data_url") or ""
+                img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                svc = LLMService.from_config(cfg, override_provider=override)
+                md = svc.ask_followup(img_bytes, q, history_text=hist)
+                self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
+                return
+
+            if self.path == "/api/export_tex":
+                sections = payload.get("sections", [])
+                pdf_name = payload.get("pdf_name", "Estudo")
+                tex = export_session_to_tex(sections, pdf_name=pdf_name)
+                self._send_json({"tex": tex})
+                return
+
+            if self.path == "/api/export_pdf":
+                html_doc = payload.get("html", "")
+                if not html_doc.strip():
+                    self._send_json({"error": "Conteudo HTML vazio para exportacao em PDF."}, status=400)
+                    return
+                raw_name = payload.get("filename") or payload.get("pdf_name") or "Estudo"
+                filename = _sanitize_pdf_filename(raw_name)
+                try:
+                    server_port = self.server.server_address[1]
+                    pdf_bytes = _render_html_to_pdf_bytes(html_doc, server_port)
+                except Exception as pdf_exc:
+                    self._send_json(
+                        {"error": str(pdf_exc), "fallback_print": True},
+                        status=503,
+                    )
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+                self.send_header("Content-Length", str(len(pdf_bytes)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(pdf_bytes)
+                return
+
+            self._send_json({"error": "Rota nao encontrada."}, status=404)
+        except Exception as exc:
+            self._send_json({"error": str(exc)}, status=500)
+
+
+def _find_free_port(preferred: int = 8765) -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(("127.0.0.1", preferred))
+            return preferred
+        except OSError:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+
+
+def _apply_window_icon_windows(ico_path: str):
+    """Aplica web/icon.ico diretamente na janela do app (barra de tarefas e Alt+Tab)."""
+    if os.name != "nt" or not os.path.isfile(ico_path):
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+        IMAGE_ICON = 1
+        LR_LOADFROMFILE = 0x0010
+        WM_SETICON = 0x0080
+        ICON_SMALL = 0
+        ICON_BIG = 1
+        SM_CXICON = 11
+        SM_CYICON = 12
+        SM_CXSMICON = 49
+        SM_CYSMICON = 50
+
+        WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        user32.LoadImageW.argtypes = [
+            wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT,
+            ctypes.c_int, ctypes.c_int, wintypes.UINT,
+        ]
+        user32.LoadImageW.restype = wintypes.HANDLE
+        user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+        user32.GetSystemMetrics.restype = ctypes.c_int
+        user32.SendMessageW.argtypes = [
+            wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+        ]
+        user32.SendMessageW.restype = wintypes.LPARAM
+        user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+        user32.GetWindowTextLengthW.restype = ctypes.c_int
+        user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        user32.GetWindowTextW.restype = ctypes.c_int
+        user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        user32.GetClassNameW.restype = ctypes.c_int
+        user32.IsWindowVisible.argtypes = [wintypes.HWND]
+        user32.IsWindowVisible.restype = wintypes.BOOL
+        user32.EnumWindows.argtypes = [WNDENUMPROC, wintypes.LPARAM]
+        user32.EnumWindows.restype = wintypes.BOOL
+
+        cx_big = user32.GetSystemMetrics(SM_CXICON) or 32
+        cy_big = user32.GetSystemMetrics(SM_CYICON) or 32
+        cx_sm = user32.GetSystemMetrics(SM_CXSMICON) or 16
+        cy_sm = user32.GetSystemMetrics(SM_CYSMICON) or 16
+
+        h_big = user32.LoadImageW(None, ico_path, IMAGE_ICON, cx_big, cy_big, LR_LOADFROMFILE)
+        h_sm = user32.LoadImageW(None, ico_path, IMAGE_ICON, cx_sm, cy_sm, LR_LOADFROMFILE)
+        if not h_big and not h_sm:
+            return
+
+        def _find_and_set() -> bool:
+            found = []
+
+            def _cb(hwnd, _lparam):
+                if not user32.IsWindowVisible(hwnd):
+                    return True
+                cls_buf = ctypes.create_unicode_buffer(128)
+                user32.GetClassNameW(hwnd, cls_buf, 128)
+                if cls_buf.value != "Chrome_WidgetWin_1":
+                    return True
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length <= 0:
+                    return True
+                title_buf = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, title_buf, length + 1)
+                if "MathStudy Studio" in title_buf.value:
+                    if h_big:
+                        user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, int(h_big))
+                    if h_sm:
+                        user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, int(h_sm))
+                    found.append(hwnd)
+                return True
+
+            user32.EnumWindows(WNDENUMPROC(_cb), 0)
+            return len(found) > 0
+
+        for _ in range(30):
+            if _find_and_set():
+                break
+            time.sleep(0.5)
+
+        for delay in (1.5, 3.0):
+            time.sleep(delay)
+            _find_and_set()
+    except Exception:
+        pass
+
+
+def _open_desktop_window(url: str):
+    profile_dir = os.path.join(
+        os.environ.get("LOCALAPPDATA", BASE_DIR),
+        "MathStudyStudio_AppProfile",
+    )
+    os.makedirs(profile_dir, exist_ok=True)
+    exe = _find_chromium_executable()
+    if exe:
+        try:
+            subprocess.Popen([
+                exe,
+                f"--app={url}",
+                "--window-size=1400,860",
+                f"--user-data-dir={profile_dir}",
+                "--no-first-run",
+                "--no-default-browser-check",
+            ])
+            threading.Thread(target=_apply_window_icon_windows, args=(ICON_ICO,), daemon=True).start()
+            return
+        except Exception:
+            pass
+    webbrowser.open(url)
+
+
+def main():
+    try:
+        port = _find_free_port(8765)
+        url = f"http://127.0.0.1:{port}/"
+        server = ThreadingHTTPServer(("127.0.0.1", port), StudioHandler)
+        cfg = AppConfig.load()
+        print(f"MathStudy Studio rodando em: {url}")
+        print(f"Provedor de IA ativo: {cfg.active_label()}")
+        print("Abrindo janela do aplicativo...")
+        print("(Para encerrar o servidor, feche esta janela preta ou pressione Ctrl+C)")
+        threading.Timer(0.6, _open_desktop_window, args=(url,)).start()
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nEncerrando MathStudy Studio...")
+    except Exception:
+        tb = traceback.format_exc()
+        print(tb)
+        with open(os.path.join(BASE_DIR, "log_erro.txt"), "w", encoding="utf-8") as f:
+            f.write(tb)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

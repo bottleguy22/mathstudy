@@ -1,0 +1,10 @@
+config.json
+log_erro.txt
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+*.spec
+.DS_Store

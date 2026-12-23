@@ -1,0 +1,244 @@
+from __future__ import annotations
+
+import copy
+import json
+import os
+import sys
+from dataclasses import dataclass, field
+from typing import Any
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if getattr(sys, "frozen", False):
+    APP_DATA_DIR = os.path.join(
+        os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+        "MathStudyStudio",
+    )
+    CONFIG_PATH = os.path.join(APP_DATA_DIR, "config.json")
+else:
+    CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_PROVIDER = "ollama"
+
+VALID_PROVIDERS = (
+    "ollama",
+    "lmstudio",
+    "local_openai",
+    "gemini_api",
+    "openai_api",
+    "anthropic_api",
+    "web_account",
+)
+
+DEFAULT_PROVIDERS: dict[str, dict[str, Any]] = {
+    "ollama": {
+        "base_url": "http://localhost:11434",
+        "model_name": "",
+    },
+    "lmstudio": {
+        "base_url": "http://localhost:1234/v1",
+        "model_name": "",
+    },
+    "local_openai": {
+        "base_url": "http://localhost:8080/v1",
+        "api_key": "",
+        "model_name": "",
+    },
+    "gemini_api": {
+        "api_key": "",
+        "model_name": DEFAULT_MODEL,
+    },
+    "openai_api": {
+        "api_key": "",
+        "model_name": "gpt-4.1-mini",
+        "base_url": "https://api.openai.com/v1",
+    },
+    "anthropic_api": {
+        "api_key": "",
+        "model_name": "claude-sonnet-4-5",
+        "base_url": "https://api.anthropic.com",
+    },
+    "web_account": {
+        "service": "gemini_web",
+    },
+}
+
+PROVIDER_LABELS = {
+    "ollama": "Ollama",
+    "lmstudio": "LM Studio",
+    "local_openai": "Local OpenAI",
+    "gemini_api": "Gemini API",
+    "openai_api": "OpenAI API",
+    "anthropic_api": "Claude API",
+    "web_account": "Conta Web",
+}
+
+WEB_SERVICE_LABELS = {
+    "gemini_web": "Gemini",
+    "chatgpt_web": "ChatGPT",
+    "claude_web": "Claude",
+}
+
+
+def _merge_providers(raw: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    merged = copy.deepcopy(DEFAULT_PROVIDERS)
+    if not isinstance(raw, dict):
+        return merged
+    for key, defaults in DEFAULT_PROVIDERS.items():
+        incoming = raw.get(key)
+        if isinstance(incoming, dict):
+            for field_name in defaults:
+                if field_name in incoming and incoming[field_name] is not None:
+                    merged[key][field_name] = str(incoming[field_name]).strip()
+    return merged
+
+
+@dataclass
+class AppConfig:
+    provider: str = DEFAULT_PROVIDER
+    api_key: str = ""
+    model_name: str = DEFAULT_MODEL
+    providers: dict[str, dict[str, Any]] = field(
+        default_factory=lambda: copy.deepcopy(DEFAULT_PROVIDERS)
+    )
+    lean_workspace: str = ""
+    auto_explain_on_select: bool = True
+    lean_max_retries: int = 4
+
+    def __post_init__(self) -> None:
+        if self.provider not in VALID_PROVIDERS:
+            self.provider = DEFAULT_PROVIDER
+        self.providers = _merge_providers(self.providers)
+
+        gemini_cfg = self.providers["gemini_api"]
+        if self.api_key and not gemini_cfg.get("api_key"):
+            gemini_cfg["api_key"] = self.api_key.strip()
+        if self.model_name and not gemini_cfg.get("model_name"):
+            gemini_cfg["model_name"] = self.model_name.strip()
+
+        self.api_key = gemini_cfg.get("api_key", "")
+        self.model_name = gemini_cfg.get("model_name", DEFAULT_MODEL) or DEFAULT_MODEL
+        gemini_cfg["model_name"] = self.model_name
+
+        try:
+            retries = int(self.lean_max_retries)
+        except (TypeError, ValueError):
+            retries = 4
+        self.lean_max_retries = max(1, min(8, retries))
+        self.lean_workspace = str(self.lean_workspace or "").strip()
+        self.auto_explain_on_select = bool(self.auto_explain_on_select)
+
+    def get_provider_config(self, provider_name: str | None = None) -> dict[str, Any]:
+        target = provider_name or self.provider
+        if target not in self.providers:
+            target = DEFAULT_PROVIDER
+        return copy.deepcopy(self.providers[target])
+
+    def active_label(self) -> str:
+        base = PROVIDER_LABELS.get(self.provider, self.provider)
+        pcfg = self.get_provider_config()
+        if self.provider == "web_account":
+            svc = WEB_SERVICE_LABELS.get(pcfg.get("service", "gemini_web"), "Gemini")
+            return f"{base} · {svc}"
+        model = (pcfg.get("model_name") or "").strip()
+        if not model:
+            return f"{base} · auto" if self.provider in ("ollama", "lmstudio", "local_openai") else base
+        short = model if len(model) <= 26 else model[:24] + "…"
+        return f"{base} · {short}"
+
+    def to_dict(self) -> dict[str, Any]:
+        gemini_cfg = self.providers.get("gemini_api", {})
+        return {
+            "provider": self.provider,
+            "api_key": gemini_cfg.get("api_key", self.api_key),
+            "model_name": gemini_cfg.get("model_name", self.model_name) or DEFAULT_MODEL,
+            "providers": copy.deepcopy(self.providers),
+            "lean_workspace": self.lean_workspace,
+            "auto_explain_on_select": self.auto_explain_on_select,
+            "lean_max_retries": self.lean_max_retries,
+            "active_label": self.active_label(),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None, base: "AppConfig | None" = None) -> "AppConfig":
+        data = data if isinstance(data, dict) else {}
+        base_providers = (
+            copy.deepcopy(base.providers)
+            if base is not None
+            else copy.deepcopy(DEFAULT_PROVIDERS)
+        )
+
+        incoming_providers = data.get("providers")
+        if isinstance(incoming_providers, dict):
+            for key in DEFAULT_PROVIDERS:
+                if isinstance(incoming_providers.get(key), dict):
+                    for f_name in DEFAULT_PROVIDERS[key]:
+                        if f_name in incoming_providers[key] and incoming_providers[key][f_name] is not None:
+                            base_providers[key][f_name] = str(incoming_providers[key][f_name]).strip()
+
+        # Migração/compatibilidade com config.json legado (apenas api_key e model_name na raiz)
+        if "api_key" in data and not (
+            isinstance(incoming_providers, dict)
+            and isinstance(incoming_providers.get("gemini_api"), dict)
+            and "api_key" in incoming_providers["gemini_api"]
+        ):
+            base_providers["gemini_api"]["api_key"] = str(data.get("api_key") or "").strip()
+
+        if "model_name" in data and not (
+            isinstance(incoming_providers, dict)
+            and isinstance(incoming_providers.get("gemini_api"), dict)
+            and "model_name" in incoming_providers["gemini_api"]
+        ):
+            raw_model = str(data.get("model_name") or "").strip()
+            if raw_model:
+                base_providers["gemini_api"]["model_name"] = raw_model
+
+        provider = str(data.get("provider") or (base.provider if base else DEFAULT_PROVIDER)).strip()
+        if provider not in VALID_PROVIDERS:
+            provider = DEFAULT_PROVIDER
+
+        lean_ws = (
+            data.get("lean_workspace")
+            if "lean_workspace" in data
+            else (base.lean_workspace if base else "")
+        )
+        auto_exp = (
+            data.get("auto_explain_on_select")
+            if "auto_explain_on_select" in data
+            else (base.auto_explain_on_select if base else True)
+        )
+        retries = (
+            data.get("lean_max_retries")
+            if "lean_max_retries" in data
+            else (base.lean_max_retries if base else 4)
+        )
+
+        return cls(
+            provider=provider,
+            api_key=base_providers["gemini_api"].get("api_key", ""),
+            model_name=base_providers["gemini_api"].get("model_name", DEFAULT_MODEL),
+            providers=base_providers,
+            lean_workspace=str(lean_ws or "").strip(),
+            auto_explain_on_select=bool(auto_exp),
+            lean_max_retries=retries,
+        )
+
+    @classmethod
+    def load(cls, path: str = CONFIG_PATH) -> "AppConfig":
+        if not os.path.isfile(path):
+            return cls()
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return cls.from_dict(data)
+        except (OSError, json.JSONDecodeError, ValueError):
+            return cls()
+
+    def save(self, path: str = CONFIG_PATH) -> None:
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            payload = self.to_dict()
+            payload.pop("active_label", None)
+            json.dump(payload, f, indent=2, ensure_ascii=False)

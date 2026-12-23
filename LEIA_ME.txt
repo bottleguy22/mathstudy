@@ -1,0 +1,13 @@
+====================================================================
+  MATHSTUDY STUDIO v3 - Edicao Leve para Windows (Compativel Anaconda)
+====================================================================
+
+COMO ABRIR:
+1. Extraia toda esta pasta ZIP para um local do seu computador.
+2. Clique duas vezes em abrir_app.bat. Na primeira execucao, ele cria
+   um ambiente Python local e instala as dependencias do requirements.txt.
+3. No app, abra Configuracoes e escolha/configure um provedor de IA.
+4. Abra ou arraste um PDF, selecione uma formula ou teorema e use as
+   etapas de explicacao, formalizacao e prova em Lean 4.
+
+Consulte README.md para instalacao manual, provedores, Lean 4 e build.
