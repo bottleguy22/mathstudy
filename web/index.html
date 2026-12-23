@@ -2205,7 +2205,9 @@
     return String(text || "")
       .replace(/(key=)[^&\s"']+/gi, "$1[CHAVE_OCULTA]")
       .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[CHAVE_OCULTA]")
-      .replace(/sk-(?:ant-|proj-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]");
+      .replace(/AQ\.[0-9A-Za-z._-]{20,}/g, "[CHAVE_OCULTA]")
+      .replace(/sk-(?:ant-|proj-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
+      .replace(/(Bearer\s+)[A-Za-z0-9._-]{16,}/gi, "$1[CHAVE_OCULTA]");
   }
 
   const FONT_PRESETS = {
@@ -2973,6 +2975,29 @@
       .replace(/"/g, "&quot;");
   }
 
+  function sanitizeRenderedHtml(dirtyHtml) {
+    const template = document.createElement("template");
+    template.innerHTML = String(dirtyHtml || "");
+    template.content
+      .querySelectorAll("script, iframe, object, embed, form, base, meta, link, foreignObject")
+      .forEach(node => node.remove());
+    template.content.querySelectorAll("*").forEach(element => {
+      for (const attr of Array.from(element.attributes)) {
+        const name = attr.name.toLowerCase();
+        const value = attr.value.trim();
+        if (name.startsWith("on") || ["srcdoc", "formaction", "action", "srcset"].includes(name)) {
+          element.removeAttribute(attr.name);
+        } else if (["href", "src", "xlink:href"].includes(name)) {
+          const normalizedUrl = value.replace(/[\u0000-\u0020\u007f]/g, "").toLowerCase();
+          if (/^(javascript|vbscript|data|file):/.test(normalizedUrl)) {
+            element.removeAttribute(attr.name);
+          }
+        }
+      }
+    });
+    return template.innerHTML;
+  }
+
   /* =========================================================
      MELHORIA 4: CANETAS (MOUSE) + ESCRITA DIGITADA NO CADERNO
      ========================================================= */
@@ -3533,6 +3558,9 @@
 
     const savedLocal = localStorage.getItem(LS_ACTIVE_PROVIDER);
     let activeProvider = forcedProvider || rawCfg.provider || rawCfg.active_provider || "";
+    if (activeProvider === "web_account") {
+      activeProvider = rawCfg.providers?.web_account?.service || "gemini_web";
+    }
     if (!PROVIDER_META[activeProvider]) {
       if (savedLocal && PROVIDER_META[savedLocal]) {
         activeProvider = savedLocal;
@@ -3960,7 +3988,7 @@
       let res = await fetch("/api/test_provider", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl, model }),
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl, model, model_name: model }),
       });
       if (res.status === 404) {
         res = await fetch("/api/models", {
@@ -4061,6 +4089,7 @@
   }
 
   function buildRenderedBlock(action, data, extra = {}) {
+    const safeHtml = sanitizeRenderedHtml(data.html);
     if (action === "explain") {
       state.lastExplanationMd = data.markdown || "";
       return {
@@ -4071,7 +4100,7 @@
             <img src="${state.lastCropDataUrl}" alt="Recorte" />
             <div class="crop-caption">Recorte capturado da página ${state.lastCropPage}</div>
           </div>
-          ${data.html}
+          ${safeHtml}
         `,
         statusMsg: "Explicação concluída. Você já pode clicar em '2. Formalizar & Limites'.",
       };
@@ -4082,7 +4111,7 @@
         title: `Formalizacao e Limites (Pagina ${state.lastCropPage})`,
         html: `
           <span class="entry-badge badge-formal">2. Formalização Rigorosa &amp; Limites &bull; Página ${state.lastCropPage}</span>
-          ${data.html}
+          ${safeHtml}
         `,
         statusMsg: "Formalização pronta. Clique em '3. Provar em Lean 4' para verificar.",
       };
@@ -4094,7 +4123,10 @@
       els.btnCopyLean.disabled = !state.lastLeanCode;
 
       const check = data.check || { lean_installed: false, success: false, has_sorry: false, message: "Código Lean 4 importado." };
-      const verified = check.lean_installed && check.success && !check.has_sorry;
+      const verified = Boolean(
+        !check.has_sorry &&
+        (check.verified || check.ok || (check.lean_installed && check.success))
+      );
       const badgeCls = verified ? "badge-lean-ok" : "badge-lean-warn";
       const statusCls = verified ? "lean-ok" : "lean-warn";
       const badgeTitle = verified
@@ -4109,7 +4141,7 @@
         html: `
           <span class="entry-badge ${badgeCls}">${badgeTitle}</span>
           <div class="lean-status-box ${statusCls}"><b>Status:</b> ${escapeHtml(check.message)}${logHtml}</div>
-          ${data.html}
+          ${safeHtml}
         `,
         statusMsg: check.message,
       };
@@ -4120,7 +4152,7 @@
       html: `
         <span class="entry-badge badge-chat">Pergunta de Aprofundamento</span>
         <blockquote><b>Você perguntou:</b> ${escapeHtml(q)}</blockquote>
-        ${data.html}
+        ${safeHtml}
       `,
       statusMsg: "Resposta adicionada ao caderno.",
     };
@@ -4128,8 +4160,9 @@
 
   function renderWebBridgeCard(action, bridgeData, extra = {}) {
     const { id: activeId, meta } = getActiveProviderInfo();
-    const serviceLabel = bridgeData.service_label || meta.label || "Conta Web";
-    const serviceUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
+    const serviceLabel = bridgeData.service_label || bridgeData.service_name || meta.label || "Conta Web";
+    const rawUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
+    const serviceUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : "https://gemini.google.com/app";
     const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra);
     const actionLabels = { explain: "1. Explicação", formalize: "2. Formalização & Limites", lean: "3. Prova em Lean 4", followup: "Pergunta" };
 
@@ -4200,10 +4233,17 @@
 
       let data = null;
       try {
-        const res = await fetch("/api/web_import", {
+        const res = await fetch("/api/import_web_response", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, provider: activeId, markdown: rawMd, page: state.lastCropPage, question: extra.question || "" }),
+          body: JSON.stringify({
+            action,
+            provider: activeId,
+            response_text: rawMd,
+            markdown: rawMd,
+            page: state.lastCropPage,
+            question: extra.question || "",
+          }),
         });
         if (res.ok) {
           const parsed = await res.json();
@@ -4504,7 +4544,7 @@
       const res = await fetch("/api/web_prompt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, provider: activeId, ...extra }),
+        body: JSON.stringify({ action, provider: activeId, service: activeId, ...extra }),
       });
       if (res.ok) {
         const parsed = await res.json();
@@ -4619,8 +4659,12 @@
 
   els.btnCopyLean.addEventListener("click", async () => {
     if (!state.lastLeanCode) return;
-    await navigator.clipboard.writeText(state.lastLeanCode);
-    setStatus("Código Lean 4 copiado para a área de transferência!");
+    try {
+      await navigator.clipboard.writeText(state.lastLeanCode);
+      setStatus("Código Lean 4 copiado para a área de transferência!");
+    } catch (_) {
+      setStatus("Não foi possível copiar automaticamente — selecione o bloco Lean manualmente.");
+    }
   });
 
   els.btnClear.addEventListener("click", () => {

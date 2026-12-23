@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.config import AppConfig, DEFAULT_MODEL
+from core.lean_runner import contains_lean_sorry
 
 WEB_SERVICES: dict[str, dict[str, Any]] = {
     "gemini_web": {
@@ -85,11 +86,12 @@ class LeanCheckResult:
     stderr: str = ""
     used_local: bool = False
     workspace_dir: str = ""
+    has_sorry: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
-            "verified": self.ok,
+            "verified": self.ok and not self.has_sorry,
             "status": self.status,
             "message": self.message,
             "summary": self.message,
@@ -99,6 +101,7 @@ class LeanCheckResult:
             "used_local": self.used_local,
             "local_available": self.status != "unavailable",
             "workspace_dir": self.workspace_dir,
+            "has_sorry": self.has_sorry,
         }
 
 
@@ -234,6 +237,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
             workspace_dir=workspace_dir,
         )
 
+    has_sorry = contains_lean_sorry(code)
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     ws = (workspace_dir or "").strip()
     has_lake_ws = (
@@ -261,6 +265,17 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
             out = (proc.stdout or b"").decode("utf-8", errors="replace").strip()
             err = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
             if proc.returncode == 0:
+                if has_sorry:
+                    return LeanCheckResult(
+                        ok=False,
+                        status="incomplete",
+                        message="O código compila, mas contém `sorry` e não é uma prova completa.",
+                        stdout=out,
+                        stderr=err,
+                        used_local=True,
+                        workspace_dir=ws,
+                        has_sorry=True,
+                    )
                 return LeanCheckResult(
                     ok=True,
                     status="verified",
@@ -278,6 +293,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
                 stderr=err,
                 used_local=True,
                 workspace_dir=ws,
+                has_sorry=has_sorry,
             )
         except Exception as exc:
             return LeanCheckResult(
@@ -286,6 +302,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
                 message=f"Falha ao executar lake env lean: {exc}",
                 used_local=True,
                 workspace_dir=ws,
+                has_sorry=has_sorry,
             )
         finally:
             try:
@@ -311,6 +328,17 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
                 out = (proc.stdout or b"").decode("utf-8", errors="replace").strip()
                 err = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
                 if proc.returncode == 0:
+                    if has_sorry:
+                        return LeanCheckResult(
+                            ok=False,
+                            status="incomplete",
+                            message="O código compila, mas contém `sorry` e não é uma prova completa.",
+                            stdout=out,
+                            stderr=err,
+                            used_local=True,
+                            workspace_dir=ws,
+                            has_sorry=True,
+                        )
                     return LeanCheckResult(
                         ok=True,
                         status="verified",
@@ -328,6 +356,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
                     stderr=err,
                     used_local=True,
                     workspace_dir=ws,
+                    has_sorry=has_sorry,
                 )
         except Exception as exc:
             return LeanCheckResult(
@@ -336,6 +365,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
                 message=f"Falha ao executar lean: {exc}",
                 used_local=True,
                 workspace_dir=ws,
+                has_sorry=has_sorry,
             )
 
     return LeanCheckResult(
@@ -344,6 +374,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
         message="Lean 4 local não detectado. Use 'Lean Web' para validar no navegador.",
         used_local=False,
         workspace_dir=ws,
+        has_sorry=has_sorry,
     )
 
 

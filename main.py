@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core.config import AppConfig
 from core.latex_renderer import markdown_latex_to_html
-from core.lean_runner import build_lean_web_url, get_lean_status_summary
+from core.lean_runner import build_lean_web_url, contains_lean_sorry, get_lean_status_summary
 from core.llm_service import (
     LLMService,
     WEB_SERVICES,
@@ -212,8 +212,16 @@ def _render_html_to_pdf_bytes(html_str: str, server_port: int) -> bytes:
             _PRINT_JOBS.pop(token, None)
 
 
-def _web_bridge_response(cfg: AppConfig, action: str, **prompt_kwargs) -> dict:
-    service_key = cfg.get_provider_config("web_account").get("service", "gemini_web")
+def _web_bridge_response(
+    cfg: AppConfig,
+    action: str,
+    service_override: str | None = None,
+    **prompt_kwargs,
+) -> dict:
+    configured_service = cfg.get_provider_config("web_account").get("service", "gemini_web")
+    service_key = service_override or configured_service
+    if service_key not in WEB_SERVICES:
+        service_key = configured_service if configured_service in WEB_SERVICES else "gemini_web"
     prompt = build_web_prompt(action, **prompt_kwargs)
     html_card = build_web_bridge_html(action, prompt, service_key=service_key)
     svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
@@ -245,6 +253,24 @@ class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def _is_local_request(self, require_json: bool = False) -> bool:
+        port = self.server.server_address[1]
+        allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host not in allowed_hosts:
+            return False
+
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        allowed_origins = {f"http://{allowed_host}" for allowed_host in allowed_hosts}
+        if origin and origin not in allowed_origins:
+            return False
+
+        if require_json:
+            content_type = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if content_type != "application/json":
+                return False
+        return True
+
     def _send_bytes(self, data: bytes, content_type: str, status: int = 200):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -258,12 +284,24 @@ class StudioHandler(BaseHTTPRequestHandler):
         self._send_bytes(raw, "application/json; charset=utf-8", status=status)
 
     def _read_json(self) -> dict:
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Tamanho do payload invalido.") from exc
+        if length < 0 or length > 50 * 1024 * 1024:
+            raise ValueError("Payload invalido ou grande demais.")
         body = self.rfile.read(length) if length > 0 else b"{}"
-        return json.loads(body.decode("utf-8"))
+        payload = json.loads(body.decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("O payload deve ser um objeto JSON.")
+        return payload
 
     def do_GET(self):
         try:
+            if not self._is_local_request():
+                self._send_json({"error": "Acesso local negado."}, status=403)
+                return
+
             route = self.path.split("?", 1)[0]
 
             if route == "/":
@@ -311,7 +349,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                     self.send_response(404)
                     self.end_headers()
                     return
-                self._send_bytes(item[1], "text/html; charset=utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(item[1])))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Security-Policy", "script-src 'none'; object-src 'none';")
+                self.end_headers()
+                self.wfile.write(item[1])
                 return
 
             if route == "/api/config":
@@ -330,9 +374,17 @@ class StudioHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            payload = self._read_json()
+            if not self._is_local_request(require_json=True):
+                self._send_json({"error": "Origem ou Content-Type invalido."}, status=403)
+                return
+            route = self.path.split("?", 1)[0]
+            try:
+                payload = self._read_json()
+            except (ValueError, UnicodeDecodeError) as exc:
+                self._send_json({"error": str(exc)}, status=400)
+                return
 
-            if self.path == "/api/config":
+            if route == "/api/config":
                 current = AppConfig.load()
                 cfg = AppConfig.from_dict(payload, base=current)
                 cfg.save()
@@ -342,7 +394,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                 })
                 return
 
-            if self.path == "/api/models":
+            if route == "/api/models":
                 cfg = AppConfig.load()
                 provider = (payload.get("provider") or cfg.provider).strip()
                 pcfg = cfg.get_provider_config(provider)
@@ -352,17 +404,19 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
-            if self.path == "/api/test_provider":
+            if route == "/api/test_provider":
                 cfg = AppConfig.load()
                 provider = (payload.get("provider") or cfg.provider).strip()
                 pcfg = cfg.get_provider_config(provider)
                 key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
                 base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
-                model_name = (
-                    payload.get("model_name")
-                    if "model_name" in payload
+                raw_model = payload.get("model_name") if "model_name" in payload else payload.get("model")
+                model_value = (
+                    raw_model
+                    if raw_model is not None
                     else pcfg.get("model_name") or pcfg.get("service", "")
-                ).strip()
+                )
+                model_name = str(model_value or "").strip()
                 res = test_provider_connection(
                     provider=provider,
                     api_key=key,
@@ -372,13 +426,18 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(res)
                 return
 
-            if self.path == "/api/web_prompt":
+            if route == "/api/web_prompt":
                 cfg = AppConfig.load()
                 action = (payload.get("action") or "explain").strip()
+                req_provider = (payload.get("provider") or "").strip()
+                configured_service = cfg.get_provider_config("web_account").get("service", "gemini_web")
                 service_key = (
                     payload.get("service")
-                    or cfg.get_provider_config("web_account").get("service", "gemini_web")
+                    or (req_provider if req_provider in WEB_SERVICES else "")
+                    or configured_service
                 ).strip()
+                if service_key not in WEB_SERVICES:
+                    service_key = configured_service if configured_service in WEB_SERVICES else "gemini_web"
                 prompt = build_web_prompt(
                     action,
                     question=payload.get("question", ""),
@@ -397,10 +456,10 @@ class StudioHandler(BaseHTTPRequestHandler):
                 })
                 return
 
-            if self.path == "/api/import_web_response":
+            if route in ("/api/import_web_response", "/api/web_import"):
                 cfg = AppConfig.load()
                 action = (payload.get("action") or "explain").strip().lower()
-                text = (payload.get("response_text") or "").strip()
+                text = (payload.get("response_text") or payload.get("markdown") or "").strip()
                 if not text:
                     self._send_json({"error": "Cole a resposta antes de importar."}, status=400)
                     return
@@ -408,7 +467,9 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if action == "lean":
                     lean_code = extract_lean_code(text)
                     check = verify_lean_code(lean_code, workspace_dir=cfg.lean_workspace)
-                    if check.ok:
+                    check_data = check.to_dict()
+                    check_data["has_sorry"] = contains_lean_sorry(lean_code)
+                    if check.ok and not check_data["has_sorry"]:
                         status_md = f"\n\n---\n**Status Lean 4 Local:** ✅ {check.message}"
                     elif check.status == "unavailable":
                         status_md = f"\n\n---\n**Status Lean 4 Local:** ℹ️ {check.message}"
@@ -423,7 +484,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                         "html": markdown_latex_to_html(full_md),
                         "lean_code": lean_code,
                         "lean_web_url": build_lean_web_url(lean_code) if lean_code.strip() else "",
-                        "check": check.to_dict(),
+                        "check": check_data,
                     })
                     return
 
@@ -433,12 +494,17 @@ class StudioHandler(BaseHTTPRequestHandler):
                 })
                 return
 
-            if self.path == "/api/explain":
+            if route == "/api/explain":
                 cfg = AppConfig.load()
-                override = (payload.get("override_provider") or "").strip() or None
+                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
+                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 if active == "web_account":
-                    self._send_json(_web_bridge_response(cfg, "explain"))
+                    self._send_json(_web_bridge_response(
+                        cfg,
+                        "explain",
+                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                    ))
                     return
                 raw_img = payload.get("image_data_url") or ""
                 if not raw_img:
@@ -450,13 +516,19 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
-            if self.path == "/api/formalize":
+            if route == "/api/formalize":
                 cfg = AppConfig.load()
-                override = (payload.get("override_provider") or "").strip() or None
+                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
+                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 prev = payload.get("previous_explanation", "")
                 if active == "web_account":
-                    self._send_json(_web_bridge_response(cfg, "formalize", previous_explanation=prev))
+                    self._send_json(_web_bridge_response(
+                        cfg,
+                        "formalize",
+                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        previous_explanation=prev,
+                    ))
                     return
                 raw_img = payload.get("image_data_url") or ""
                 if not raw_img:
@@ -468,13 +540,19 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
-            if self.path == "/api/lean":
+            if route == "/api/lean":
                 cfg = AppConfig.load()
-                override = (payload.get("override_provider") or "").strip() or None
+                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
+                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 form_txt = payload.get("formalization_text", "")
                 if active == "web_account":
-                    self._send_json(_web_bridge_response(cfg, "lean", formalization_text=form_txt))
+                    self._send_json(_web_bridge_response(
+                        cfg,
+                        "lean",
+                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        formalization_text=form_txt,
+                    ))
                     return
                 raw_img = payload.get("image_data_url") or ""
                 if not raw_img:
@@ -488,23 +566,32 @@ class StudioHandler(BaseHTTPRequestHandler):
                     workspace_dir=cfg.lean_workspace,
                     max_retries=cfg.lean_max_retries,
                 )
+                check_data = check.to_dict()
+                check_data["has_sorry"] = contains_lean_sorry(lean_code)
                 self._send_json({
                     "markdown": full_md,
                     "html": markdown_latex_to_html(full_md),
                     "lean_code": lean_code,
                     "lean_web_url": build_lean_web_url(lean_code) if lean_code.strip() else "",
-                    "check": check.to_dict(),
+                    "check": check_data,
                 })
                 return
 
-            if self.path == "/api/followup":
+            if route == "/api/followup":
                 cfg = AppConfig.load()
-                override = (payload.get("override_provider") or "").strip() or None
+                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
+                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 q = payload.get("question", "")
                 hist = payload.get("history_text", "")
                 if active == "web_account":
-                    self._send_json(_web_bridge_response(cfg, "followup", question=q, history_text=hist))
+                    self._send_json(_web_bridge_response(
+                        cfg,
+                        "followup",
+                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        question=q,
+                        history_text=hist,
+                    ))
                     return
                 raw_img = payload.get("image_data_url") or ""
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
@@ -513,14 +600,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
-            if self.path == "/api/export_tex":
+            if route == "/api/export_tex":
                 sections = payload.get("sections", [])
                 pdf_name = payload.get("pdf_name", "Estudo")
                 tex = export_session_to_tex(sections, pdf_name=pdf_name)
                 self._send_json({"tex": tex})
                 return
 
-            if self.path == "/api/export_pdf":
+            if route == "/api/export_pdf":
                 html_doc = payload.get("html", "")
                 if not html_doc.strip():
                     self._send_json({"error": "Conteudo HTML vazio para exportacao em PDF."}, status=400)
