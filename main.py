@@ -1,23 +1,25 @@
 import base64
 import json
 import os
-import re
-import shutil
 import socket
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import traceback
 import urllib.request
-import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from core.config import AppConfig
 from core.latex_renderer import markdown_latex_to_html
 from core.lean_runner import build_lean_web_url, contains_lean_sorry, get_lean_status_summary
+from core.pdf_exporter import (
+    find_chromium_executable,
+    get_print_job,
+    render_html_to_pdf_bytes,
+    sanitize_pdf_filename,
+)
 from core.llm_service import (
     LLMService,
     WEB_SERVICES,
@@ -33,6 +35,12 @@ from core.tex_exporter import export_session_to_tex
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(BASE_DIR, "web")
+STATIC_MIME_TYPES = {
+    ".js": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml; charset=utf-8",
+    ".png": "image/png",
+}
 WEB_INDEX = os.path.join(WEB_DIR, "index.html")
 ICON_ICO = os.path.join(WEB_DIR, "icon.ico")
 ICON_PNG = os.path.join(WEB_DIR, "icon-256.png")
@@ -101,115 +109,6 @@ def _get_pdf_worker_bytes() -> bytes:
         except Exception as exc:
             last_err = exc
     raise RuntimeError(f"Nao foi possivel baixar pdf.worker.min.js: {last_err}")
-
-
-_PRINT_JOBS_LOCK = threading.Lock()
-_PRINT_JOBS: dict[str, tuple[float, bytes]] = {}
-
-
-def _cleanup_expired_print_jobs(max_age_sec: float = 120.0):
-    now = time.time()
-    with _PRINT_JOBS_LOCK:
-        expired = [k for k, (ts, _) in _PRINT_JOBS.items() if now - ts > max_age_sec]
-        for k in expired:
-            _PRINT_JOBS.pop(k, None)
-
-
-def _find_chromium_executable() -> str | None:
-    candidates = [
-        shutil.which("msedge"),
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        shutil.which("chrome"),
-        shutil.which("google-chrome"),
-        shutil.which("chromium"),
-        shutil.which("chromium-browser"),
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\Application\chrome.exe"),
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    ]
-    for exe in candidates:
-        if exe and os.path.isfile(exe):
-            return exe
-    return None
-
-
-def _sanitize_pdf_filename(raw_name: str) -> str:
-    name = (raw_name or "").strip()
-    if name.lower().endswith(".pdf"):
-        name = name[:-4]
-    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("._-")[:64]
-    if not cleaned:
-        return "caderno_estudo.pdf"
-    if not cleaned.lower().startswith("caderno_"):
-        cleaned = f"caderno_{cleaned}"
-    return f"{cleaned}.pdf"
-
-
-def _render_html_to_pdf_bytes(html_str: str, server_port: int) -> bytes:
-    exe = _find_chromium_executable()
-    if not exe:
-        raise RuntimeError("Navegador Edge/Chrome nao encontrado para conversao direta em PDF.")
-
-    _cleanup_expired_print_jobs()
-    token = uuid.uuid4().hex
-    html_bytes = html_str.encode("utf-8")
-    with _PRINT_JOBS_LOCK:
-        _PRINT_JOBS[token] = (time.time(), html_bytes)
-
-    doc_url = f"http://127.0.0.1:{server_port}/api/print_doc/{token}"
-    creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-
-    try:
-        with tempfile.TemporaryDirectory(prefix="mathstudy_pdf_") as tmpdir:
-            out_pdf = os.path.join(tmpdir, "caderno.pdf")
-            profile_dir = os.path.join(tmpdir, "profile")
-            os.makedirs(profile_dir, exist_ok=True)
-
-            last_stderr = ""
-            for headless_flag in ("--headless=new", "--headless"):
-                if os.path.exists(out_pdf):
-                    try:
-                        os.remove(out_pdf)
-                    except OSError:
-                        pass
-                cmd = [
-                    exe,
-                    headless_flag,
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    "--disable-extensions",
-                    "--run-all-compositor-stages-before-draw",
-                    "--virtual-time-budget=8000",
-                    "--no-pdf-header-footer",
-                    "--print-to-pdf-no-header",
-                    f"--user-data-dir={profile_dir}",
-                    f"--print-to-pdf={out_pdf}",
-                    doc_url,
-                ]
-                proc = subprocess.run(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    timeout=45,
-                    creationflags=creationflags,
-                )
-                last_stderr = (proc.stderr or b"").decode("utf-8", errors="replace").strip()
-                if os.path.isfile(out_pdf) and os.path.getsize(out_pdf) > 200:
-                    with open(out_pdf, "rb") as f:
-                        pdf_bytes = f.read()
-                    if pdf_bytes.startswith(b"%PDF"):
-                        return pdf_bytes
-
-            raise RuntimeError(
-                f"Falha ao gerar PDF via navegador headless. Detalhes: {last_stderr[:300]}"
-            )
-    finally:
-        with _PRINT_JOBS_LOCK:
-            _PRINT_JOBS.pop(token, None)
 
 
 def _web_bridge_response(
@@ -310,6 +209,23 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_bytes(data, "text/html; charset=utf-8")
                 return
 
+            if route.startswith(("/js/", "/css/")):
+                web_root = os.path.realpath(WEB_DIR)
+                rel = route.lstrip("/").replace("/", os.sep)
+                target = os.path.realpath(os.path.join(web_root, rel))
+                ext = os.path.splitext(target)[1].lower()
+                try:
+                    is_within_web_root = os.path.commonpath([web_root, target]) == web_root
+                except ValueError:
+                    is_within_web_root = False
+                if is_within_web_root and ext in STATIC_MIME_TYPES and os.path.isfile(target):
+                    with open(target, "rb") as f:
+                        self._send_bytes(f.read(), STATIC_MIME_TYPES[ext])
+                    return
+                self.send_response(404)
+                self.end_headers()
+                return
+
             if route == "/favicon.ico":
                 if os.path.isfile(ICON_ICO):
                     with open(ICON_ICO, "rb") as f:
@@ -343,19 +259,18 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if route.startswith("/api/print_doc/"):
                 token = route.split("/api/print_doc/", 1)[1].strip()
-                with _PRINT_JOBS_LOCK:
-                    item = _PRINT_JOBS.get(token)
-                if not item:
+                html_bytes = get_print_job(token)
+                if html_bytes is None:
                     self.send_response(404)
                     self.end_headers()
                     return
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(item[1])))
+                self.send_header("Content-Length", str(len(html_bytes)))
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Security-Policy", "script-src 'none'; object-src 'none';")
                 self.end_headers()
-                self.wfile.write(item[1])
+                self.wfile.write(html_bytes)
                 return
 
             if route == "/api/config":
@@ -629,14 +544,14 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if route == "/api/export_pdf":
                 html_doc = payload.get("html", "")
-                if not html_doc.strip():
+                if not isinstance(html_doc, str) or not html_doc.strip():
                     self._send_json({"error": "Conteudo HTML vazio para exportacao em PDF."}, status=400)
                     return
                 raw_name = payload.get("filename") or payload.get("pdf_name") or "Estudo"
-                filename = _sanitize_pdf_filename(raw_name)
+                filename = sanitize_pdf_filename(raw_name)
                 try:
-                    server_port = self.server.server_address[1]
-                    pdf_bytes = _render_html_to_pdf_bytes(html_doc, server_port)
+                    server_port = int(self.server.server_address[1])
+                    pdf_bytes = render_html_to_pdf_bytes(html_doc, server_port)
                 except Exception as pdf_exc:
                     self._send_json(
                         {"error": str(pdf_exc), "fallback_print": True},
@@ -770,7 +685,7 @@ def _open_desktop_window(url: str):
         "MathStudyStudio_AppProfile",
     )
     os.makedirs(profile_dir, exist_ok=True)
-    exe = _find_chromium_executable()
+    exe = find_chromium_executable()
     if exe:
         try:
             subprocess.Popen([

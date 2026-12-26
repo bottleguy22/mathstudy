@@ -1,0 +1,883 @@
+const LS_ACTIVE_PROVIDER = "mathstudy_active_provider_v2";
+const LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
+
+export const PROVIDER_META = {
+  ollama: {
+    mode: "local",
+    label: "Ollama",
+    defaultUrl: "http://127.0.0.1:11434",
+    defaultModel: "",
+    placeholderModel: "Ex: qwen2.5vl:7b ou gemma3:12b",
+    showKey: false,
+    needsKey: false,
+  },
+  lmstudio: {
+    mode: "local",
+    label: "LM Studio",
+    defaultUrl: "http://127.0.0.1:1234/v1",
+    defaultModel: "",
+    placeholderModel: "Ex: qwen2.5-vl-7b-instruct",
+    showKey: false,
+    needsKey: false,
+  },
+  local_openai: {
+    mode: "local",
+    label: "Servidor Local",
+    defaultUrl: "http://127.0.0.1:8080/v1",
+    defaultModel: "",
+    placeholderModel: "Ex: nome do modelo carregado",
+    showKey: true,
+    needsKey: false,
+  },
+  gemini_api: {
+    mode: "api",
+    label: "Gemini API",
+    defaultUrl: "",
+    defaultModel: "gemini-2.5-flash",
+    placeholderModel: "Ex: gemini-2.5-flash",
+    keyPlaceholder: "AIza...",
+    keyHint: 'Obtenha sua chave em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.',
+    showUrl: false,
+    needsKey: true,
+  },
+  openai_api: {
+    mode: "api",
+    label: "OpenAI API",
+    defaultUrl: "https://api.openai.com/v1",
+    defaultModel: "gpt-4o-mini",
+    placeholderModel: "Ex: gpt-4o-mini ou gpt-4.1",
+    keyPlaceholder: "sk-...",
+    keyHint: 'Obtenha sua chave em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform</a>.',
+    showUrl: true,
+    needsKey: true,
+  },
+  anthropic_api: {
+    mode: "api",
+    label: "Claude API",
+    defaultUrl: "https://api.anthropic.com",
+    defaultModel: "claude-sonnet-4-20250514",
+    placeholderModel: "Ex: claude-sonnet-4-20250514",
+    keyPlaceholder: "sk-ant-...",
+    keyHint: 'Obtenha sua chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a>.',
+    showUrl: false,
+    needsKey: true,
+  },
+  gemini_web: {
+    mode: "web",
+    label: "Gemini Web",
+    webUrl: "https://gemini.google.com/app",
+    defaultModel: "",
+    needsKey: false,
+  },
+  chatgpt_web: {
+    mode: "web",
+    label: "ChatGPT Web",
+    webUrl: "https://chatgpt.com/",
+    defaultModel: "",
+    needsKey: false,
+  },
+  claude_web: {
+    mode: "web",
+    label: "Claude Web",
+    webUrl: "https://claude.ai/new",
+    defaultModel: "",
+    needsKey: false,
+  },
+};
+
+function isSafeGeminiModel(name) {
+  const clean = String(name || "").trim().replace(/^models\//i, "");
+  if (!clean || /[:\s/?#&\\]/.test(clean)) return false;
+  return /^[a-zA-Z0-9._-]+$/.test(clean) && /^gemini/i.test(clean);
+}
+
+function sanitizeModelForProvider(providerId, rawModel) {
+  const meta = PROVIDER_META[providerId];
+  if (!meta || meta.mode === "web") return "";
+  const trimmed = String(rawModel || "").trim();
+  if (providerId === "gemini_api") {
+    const stripped = trimmed.replace(/^models\//i, "");
+    return isSafeGeminiModel(stripped) ? stripped : meta.defaultModel;
+  }
+  if (meta.mode === "api") {
+    if (!trimmed || /[:\s/?#&\\]/.test(trimmed)) return meta.defaultModel;
+    return trimmed;
+  }
+  return trimmed;
+}
+
+function createDefaultProviders() {
+  const out = {};
+  for (const [id, meta] of Object.entries(PROVIDER_META)) {
+    out[id] = { api_key: "", base_url: meta.defaultUrl || "", model: meta.defaultModel || "" };
+  }
+  return out;
+}
+
+function readSafeProviderPrefs() {
+  try {
+    const raw = localStorage.getItem(LS_PROVIDERS_SAFE);
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeSafeProviderPrefs(activeProvider, providersObj) {
+  try {
+    if (activeProvider && PROVIDER_META[activeProvider]) {
+      localStorage.setItem(LS_ACTIVE_PROVIDER, activeProvider);
+    }
+    const safeOnly = {};
+    for (const [id, data] of Object.entries(providersObj || {})) {
+      safeOnly[id] = { base_url: data.base_url || "", model: data.model || "" };
+    }
+    localStorage.setItem(LS_PROVIDERS_SAFE, JSON.stringify(safeOnly));
+  } catch (_) {}
+}
+
+
+(function purgeLegacySecretStorage() {
+  try {
+    const legacy = localStorage.getItem("mathstudy_providers_cache_v2");
+    if (legacy && legacy.includes("api_key")) {
+      const parsed = JSON.parse(legacy);
+      for (const k of Object.keys(parsed || {})) {
+        if (parsed[k] && "api_key" in parsed[k]) delete parsed[k].api_key;
+      }
+      localStorage.setItem("mathstudy_providers_cache_v2", JSON.stringify(parsed));
+    }
+  } catch (_) {
+    try { localStorage.removeItem("mathstudy_providers_cache_v2"); } catch (__) {}
+  }
+})();
+
+export function redactSecrets(text) {
+  return String(text || "")
+    .replace(/(key=)[^&\s"']+/gi, "$1[CHAVE_OCULTA]")
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[CHAVE_OCULTA]")
+    .replace(/AQ\.[0-9A-Za-z._-]{20,}/g, "[CHAVE_OCULTA]")
+    .replace(/sk-(?:ant-|proj-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]{16,}/gi, "$1[CHAVE_OCULTA]");
+}
+
+export function createProviderManager({ state, els, escapeHtml, setStatus, onImportedResponse }) {
+  state.config = {
+    ...state.config,
+    providers: { ...createDefaultProviders(), ...(state.config?.providers || {}) },
+  };
+  state.draftProviders = JSON.parse(JSON.stringify(state.config.providers));
+
+  function normalizeConfig(rawCfg = {}, forcedProvider = null) {
+    const providers = createDefaultProviders();
+    const safePrefs = readSafeProviderPrefs();
+    const incoming = rawCfg.providers || {};
+
+    for (const [id, meta] of Object.entries(PROVIDER_META)) {
+      const p = incoming[id] || {};
+      const c = safePrefs[id] || {};
+      providers[id] = {
+        api_key: p.api_key || "",
+        base_url: p.base_url || c.base_url || meta.defaultUrl || "",
+        model: sanitizeModelForProvider(id, p.model ?? p.model_name ?? c.model ?? meta.defaultModel ?? ""),
+      };
+    }
+
+    if (!providers.gemini_api.api_key && rawCfg.api_key) {
+      providers.gemini_api.api_key = rawCfg.api_key;
+    }
+    if (!incoming.gemini_api && isSafeGeminiModel(rawCfg.model_name)) {
+      providers.gemini_api.model = sanitizeModelForProvider("gemini_api", rawCfg.model_name);
+    }
+    if (!incoming.ollama && rawCfg.model_name && /:/.test(String(rawCfg.model_name))) {
+      providers.ollama.model = String(rawCfg.model_name).trim();
+    }
+
+    const savedLocal = localStorage.getItem(LS_ACTIVE_PROVIDER);
+    let activeProvider = forcedProvider || rawCfg.provider || rawCfg.active_provider || "";
+    if (activeProvider === "web_account") {
+      activeProvider = rawCfg.providers?.web_account?.service || "gemini_web";
+    }
+    if (!PROVIDER_META[activeProvider]) {
+      if (savedLocal && PROVIDER_META[savedLocal]) {
+        activeProvider = savedLocal;
+      } else {
+        activeProvider = providers.gemini_api.api_key ? "gemini_api" : "ollama";
+      }
+    }
+
+    const activeData = providers[activeProvider] || {};
+    const safeCloudModel = sanitizeModelForProvider("gemini_api", providers.gemini_api.model);
+    const activeModelName = PROVIDER_META[activeProvider].mode === "web"
+      ? safeCloudModel
+      : (activeData.model || safeCloudModel);
+
+    return {
+      ...rawCfg,
+      provider: activeProvider,
+      providers,
+      api_key: activeData.api_key || providers.gemini_api.api_key || rawCfg.api_key || "",
+      model_name: activeModelName,
+      auto_explain_on_select: rawCfg.auto_explain_on_select !== undefined ? !!rawCfg.auto_explain_on_select : true,
+      lean_workspace: rawCfg.lean_workspace || "",
+      lean_max_retries: parseInt(rawCfg.lean_max_retries, 10) || 4,
+    };
+  }
+
+  function getActiveProviderInfo() {
+    const id = state.config.provider && PROVIDER_META[state.config.provider] ? state.config.provider : "ollama";
+    const meta = PROVIDER_META[id];
+    const cfg = (state.config.providers && state.config.providers[id]) || {};
+    return { id, meta, cfg };
+  }
+
+  function isProviderConfigured() {
+    const { meta, cfg } = getActiveProviderInfo();
+    return meta.needsKey ? !!(cfg.api_key && cfg.api_key.trim()) : true;
+  }
+
+  function updateProviderBadge() {
+    const { meta, cfg } = getActiveProviderInfo();
+    els.btnProviderBadge.classList.remove("is-api", "is-web");
+    if (meta.mode === "api") els.btnProviderBadge.classList.add("is-api");
+    if (meta.mode === "web") els.btnProviderBadge.classList.add("is-web");
+
+    const suffix = meta.mode === "web" ? "sem API" : ((cfg.model || "").trim() || "auto");
+    els.providerBadgeText.textContent = `${meta.label} · ${suffix} ▾`;
+
+    // Melhoria 2: cabeçalho do modo Web só aparece quando essa versão sem API está selecionada
+    const isWeb = meta.mode === "web";
+    els.webModeBanner.classList.toggle("visible", isWeb);
+    if (isWeb) {
+      els.webModeBannerText.textContent = `Modo ${meta.label} (Sem API) ativo — recorte o PDF para copiar imagem/prompt e colar a resposta.`;
+    } else {
+      els.notebook.querySelectorAll(".entry").forEach(ent => {
+        if (ent.querySelector(".web-bridge-card")) ent.remove();
+      });
+    }
+    renderQuickSwitcherMenu();
+  }
+
+  const quickMenuEl = els.quickProviderMenu;
+
+  function initQuickSwitcherMenu() {
+    if (!quickMenuEl) {
+      throw new Error("O menu rápido de provedores não está presente no HTML.");
+    }
+
+    document.addEventListener("click", e => {
+      if (!quickMenuEl.classList.contains("open")) return;
+      if (quickMenuEl.parentElement.contains(e.target)) return;
+      quickMenuEl.classList.remove("open");
+    });
+  }
+
+  function renderQuickSwitcherMenu() {
+    if (!quickMenuEl) return;
+    const activeId = state.config.provider;
+    const p = state.config.providers || {};
+    const ollamaModel = (p.ollama?.model || "").trim() || "auto";
+    const geminiModel = sanitizeModelForProvider("gemini_api", p.gemini_api?.model);
+    const hasGeminiKey = !!(p.gemini_api?.api_key || "").trim();
+
+    quickMenuEl.innerHTML = `
+      <div class="prov-quick-group">Alternar motor de IA</div>
+      <button type="button" class="prov-quick-item ${activeId === "ollama" ? "active" : ""}" data-quick-prov="ollama">
+        <span>🟢 Ollama Local<span class="prov-quick-sub">Modelo: ${escapeHtml(ollamaModel)}</span></span>
+        <span>${activeId === "ollama" ? "Ativo" : "Ligar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "gemini_api" ? "active" : ""}" data-quick-prov="gemini_api">
+        <span>🔵 Gemini API (Com chave)<span class="prov-quick-sub">${escapeHtml(geminiModel)} · ${hasGeminiKey ? "chave salva" : "sem chave"}</span></span>
+        <span>${activeId === "gemini_api" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "gemini_web" ? "active" : ""}" data-quick-prov="gemini_web">
+        <span>🟣 Gemini Web (Sem chave)<span class="prov-quick-sub">Ponte copiar/colar (sem API)</span></span>
+        <span>${activeId === "gemini_web" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item" data-quick-prov="__settings__">
+        <span>⚙ Abrir Configurações completas...</span>
+      </button>
+    `;
+
+    quickMenuEl.querySelectorAll("[data-quick-prov]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const target = btn.dataset.quickProv;
+        quickMenuEl.classList.remove("open");
+        if (target === "__settings__") {
+          openSettings(getActiveProviderInfo().meta.mode);
+          return;
+        }
+        await quickSwitchProvider(target);
+      });
+    });
+  }
+
+  function toggleQuickSwitcherMenu() {
+    if (!quickMenuEl) return;
+    renderQuickSwitcherMenu();
+    quickMenuEl.classList.toggle("open");
+  }
+
+  async function persistProviderConfig(activeProvider, providersMap, extraFlags = {}) {
+    const cleanProviders = createDefaultProviders();
+    for (const [id, meta] of Object.entries(PROVIDER_META)) {
+      const src = (providersMap && providersMap[id]) || {};
+      cleanProviders[id] = {
+        api_key: String(src.api_key || "").trim(),
+        base_url: String(src.base_url || meta.defaultUrl || "").trim(),
+        model: sanitizeModelForProvider(id, src.model),
+      };
+    }
+
+    const activeMeta = PROVIDER_META[activeProvider] || PROVIDER_META.ollama;
+    const activeData = cleanProviders[activeProvider] || {};
+    const cleanGeminiModel = sanitizeModelForProvider("gemini_api", cleanProviders.gemini_api.model);
+
+    let topLevelModel = cleanGeminiModel;
+    if (activeMeta.mode === "local") topLevelModel = activeData.model || "";
+    else if (activeMeta.mode === "api") topLevelModel = sanitizeModelForProvider(activeProvider, activeData.model);
+
+    const payload = {
+      provider: activeProvider,
+      active_provider: activeProvider,
+      providers: cleanProviders,
+      api_key: activeData.api_key || cleanProviders.gemini_api.api_key || "",
+      model_name: topLevelModel,
+      base_url: activeData.base_url || "",
+      auto_explain_on_select: extraFlags.auto_explain_on_select ?? state.config.auto_explain_on_select,
+      lean_workspace: extraFlags.lean_workspace ?? state.config.lean_workspace,
+      lean_max_retries: extraFlags.lean_max_retries ?? state.config.lean_max_retries,
+    };
+
+    writeSafeProviderPrefs(activeProvider, cleanProviders);
+
+    const res = await fetch("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+
+    state.config = normalizeConfig({ ...(data.config || {}), providers: cleanProviders }, activeProvider);
+    updateProviderBadge();
+  }
+
+  async function quickSwitchProvider(targetProvider) {
+    if (!PROVIDER_META[targetProvider]) return;
+    const meta = PROVIDER_META[targetProvider];
+    const targetCfg = state.config.providers?.[targetProvider] || {};
+
+    if (meta.needsKey && !(targetCfg.api_key || "").trim()) {
+      await openSettings("api");
+      els.cfgApiType.value = targetProvider;
+      renderApiProviderFields(targetProvider);
+      els.radioModeApi.checked = true;
+      setStatus(`Cole sua chave de API para ${meta.label} e clique em Salvar.`);
+      return;
+    }
+
+    try {
+      await persistProviderConfig(targetProvider, state.config.providers);
+      const { cfg } = getActiveProviderInfo();
+      const desc = meta.mode === "web" ? "Ponte Conta Web" : (cfg.model || "auto");
+      setStatus(`Motor alterado para ${meta.label} (${desc}).`);
+    } catch (err) {
+      alert("Erro ao trocar de motor: " + redactSecrets(err.message));
+    }
+  }
+
+  function setActiveCfgTab(tabName) {
+    els.cfgTabs.forEach(btn => btn.classList.toggle("active", btn.dataset.cfgTab === tabName));
+    els.cfgPanes.forEach(pane => pane.classList.toggle("active", pane.dataset.cfgPane === tabName));
+  }
+
+  function setTestBox(boxEl, kind, text) {
+    boxEl.className = "cfg-test-box" + (kind ? ` ${kind}` : "");
+    boxEl.textContent = redactSecrets(text || "");
+  }
+
+  function saveCurrentLocalInputsToDraft() {
+    const id = state.editingLocalProvider;
+    if (!id || !state.draftProviders[id]) return;
+    state.draftProviders[id].base_url = els.cfgLocalUrl.value.trim();
+    state.draftProviders[id].api_key = els.cfgLocalKey.value.trim();
+    state.draftProviders[id].model = els.cfgLocalModel.value.trim();
+  }
+
+  function saveCurrentApiInputsToDraft() {
+    const id = state.editingApiProvider;
+    if (!id || !state.draftProviders[id]) return;
+    state.draftProviders[id].api_key = els.cfgApiKey.value.trim();
+    state.draftProviders[id].base_url = els.cfgApiUrl.value.trim();
+    state.draftProviders[id].model = sanitizeModelForProvider(id, els.cfgApiModel.value.trim());
+  }
+
+  function renderLocalProviderFields(providerId) {
+    const id = PROVIDER_META[providerId]?.mode === "local" ? providerId : "ollama";
+    const meta = PROVIDER_META[id];
+    const data = state.draftProviders[id] || { api_key: "", base_url: meta.defaultUrl, model: "" };
+
+    state.editingLocalProvider = id;
+    els.cfgLocalType.value = id;
+    els.cfgLocalUrl.value = data.base_url || meta.defaultUrl || "";
+    els.cfgLocalUrl.placeholder = meta.defaultUrl || "http://127.0.0.1:11434";
+    els.grpLocalKey.style.display = meta.showKey ? "block" : "none";
+    els.cfgLocalKey.value = data.api_key || "";
+    els.cfgLocalModel.value = data.model || "";
+    els.cfgLocalModel.placeholder = meta.placeholderModel || "Nome do modelo";
+    els.localModelSuggestions.innerHTML = "";
+    setTestBox(els.cfgTestLocal, "", "");
+  }
+
+  function renderApiProviderFields(providerId) {
+    const id = PROVIDER_META[providerId]?.mode === "api" ? providerId : "gemini_api";
+    const meta = PROVIDER_META[id];
+    const data = state.draftProviders[id] || { api_key: "", base_url: meta.defaultUrl, model: meta.defaultModel };
+
+    state.editingApiProvider = id;
+    els.cfgApiType.value = id;
+    els.cfgApiKey.value = data.api_key || "";
+    els.cfgApiKey.type = "password";
+    els.cfgApiKey.placeholder = meta.keyPlaceholder || "Cole sua chave...";
+    els.btnToggleKey.textContent = "Mostrar";
+    els.cfgApiKeyHint.innerHTML = meta.keyHint || "";
+    els.grpApiUrl.style.display = meta.showUrl ? "block" : "none";
+    els.cfgApiUrl.value = data.base_url || meta.defaultUrl || "";
+    els.cfgApiModel.value = sanitizeModelForProvider(id, data.model || meta.defaultModel);
+    els.cfgApiModel.placeholder = meta.placeholderModel || "Nome do modelo";
+    els.apiModelSuggestions.innerHTML = "";
+    setTestBox(els.cfgTestApi, "", "");
+  }
+
+  function populateSettingsModal(preferredTab = null) {
+    state.draftProviders = JSON.parse(JSON.stringify(state.config.providers || createDefaultProviders()));
+    const { id: activeId, meta: activeMeta } = getActiveProviderInfo();
+    const localId = activeMeta.mode === "local" ? activeId : "ollama";
+    const apiId = activeMeta.mode === "api" ? activeId : "gemini_api";
+    const webId = activeMeta.mode === "web" ? activeId : "gemini_web";
+
+    renderLocalProviderFields(localId);
+    renderApiProviderFields(apiId);
+    els.cfgWebService.value = webId;
+
+    const targetTab = preferredTab || activeMeta.mode || "local";
+    els.radioModeLocal.checked = targetTab === "local";
+    els.radioModeApi.checked = targetTab === "api";
+    els.radioModeWeb.checked = targetTab === "web";
+
+    els.cfgAuto.checked = !!state.config.auto_explain_on_select;
+    els.cfgLeanWs.value = state.config.lean_workspace || "";
+    els.cfgRetries.value = state.config.lean_max_retries || 4;
+    setActiveCfgTab(targetTab);
+  }
+
+  async function loadConfig() {
+    try {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      state.config = normalizeConfig(data.config || {});
+      els.cfgLeanDiag.textContent = data.lean_diag || "";
+      updateProviderBadge();
+      const { meta } = getActiveProviderInfo();
+      if (meta.needsKey && !isProviderConfigured()) {
+        setStatus(`Configure sua chave em '${meta.label}' ou clique no selo do topo para alternar de motor.`);
+      }
+    } catch (err) {
+      updateProviderBadge();
+      console.error("Não foi possível carregar as configurações dos provedores:", err);
+      setStatus("Não foi possível carregar as configurações dos provedores; usando a configuração local atual.");
+    }
+  }
+
+  async function openSettings(preferredTab = null) {
+    await loadConfig();
+    populateSettingsModal(preferredTab);
+    els.modal.style.display = "flex";
+  }
+
+  function closeSettings() {
+    els.cfgApiKey.type = "password";
+    els.btnToggleKey.textContent = "Mostrar";
+    els.modal.style.display = "none";
+  }
+
+  els.btnSettings.addEventListener("click", () => openSettings());
+  els.btnProviderBadge.addEventListener("click", () => toggleQuickSwitcherMenu());
+  els.btnExitWebMode.addEventListener("click", () => openSettings("api"));
+  els.btnCfgCancel.addEventListener("click", closeSettings);
+  els.modal.addEventListener("click", e => { if (e.target === els.modal) closeSettings(); });
+
+  els.cfgTabs.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.cfgTab;
+      setActiveCfgTab(tab);
+      if (tab === "local") els.radioModeLocal.checked = true;
+      if (tab === "api") els.radioModeApi.checked = true;
+      if (tab === "web") els.radioModeWeb.checked = true;
+    });
+  });
+
+  els.cfgLocalType.addEventListener("change", () => {
+    saveCurrentLocalInputsToDraft();
+    renderLocalProviderFields(els.cfgLocalType.value);
+    els.radioModeLocal.checked = true;
+  });
+
+  els.cfgApiType.addEventListener("change", () => {
+    saveCurrentApiInputsToDraft();
+    renderApiProviderFields(els.cfgApiType.value);
+    els.radioModeApi.checked = true;
+  });
+
+  els.cfgWebService.addEventListener("change", () => { els.radioModeWeb.checked = true; });
+
+  els.btnToggleKey.addEventListener("click", () => {
+    const showing = els.cfgApiKey.type === "text";
+    els.cfgApiKey.type = showing ? "password" : "text";
+    els.btnToggleKey.textContent = showing ? "Mostrar" : "Ocultar";
+  });
+
+  async function fetchModelsForProvider(kind) {
+    const isLocal = kind === "local";
+    const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
+    const apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    const baseUrl = (isLocal ? els.cfgLocalUrl.value : els.cfgApiUrl.value).trim() || PROVIDER_META[provider]?.defaultUrl || "";
+    const btn = isLocal ? els.btnFetchLocal : els.btnFetchApi;
+    const hintEl = isLocal ? els.cfgLocalHint : els.cfgApiHint;
+    const listEl = isLocal ? els.localModelSuggestions : els.apiModelSuggestions;
+    const modelInput = isLocal ? els.cfgLocalModel : els.cfgApiModel;
+
+    if (!isLocal && !apiKey) {
+      alert(`Cole sua chave de API para ${PROVIDER_META[provider]?.label || provider} antes de buscar os modelos.`);
+      return;
+    }
+
+    try {
+      btn.disabled = true;
+      hintEl.textContent = isLocal ? "Consultando modelos instalados..." : "Consultando modelos disponíveis...";
+      const res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+
+      const models = (data.models || []).map(m => provider === "gemini_api" ? String(m).replace(/^models\//i, "") : String(m));
+      if (models.length > 0) {
+        listEl.innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
+        if (isLocal && !modelInput.value.trim()) {
+          const visionPick = models.find(m => /vl|vision|gemma3|llava|minicpm|pixtral/i.test(m));
+          if (visionPick) modelInput.value = visionPick;
+        }
+        hintEl.textContent = `Encontrados ${models.length} modelos (ex.: ${models.slice(0, 3).join(", ")}).`;
+      } else {
+        hintEl.textContent = "Nenhum modelo retornado. Digite o nome do modelo manualmente.";
+      }
+    } catch (err) {
+      hintEl.textContent = "Erro ao buscar modelos: " + redactSecrets(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function testProviderConnection(kind) {
+    const isLocal = kind === "local";
+    const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
+    const apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    const baseUrl = (isLocal ? els.cfgLocalUrl.value : els.cfgApiUrl.value).trim() || PROVIDER_META[provider]?.defaultUrl || "";
+    const model = sanitizeModelForProvider(provider, (isLocal ? els.cfgLocalModel.value : els.cfgApiModel.value).trim());
+    const btn = isLocal ? els.btnTestLocal : els.btnTestApi;
+    const box = isLocal ? els.cfgTestLocal : els.cfgTestApi;
+
+    if (!isLocal && !apiKey) {
+      setTestBox(box, "err", "Cole sua API Key antes de testar a conexão.");
+      return;
+    }
+    try {
+      btn.disabled = true;
+      setTestBox(box, "wait", "Testando conexão...");
+      let res = await fetch("/api/test_provider", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl, model, model_name: model }),
+      });
+      if (res.status === 404) {
+        res = await fetch("/api/models", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
+        });
+      }
+      const data = await res.json();
+      if (!res.ok || data.error || data.ok === false) {
+        throw new Error(redactSecrets(data.error || data.message || `Erro HTTP ${res.status}`));
+      }
+      setTestBox(box, "ok", data.message || (Array.isArray(data.models) ? `Conexão OK! ${data.models.length} modelos acessíveis.` : "Conexão estabelecida!"));
+    } catch (err) {
+      setTestBox(box, "err", "Falha no teste: " + redactSecrets(err.message));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  els.btnFetchLocal.addEventListener("click", () => fetchModelsForProvider("local"));
+  els.btnFetchApi.addEventListener("click", () => fetchModelsForProvider("api"));
+  els.btnTestLocal.addEventListener("click", () => testProviderConnection("local"));
+  els.btnTestApi.addEventListener("click", () => testProviderConnection("api"));
+
+  els.btnCfgSave.addEventListener("click", async () => {
+    saveCurrentLocalInputsToDraft();
+    saveCurrentApiInputsToDraft();
+
+    let activeProvider = "ollama";
+    if (els.radioModeLocal.checked) activeProvider = els.cfgLocalType.value;
+    else if (els.radioModeApi.checked) activeProvider = els.cfgApiType.value;
+    else if (els.radioModeWeb.checked) activeProvider = els.cfgWebService.value;
+
+    try {
+      await persistProviderConfig(activeProvider, state.draftProviders, {
+        auto_explain_on_select: els.cfgAuto.checked,
+        lean_workspace: els.cfgLeanWs.value.trim(),
+        lean_max_retries: parseInt(els.cfgRetries.value, 10) || 4,
+      });
+      closeSettings();
+      const { meta, cfg } = getActiveProviderInfo();
+      setStatus(`Configurações salvas! Motor ativo: ${meta.label} (${meta.mode === "web" ? "Sem API" : (cfg.model || "auto")}).`);
+    } catch (err) {
+      alert("Erro ao salvar configurações: " + redactSecrets(err.message));
+    }
+  });
+
+  /* =========================================================
+     PONTE CONTA WEB (SEM CHAVE DE API)
+     ========================================================= */
+
+  function buildFallbackWebPrompt(action, extra = {}) {
+    const selectedTextContext = extra.selected_text
+      ? `\nTrecho selecionado do PDF:\n${extra.selected_text}`
+      : "";
+    if (action === "explain") {
+      return [
+        "Analise o trecho selecionado ou a imagem recortada do livro de matemática/física e escreva uma explicação clara em português.",
+        "Use Markdown com fórmulas LaTeX ($...$ e $$...$$).",
+        "Inclua: (1) Enunciado/fórmula transcrita, (2) Intuição física/geométrica, (3) Significado de cada termo e (4) Passo a passo da dedução.",
+        selectedTextContext,
+      ].join("\n");
+    }
+    if (action === "formalize") {
+      return [
+        "Apresente uma formalização matemática rigorosa em português (Markdown + LaTeX) explicitando hipóteses, domínio de validade e limites/contraexemplos.",
+        selectedTextContext,
+        extra.previous_explanation ? `\nContexto anterior:\n${extra.previous_explanation}` : "",
+      ].filter(Boolean).join("\n");
+    }
+    if (action === "lean") {
+      return [
+        "Escreva uma formalização completa em Lean 4 (evitando sorry) para o resultado abaixo, em bloco ```lean4 ... ```.",
+        selectedTextContext,
+        extra.formalization_text ? `\nFormalização de referência:\n${extra.formalization_text}` : "",
+      ].filter(Boolean).join("\n");
+    }
+    return [
+      "Responda em português com rigor (Markdown + LaTeX) à dúvida sobre o trecho ou a imagem recortada.",
+      `Dúvida: ${extra.question || ""}`,
+      selectedTextContext,
+      extra.history_text ? `\nContexto já estudado:\n${extra.history_text}` : "",
+    ].filter(Boolean).join("\n");
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(",");
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/png";
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function simpleMarkdownFallback(md) {
+    return escapeHtml(md)
+      .replace(/```(\w*)\n([\s\S]*?)```/g, (_, _lang, code) => `<pre><code>${code}</code></pre>`)
+      .replace(/^### (.*)$/gm, "<h3>$1</h3>")
+      .replace(/^## (.*)$/gm, "<h2>$1</h2>")
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n{2,}/g, "</p><p>")
+      .replace(/^/, "<p>")
+      .replace(/$/, "</p>");
+  }
+
+  function renderWebBridgeCard(action, bridgeData, extra = {}) {
+    const { id: activeId, meta } = getActiveProviderInfo();
+    const serviceLabel = bridgeData.service_label || bridgeData.service_name || meta.label || "Conta Web";
+    const rawUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
+    const serviceUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : "https://gemini.google.com/app";
+    const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra);
+    const actionLabels = { explain: "1. Explicação", formalize: "2. Formalização & Limites", lean: "3. Prova em Lean 4", followup: "Pergunta" };
+
+    const cardHtml = `
+      <div class="web-bridge-card">
+        <div class="wb-head">
+          <span class="wb-badge">${escapeHtml(serviceLabel)}</span>
+          <span class="wb-action-label">${escapeHtml(actionLabels[action] || "Etapa")} &bull; Página ${state.lastCropPage}</span>
+        </div>
+        <p class="wb-hint">Sem chave de API: copie a imagem do recorte e o prompt, cole na sua conta no navegador e importe a resposta abaixo.</p>
+        <div class="wb-actions">
+          <button type="button" class="wb-btn wb-copy-img">1. Copiar Imagem (PNG)</button>
+          <button type="button" class="wb-btn wb-copy-prompt">2. Copiar Prompt</button>
+          <a class="wb-btn wb-btn-open" href="${escapeHtml(serviceUrl)}" target="_blank" rel="noopener">3. Abrir ${escapeHtml(serviceLabel)} ↗</a>
+        </div>
+        <details class="wb-prompt-details">
+          <summary>Ver / editar prompt gerado</summary>
+          <textarea class="wb-prompt-source">${escapeHtml(promptText)}</textarea>
+        </details>
+        <div class="wb-import-area">
+          <label>4. Cole aqui a resposta copiada da sua conta:</label>
+          <textarea class="wb-paste-input" rows="5" placeholder="Cole a resposta em Markdown/LaTeX e clique em Importar..."></textarea>
+          <div class="wb-import-row">
+            <span class="wb-feedback">Aguardando resposta...</span>
+            <button type="button" class="wb-btn wb-btn-import">Importar para o caderno</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const cardContainer = document.createElement("div");
+    cardContainer.innerHTML = cardHtml;
+    const wrapper = cardContainer.firstElementChild;
+    const btnCopyImg = wrapper.querySelector(".wb-copy-img");
+    const btnCopyPrompt = wrapper.querySelector(".wb-copy-prompt");
+    const promptSource = wrapper.querySelector(".wb-prompt-source");
+    const pasteInput = wrapper.querySelector(".wb-paste-input");
+    const btnImport = wrapper.querySelector(".wb-btn-import");
+    const feedback = wrapper.querySelector(".wb-feedback");
+
+    btnCopyImg.addEventListener("click", async () => {
+      try {
+        const blob = dataUrlToBlob(state.lastCropDataUrl);
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          feedback.textContent = "Imagem PNG copiada! Cole (Ctrl+V) no chat.";
+          return;
+        }
+        throw new Error();
+      } catch (_) {
+        const a = document.createElement("a");
+        a.href = state.lastCropDataUrl;
+        a.download = `recorte_pag_${state.lastCropPage}.png`;
+        a.click();
+        feedback.textContent = "Imagem baixada (PNG) — arraste para o chat.";
+      }
+    });
+
+    btnCopyPrompt.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(promptSource.value); }
+      catch (_) { promptSource.select(); document.execCommand("copy"); }
+      feedback.textContent = "Prompt copiado!";
+    });
+
+    btnImport.addEventListener("click", async () => {
+      const rawMd = pasteInput.value.trim();
+      if (!rawMd) { feedback.textContent = "Cole a resposta antes de importar."; return; }
+      btnImport.disabled = true;
+      feedback.textContent = "Renderizando no caderno...";
+
+      let data = null;
+      try {
+        const res = await fetch("/api/import_web_response", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            provider: activeId,
+            response_text: rawMd,
+            markdown: rawMd,
+            page: state.lastCropPage,
+            question: extra.question || "",
+          }),
+        });
+        const parsed = await res.json();
+        if (!res.ok || parsed.error) {
+          throw new Error(redactSecrets(parsed.error || `Erro HTTP ${res.status}`));
+        }
+        data = parsed;
+      } catch (err) {
+        console.warn("Falha ao importar a resposta pelo servidor; usando conversão local:", err);
+        setStatus("O servidor não conseguiu processar a resposta; usando conversão local.");
+      }
+
+      if (!data) {
+        const leanMatch = rawMd.match(/```(?:lean4?|lean)\s*([\s\S]*?)```/i);
+        const leanCode = leanMatch ? leanMatch[1].trim() : "";
+        data = {
+          markdown: rawMd,
+          html: simpleMarkdownFallback(rawMd),
+          lean_code: leanCode,
+          lean_web_url: leanCode ? `https://live.lean-lang.org/#code=${encodeURIComponent(leanCode)}` : "",
+          check: action === "lean"
+            ? { lean_installed: false, success: false, has_sorry: /\bsorry\b/.test(leanCode), message: "Código Lean 4 importado." }
+            : undefined,
+        };
+      }
+
+      if (typeof onImportedResponse !== "function") {
+        throw new Error("O callback de importação da Ponte Conta Web não foi configurado.");
+      }
+      onImportedResponse(action, data, extra, wrapper);
+    });
+
+    setStatus(`Ponte ${serviceLabel} pronta: copie a imagem e o prompt.`);
+    return wrapper;
+  }
+
+  async function triggerWebBridge(action, extra = {}) {
+    const { id: activeId, meta } = getActiveProviderInfo();
+    let bridgeData = {
+      service_label: meta.label,
+      service_url: meta.webUrl,
+      prompt: buildFallbackWebPrompt(action, extra),
+    };
+    let fallbackUsed = false;
+    try {
+      const res = await fetch("/api/web_prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          provider: activeId,
+          service: activeId,
+          image_data_url: state.lastCropDataUrl || "",
+          selected_text: state.lastSelectedText || "",
+          ...extra,
+        }),
+      });
+      const parsed = await res.json();
+      if (!res.ok || parsed.error) {
+        throw new Error(redactSecrets(parsed.error || `Erro HTTP ${res.status}`));
+      }
+      bridgeData = { ...bridgeData, ...parsed };
+    } catch (err) {
+      fallbackUsed = true;
+      console.warn("Falha ao gerar o prompt da Ponte Conta Web no servidor; usando o prompt local:", err);
+    }
+    const card = renderWebBridgeCard(action, bridgeData, extra);
+    if (fallbackUsed) {
+      setStatus("Ponte pronta com prompt local; o servidor não conseguiu gerar o prompt.");
+    }
+    return card;
+  }
+
+
+  return {
+    getActiveProviderInfo,
+    isProviderConfigured,
+    updateProviderBadge,
+    loadConfig,
+    saveConfig: persistProviderConfig,
+    testProviderConnection,
+    initQuickSwitcherMenu,
+    openSettings,
+    triggerWebBridge,
+  };
+}
