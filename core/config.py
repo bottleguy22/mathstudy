@@ -20,6 +20,7 @@ VALID_PROVIDERS = (
     "openai_api",
     "anthropic_api",
     "web_account",
+    "ai_pool",
 )
 
 WEB_SERVICE_LABELS = {
@@ -69,7 +70,118 @@ PROVIDER_LABELS = {
     "openai_api": "OpenAI API",
     "anthropic_api": "Claude API",
     "web_account": "Conta Web",
+    "ai_pool": "Rodízio Automático (5s)",
 }
+
+DEFAULT_AI_POOL: dict[str, Any] = {
+    "enabled": True,
+    "timeout_sec": 5,
+    "strategy": "priority",
+    "providers": [
+        {
+            "id": "gemini-lite",
+            "label": "Gemini Lite (Grátis)",
+            "kind": "gemini",
+            "model": "gemini-2.5-flash-lite",
+            "api_key": "",
+            "enabled": True,
+        },
+        {
+            "id": "groq-free",
+            "label": "Groq Llama 3.3 (Grátis)",
+            "kind": "groq",
+            "model": "llama-3.3-70b-versatile",
+            "api_key": "",
+            "enabled": True,
+        },
+        {
+            "id": "openrouter-free",
+            "label": "OpenRouter Grátis",
+            "kind": "openrouter",
+            "model": "google/gemma-3-27b-it:free",
+            "api_key": "",
+            "enabled": True,
+        },
+        {
+            "id": "openai-api",
+            "label": "ChatGPT (OpenAI)",
+            "kind": "openai",
+            "model": "gpt-4o-mini",
+            "api_key": "",
+            "enabled": False,
+        },
+        {
+            "id": "claude-api",
+            "label": "Claude (Anthropic)",
+            "kind": "anthropic",
+            "model": "claude-3-5-haiku-latest",
+            "api_key": "",
+            "enabled": False,
+        },
+        {
+            "id": "ollama-local",
+            "label": "Ollama Local (Sem internet)",
+            "kind": "ollama",
+            "model": "qwen2.5:7b",
+            "base_url": "http://127.0.0.1:11434",
+            "enabled": True,
+        },
+        {
+            "id": "web-free-chatgpt",
+            "label": "ChatGPT / Gemini / Claude Web (Grátis)",
+            "kind": "web_bridge",
+            "target": "chatgpt",
+            "enabled": True,
+        },
+    ],
+}
+
+_CONFIG_KEYS = {
+    "provider",
+    "api_key",
+    "model_name",
+    "providers",
+    "lean_workspace",
+    "auto_explain_on_select",
+    "lean_max_retries",
+    "ai_pool",
+    "active_label",
+}
+
+
+def _merge_ai_pool(
+    raw: dict[str, Any] | None,
+    base: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    merged = copy.deepcopy(base if isinstance(base, dict) else DEFAULT_AI_POOL)
+    if isinstance(raw, dict):
+        merged.update(copy.deepcopy(raw))
+
+    enabled = merged.get("enabled", True)
+    merged["enabled"] = enabled if isinstance(enabled, bool) else bool(enabled)
+    try:
+        timeout_sec = float(merged.get("timeout_sec", 5))
+    except (TypeError, ValueError):
+        timeout_sec = 5.0
+    merged["timeout_sec"] = max(0.1, min(timeout_sec, 30.0))
+    if merged.get("strategy") not in ("priority", "round_robin"):
+        merged["strategy"] = "priority"
+    pool_providers = merged.get("providers")
+    if not isinstance(pool_providers, list):
+        pool_providers = copy.deepcopy(DEFAULT_AI_POOL["providers"])
+    merged["providers"] = [copy.deepcopy(item) for item in pool_providers if isinstance(item, dict)]
+    return merged
+
+
+def _merge_extra_config(
+    raw: dict[str, Any],
+    base: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    merged = copy.deepcopy(base) if isinstance(base, dict) else {}
+    for key, value in raw.items():
+        if key not in _CONFIG_KEYS:
+            merged[key] = copy.deepcopy(value)
+    return merged
 
 
 def _config_file() -> str:
@@ -109,9 +221,12 @@ class AppConfig:
     lean_workspace: str = ""
     auto_explain_on_select: bool = True
     lean_max_retries: int = 4
+    ai_pool: dict[str, Any] = field(default_factory=lambda: copy.deepcopy(DEFAULT_AI_POOL))
+    extra_config: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         self.providers = _merge_providers(self.providers)
+        self.ai_pool = _merge_ai_pool(self.ai_pool)
 
         if self.provider in WEB_SERVICE_LABELS:
             self.providers["web_account"]["service"] = self.provider
@@ -151,6 +266,8 @@ class AppConfig:
         return copy.deepcopy(self.providers[target])
 
     def active_label(self) -> str:
+        if self.provider == "ai_pool":
+            return PROVIDER_LABELS["ai_pool"]
         base = PROVIDER_LABELS.get(self.provider, self.provider)
         pcfg = self.get_provider_config()
         if self.provider == "web_account":
@@ -164,7 +281,8 @@ class AppConfig:
 
     def to_dict(self) -> dict[str, Any]:
         gemini_cfg = self.providers.get("gemini_api", {})
-        return {
+        result = copy.deepcopy(self.extra_config)
+        result.update({
             "provider": self.provider,
             "api_key": gemini_cfg.get("api_key", self.api_key),
             "model_name": gemini_cfg.get("model_name", self.model_name) or DEFAULT_MODEL,
@@ -172,8 +290,10 @@ class AppConfig:
             "lean_workspace": self.lean_workspace,
             "auto_explain_on_select": self.auto_explain_on_select,
             "lean_max_retries": self.lean_max_retries,
+            "ai_pool": copy.deepcopy(self.ai_pool),
             "active_label": self.active_label(),
-        }
+        })
+        return result
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None, base: "AppConfig | None" = None) -> "AppConfig":
@@ -242,6 +362,14 @@ class AppConfig:
             lean_workspace=str(lean_ws or "").strip(),
             auto_explain_on_select=bool(auto_exp),
             lean_max_retries=retries,
+            ai_pool=_merge_ai_pool(
+                data.get("ai_pool") if isinstance(data.get("ai_pool"), dict) else None,
+                base.ai_pool if base else None,
+            ),
+            extra_config=_merge_extra_config(
+                data,
+                base.extra_config if base else None,
+            ),
         )
 
     @classmethod

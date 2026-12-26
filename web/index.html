@@ -1730,6 +1730,9 @@
   function buildRenderedBlock(action, data, extra = {}) {
     const safeHtml = sanitizeRenderedHtml(data.html);
     const english = state.lang === "en";
+    const providerAttribution = data.used_label
+      ? `<span class="ai-provider-attribution">${escapeHtml(data.used_label)} · ${Number(data.elapsed_sec || 0).toFixed(1)}s</span>`
+      : "";
     if (action === "explain") {
       state.lastExplanationMd = data.markdown || "";
       const previewHtml = state.lastCropDataUrl
@@ -1744,6 +1747,7 @@
         title: `${english ? "Explanation" : "Explicacao"} (${english ? "Page" : "Pagina"} ${state.lastCropPage})`,
         html: `
           <span class="entry-badge badge-explain">${english ? "1. Explanation" : "1. Explicação"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}</span>
+          ${providerAttribution}
           ${previewHtml}
           ${safeHtml}
         `,
@@ -1758,6 +1762,7 @@
         title: `${english ? "Formalization and Limits" : "Formalizacao e Limites"} (${english ? "Page" : "Pagina"} ${state.lastCropPage})`,
         html: `
           <span class="entry-badge badge-formal">${english ? "2. Rigorous Formalization &amp; Limits" : "2. Formalização Rigorosa &amp; Limites"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}</span>
+          ${providerAttribution}
           ${safeHtml}
         `,
         statusMsg: english
@@ -1789,6 +1794,7 @@
         title: `${english ? "Lean 4 Proof" : "Demonstracao em Lean 4"} (${english ? "Page" : "Pagina"} ${state.lastCropPage})`,
         html: `
           <span class="entry-badge ${badgeCls}">${badgeTitle}</span>
+          ${providerAttribution}
           <div class="lean-status-box ${statusCls}"><b>Status:</b> ${escapeHtml(check.message)}${logHtml}</div>
           ${safeHtml}
         `,
@@ -1800,6 +1806,7 @@
       title: `${english ? "Question" : "Duvida"}: ${q.slice(0, 60)}`,
       html: `
       <span class="entry-badge badge-chat">${english ? "Follow-up Question" : "Pergunta de Aprofundamento"}</span>
+      ${providerAttribution}
       <blockquote><b>${english ? "You asked:" : "Você perguntou:"}</b> ${escapeHtml(q)}</blockquote>
         ${safeHtml}
       `,
@@ -2307,6 +2314,49 @@
     return data;
   }
 
+  async function postAiPool(action, payload) {
+    let image_b64 = null;
+    let image_mime = "image/png";
+    if (state.lastCropDataUrl) {
+      const match = state.lastCropDataUrl.match(/^data:([^;,]+);base64,(.+)$/);
+      if (!match) throw new Error("A imagem recortada está em formato inválido.");
+      image_mime = match[1];
+      image_b64 = match[2];
+    }
+    return postJson("/api/ai/failover", {
+      action,
+      ...payload,
+      image_b64,
+      image_mime,
+    });
+  }
+
+  async function appendAiPoolFallback(action, extra, result) {
+    const card = await triggerWebBridge(action, {
+      ...extra,
+      web_targets: result.web_targets,
+      pool_prompt: result.prompt,
+    });
+    appendWebBridgeCard(card);
+    let promptCopied = false;
+    if (result.prompt) {
+      try {
+        await navigator.clipboard.writeText(result.prompt);
+        promptCopied = true;
+      } catch (err) {
+        console.warn("Não foi possível copiar automaticamente o prompt do fallback:", err);
+      }
+    }
+    const status = state.lang === "en"
+      ? `No automatic provider responded. Choose a web service in the fallback card${promptCopied ? "; the prompt was copied." : " and copy the prompt"}.`
+      : `Nenhum provedor automático respondeu. Escolha um serviço Web no cartão de fallback${promptCopied ? "; o prompt foi copiado." : " e copie o prompt"}.`;
+    setStatus(status);
+    const feedback = card?.querySelector(".wb-feedback");
+    if (feedback && promptCopied) {
+      feedback.textContent = state.lang === "en" ? "Prompt copied!" : "Prompt copiado!";
+    }
+  }
+
   async function runExplain() {
     if (!ensureReady()) return;
     const { meta, cfg } = getActiveProviderInfo();
@@ -2320,12 +2370,21 @@
         `${state.lang === "en" ? "Generating notebook explanation" : "Gerando explicação no Caderno de Estudos"} (${meta.label}${cfg.model ? " · " + cfg.model : ""})...`,
         true,
       );
-      const data = await postJson("/api/explain", {
-        image_data_url: state.lastCropDataUrl || "",
+      const input = {
         selected_text: state.lastSelectedText || "",
         page: state.lastCropPage,
-        language: getLang(),
-      });
+      };
+      const data = meta.mode === "pool"
+        ? await postAiPool("explain", input)
+        : await postJson("/api/explain", {
+            image_data_url: state.lastCropDataUrl || "",
+            ...input,
+            language: getLang(),
+          });
+      if (data.fallback_web_bridge) {
+        await appendAiPoolFallback("explain", input, data);
+        return;
+      }
       const rendered = buildRenderedBlock("explain", data);
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
@@ -2350,12 +2409,21 @@
           : "Formalizando demonstração e analisando os limites do argumento...",
         true,
       );
-      const data = await postJson("/api/formalize", {
-        image_data_url: state.lastCropDataUrl || "",
+      const input = {
         selected_text: state.lastSelectedText || "",
         previous_explanation: state.lastExplanationMd,
-        language: getLang(),
-      });
+      };
+      const data = meta.mode === "pool"
+        ? await postAiPool("formalize", input)
+        : await postJson("/api/formalize", {
+            image_data_url: state.lastCropDataUrl || "",
+            ...input,
+            language: getLang(),
+          });
+      if (data.fallback_web_bridge) {
+        await appendAiPoolFallback("formalize", input, data);
+        return;
+      }
       const rendered = buildRenderedBlock("formalize", data);
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
@@ -2380,12 +2448,21 @@
           : "Formalizando demonstração em Lean 4 (pode levar alguns segundos)...",
         true,
       );
-      const data = await postJson("/api/lean", {
-        image_data_url: state.lastCropDataUrl || "",
+      const input = {
         selected_text: state.lastSelectedText || "",
         formalization_text: state.lastFormalizationMd || state.lastExplanationMd,
-        language: getLang(),
-      });
+      };
+      const data = meta.mode === "pool"
+        ? await postAiPool("lean", input)
+        : await postJson("/api/lean", {
+            image_data_url: state.lastCropDataUrl || "",
+            ...input,
+            language: getLang(),
+          });
+      if (data.fallback_web_bridge) {
+        await appendAiPoolFallback("lean", input, data);
+        return;
+      }
       const rendered = buildRenderedBlock("lean", data);
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
@@ -2409,13 +2486,22 @@
     }
     try {
       setStatus(state.lang === "en" ? "Answering your question..." : "Respondendo sua dúvida...", true);
-      const data = await postJson("/api/followup", {
-        image_data_url: state.lastCropDataUrl || "",
+      const input = {
         selected_text: state.lastSelectedText || "",
         question: q,
         history_text,
-        language: getLang(),
-      });
+      };
+      const data = meta.mode === "pool"
+        ? await postAiPool("followup", input)
+        : await postJson("/api/followup", {
+            image_data_url: state.lastCropDataUrl || "",
+            ...input,
+            language: getLang(),
+          });
+      if (data.fallback_web_bridge) {
+        await appendAiPoolFallback("followup", input, data);
+        return;
+      }
       const rendered = buildRenderedBlock("followup", data, { question: q });
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);

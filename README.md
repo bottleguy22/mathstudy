@@ -120,6 +120,21 @@ Também é possível iniciar pelo `abrir_app.bat`, que prepara o ambiente virtua
 e instala as dependências na primeira execução. Ao rodar pelo código-fonte,
 mantenha o terminal aberto enquanto usar o app.
 
+### Rodízio automático de IAs
+
+O menu do motor de IA permite selecionar **Rodízio Automático (5s)**. O modo
+tenta os provedores habilitados em `ai_pool.providers` na ordem configurada,
+aplicando cooldown temporário quando um provedor falha. Se nenhum responder,
+o caderno oferece uma ponte para ChatGPT, Gemini e Claude Web.
+
+O bloco `ai_pool` já é criado com valores padrão no `config.json`; use
+`config.example.json` como referência para configurar provedores. Insira as
+chaves de API somente no `config.json` do usuário, não no arquivo de exemplo.
+O tempo para receber o primeiro texto de cada provedor é limitado a 5 segundos
+por padrão e pode ser ajustado em `timeout_sec`; `strategy` aceita `priority`
+ou `round_robin`. O status e o comando para limpar cooldowns aparecem no menu
+do motor enquanto o rodízio está ativo.
+
 ### Gerar o executável e o instalador
 
 Com o ambiente `.venv` preparado, instale o Inno Setup 6 e execute:
@@ -147,6 +162,7 @@ Pillow no ambiente virtual e execute:
 ```text
 Vellum/
 ├── main.py                     # Servidor HTTP local e inicialização do app
+├── ai_router.py                # Adaptadores de IA, streaming e failover
 ├── config.example.json         # Exemplo de configuração sem chaves pessoais
 ├── requirements.txt            # Dependências Python
 ├── assets/
@@ -166,6 +182,7 @@ Vellum/
 │   ├── pdf_exporter.py         # Exportação de PDF via navegador headless
 │   └── tex_exporter.py         # Geração de documentos LaTeX
 ├── tests/
+│   ├── test_ai_router.py       # Streaming, timeout, cooldown e fallback Web
 │   ├── test_config_paths.py    # Caminhos, migração e gravação da configuração
 │   └── test_ollama_pull.py     # Progresso do download do modelo Ollama
 └── web/
@@ -178,7 +195,7 @@ Vellum/
         ├── i18n.js              # Idioma da interface e traduções PT-BR/EN
         ├── inkEngine.js        # Caneta e marca-texto em SVG
         ├── sessionStore.js     # Salvamento e restauração via IndexedDB
-        ├── providers.js        # Configuração dos provedores e Ponte Conta Web
+        ├── providers.js        # Provedores, rodízio e Ponte Conta Web
         └── uiFeedback.js       # Notificações e diálogos de confirmação
 ```
 

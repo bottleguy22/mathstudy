@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from logging.handlers import RotatingFileHandler
 from urllib.parse import parse_qs, urlsplit
 
+from ai_router import AI_ROUTER
 from core.config import AppConfig
 from core.latex_renderer import markdown_latex_to_html
 from core.lean_runner import build_lean_web_url, contains_lean_sorry, get_lean_status_summary
@@ -33,6 +34,7 @@ from core.pdf_exporter import (
 )
 from core.llm_service import (
     LLMService,
+    SYSTEM_PROMPT,
     WEB_SERVICES,
     build_web_bridge_html,
     build_web_prompt,
@@ -90,6 +92,32 @@ def _decode_data_url(data_url: str) -> bytes:
     else:
         b64 = data_url
     return base64.b64decode(b64)
+
+
+def _resolved_ai_pool_providers(cfg: AppConfig) -> list[dict]:
+    legacy_provider_ids = {
+        "gemini": "gemini_api",
+        "openai": "openai_api",
+        "anthropic": "anthropic_api",
+        "ollama": "ollama",
+        "lmstudio": "lmstudio",
+        "local_openai": "local_openai",
+    }
+    resolved = []
+    for item in cfg.ai_pool.get("providers", []):
+        if not isinstance(item, dict):
+            continue
+        provider = dict(item)
+        kind = str(provider.get("kind") or "").lower()
+        legacy = cfg.providers.get(legacy_provider_ids.get(kind, ""), {})
+        if not str(provider.get("api_key") or "").strip() and legacy.get("api_key"):
+            provider["api_key"] = legacy["api_key"]
+        if not str(provider.get("base_url") or "").strip() and legacy.get("base_url"):
+            provider["base_url"] = legacy["base_url"]
+        if not str(provider.get("model") or "").strip():
+            provider["model"] = legacy.get("model_name") or legacy.get("model") or ""
+        resolved.append(provider)
+    return resolved
 
 
 def _get_pdf_worker_bytes() -> bytes:
@@ -375,6 +403,19 @@ class StudioHandler(BaseHTTPRequestHandler):
                 })
                 return
 
+            if route == "/api/ai/pool-status":
+                cfg = AppConfig.load()
+                pool = cfg.ai_pool
+                self._send_json({
+                    "enabled": bool(pool.get("enabled", False)),
+                    "timeout_sec": pool.get("timeout_sec", 5),
+                    "strategy": pool.get("strategy", "priority"),
+                    "providers": AI_ROUTER.get_pool_status(
+                        _resolved_ai_pool_providers(cfg)
+                    ),
+                })
+                return
+
             if route == "/api/ollama/pull_status":
                 job_id = parse_qs(urlsplit(self.path).query).get("job_id", [""])[0]
                 with _OLLAMA_PULL_LOCK:
@@ -401,6 +442,69 @@ class StudioHandler(BaseHTTPRequestHandler):
                 payload = self._read_json()
             except (ValueError, UnicodeDecodeError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
+                return
+
+            if route == "/api/ai/pool-reset":
+                AI_ROUTER.reset_cooldowns()
+                self._send_json({"ok": True})
+                return
+
+            if route == "/api/ai/failover":
+                cfg = AppConfig.load()
+                pool = cfg.ai_pool
+                if not pool.get("enabled", False):
+                    self._send_json({"error": "O rodízio automático está desativado."}, status=409)
+                    return
+
+                action = str(payload.get("action") or "explain").strip().lower()
+                supported_actions = {"explain", "formalize", "lean", "followup"}
+                prompt = str(payload.get("prompt") or "").strip()
+                language = normalize_language(payload.get("language"))
+                if action not in supported_actions:
+                    self._send_json({"error": "Ação de IA inválida."}, status=400)
+                    return
+                if not prompt:
+                    prompt = build_web_prompt(
+                        action,
+                        question=str(payload.get("question") or ""),
+                        history_text=str(payload.get("history_text") or ""),
+                        previous_explanation=str(payload.get("previous_explanation") or ""),
+                        formalization_text=str(payload.get("formalization_text") or ""),
+                        selected_text=str(payload.get("selected_text") or ""),
+                        language=language,
+                    )
+                language_prompt = (
+                    "Responda em português do Brasil."
+                    if language == "pt-BR"
+                    else "Respond in English."
+                )
+                system_prompt = str(payload.get("system_prompt") or "").strip()
+                if not system_prompt:
+                    system_prompt = f"{SYSTEM_PROMPT} {language_prompt}"
+
+                result = AI_ROUTER.generate(
+                    providers=_resolved_ai_pool_providers(cfg),
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    image_b64=payload.get("image_b64"),
+                    image_mime=str(payload.get("image_mime") or "image/png"),
+                    first_token_timeout=float(pool.get("timeout_sec", 5)),
+                    strategy=str(pool.get("strategy", "priority")),
+                )
+                result["action"] = action
+                if result.get("ok"):
+                    markdown = str(result.get("text") or "")
+                    result["markdown"] = markdown
+                    result["html"] = markdown_latex_to_html(markdown)
+                    if action == "lean":
+                        lean_code = extract_lean_code(markdown)
+                        check = verify_lean_code(lean_code, workspace_dir=cfg.lean_workspace)
+                        check_data = check.to_dict()
+                        check_data["has_sorry"] = contains_lean_sorry(lean_code)
+                        result["lean_code"] = lean_code
+                        result["lean_web_url"] = build_lean_web_url(lean_code) if lean_code else ""
+                        result["check"] = check_data
+                self._send_json(result)
                 return
 
             if route.startswith("/api/window/"):

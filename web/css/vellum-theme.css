@@ -1195,3 +1195,77 @@ body {
   background: var(--vellum-burgundy-deep);
   border-color: var(--vellum-champagne);
 }
+
+.provider-badge.is-pool .prov-dot {
+  background: #8BC68B;
+}
+
+.prov-pool-status {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px 5px;
+  border-top: 1px solid rgba(165, 138, 97, 0.28);
+  border-bottom: 1px solid rgba(165, 138, 97, 0.28);
+}
+
+.prov-pool-provider {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--vellum-navy);
+  font-size: 11px;
+}
+
+.prov-pool-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #72A875;
+}
+
+.prov-pool-dot.state-cooldown { background: #D29B3D; }
+.prov-pool-dot.state-needs_key { background: #B7655F; }
+.prov-pool-dot.state-disabled { background: #9A958B; }
+.prov-pool-dot.state-web { background: #8A73AE; }
+
+.prov-pool-provider-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prov-pool-provider-state {
+  color: var(--vellum-gold-deep);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.prov-pool-reset {
+  align-self: flex-start;
+  border: 0;
+  padding: 3px 0 0;
+  background: none;
+  color: var(--vellum-burgundy);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.prov-pool-status-error {
+  padding: 7px 9px;
+  color: var(--vellum-burgundy-deep);
+  font-size: 11px;
+}
+
+.ai-provider-attribution {
+  display: inline-block;
+  margin: 3px 0 8px 5px;
+  color: var(--vellum-gold-deep);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.wb-fallback-target {
+  text-decoration: none;
+}

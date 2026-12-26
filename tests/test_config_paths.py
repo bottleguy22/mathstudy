@@ -80,6 +80,36 @@ class ConfigPathTests(unittest.TestCase):
             self.assertEqual(loaded.get_provider_config()["service"], "chatgpt_web")
             self.assertEqual(list(Path(temp_dir).glob(".config.json.*.tmp")), [])
 
+    def test_ai_pool_config_and_unknown_keys_survive_round_trip(self) -> None:
+        config = AppConfig.from_dict({
+            "provider": "ai_pool",
+            "ai_pool": {
+                "enabled": True,
+                "timeout_sec": 8,
+                "strategy": "round_robin",
+                "providers": [{
+                    "id": "custom-gemini",
+                    "label": "Custom Gemini",
+                    "kind": "gemini",
+                    "model": "gemini-custom-model",
+                    "api_key": "",
+                    "enabled": True,
+                }],
+            },
+            "future_option": {"preserved": True},
+        })
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_path = Path(temp_dir) / "config.json"
+            config.save(config_path)
+            data = AppConfig.load(config_path).to_dict()
+
+        self.assertEqual(data["provider"], "ai_pool")
+        self.assertEqual(data["ai_pool"]["timeout_sec"], 8)
+        self.assertEqual(data["ai_pool"]["strategy"], "round_robin")
+        self.assertEqual(data["ai_pool"]["providers"][0]["model"], "gemini-custom-model")
+        self.assertEqual(data["future_option"], {"preserved": True})
+
 
 if __name__ == "__main__":
     unittest.main()

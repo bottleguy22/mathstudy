@@ -4,5 +4,67 @@
   "model_name": "gemini-2.5-flash",
   "auto_explain_on_select": true,
   "lean_workspace": "",
-  "lean_max_retries": 4
+  "lean_max_retries": 4,
+  "ai_pool": {
+    "enabled": true,
+    "timeout_sec": 5,
+    "strategy": "priority",
+    "providers": [
+      {
+        "id": "gemini-lite",
+        "label": "Gemini Lite (Grátis)",
+        "kind": "gemini",
+        "model": "gemini-2.5-flash-lite",
+        "api_key": "",
+        "enabled": true
+      },
+      {
+        "id": "groq-free",
+        "label": "Groq Llama 3.3 (Grátis)",
+        "kind": "groq",
+        "model": "llama-3.3-70b-versatile",
+        "api_key": "",
+        "enabled": true
+      },
+      {
+        "id": "openrouter-free",
+        "label": "OpenRouter Grátis",
+        "kind": "openrouter",
+        "model": "google/gemma-3-27b-it:free",
+        "api_key": "",
+        "enabled": true
+      },
+      {
+        "id": "openai-api",
+        "label": "ChatGPT (OpenAI)",
+        "kind": "openai",
+        "model": "gpt-4o-mini",
+        "api_key": "",
+        "enabled": false
+      },
+      {
+        "id": "claude-api",
+        "label": "Claude (Anthropic)",
+        "kind": "anthropic",
+        "model": "claude-3-5-haiku-latest",
+        "api_key": "",
+        "enabled": false
+      },
+      {
+        "id": "ollama-local",
+        "label": "Ollama Local (Sem internet)",
+        "kind": "ollama",
+        "model": "qwen2.5:7b",
+        "base_url": "http://127.0.0.1:11434",
+        "enabled": true
+      },
+      {
+        "id": "web-free-chatgpt",
+        "label": "ChatGPT / Gemini / Claude Web (Grátis)",
+        "kind": "web_bridge",
+        "target": "chatgpt",
+        "enabled": true
+      }
+    ]
+  }
 }
