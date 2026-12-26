@@ -1,3 +1,5 @@
+import { showToast } from "/js/uiFeedback.js";
+
 const LS_ACTIVE_PROVIDER = "mathstudy_active_provider_v2";
 const LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
 
@@ -383,7 +385,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       const desc = meta.mode === "web" ? "Ponte Conta Web" : (cfg.model || "auto");
       setStatus(`Motor alterado para ${meta.label} (${desc}).`);
     } catch (err) {
-      alert("Erro ao trocar de motor: " + redactSecrets(err.message));
+      showToast("Erro ao trocar de motor: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -549,7 +551,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const modelInput = isLocal ? els.cfgLocalModel : els.cfgApiModel;
 
     if (!isLocal && !apiKey) {
-      alert(`Cole sua chave de API para ${PROVIDER_META[provider]?.label || provider} antes de buscar os modelos.`);
+      showToast(`Cole sua chave de API para ${PROVIDER_META[provider]?.label || provider} antes de buscar os modelos.`, "warn", 4200);
       return;
     }
 
@@ -646,7 +648,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       const { meta, cfg } = getActiveProviderInfo();
       setStatus(`Configurações salvas! Motor ativo: ${meta.label} (${meta.mode === "web" ? "Sem API" : (cfg.model || "auto")}).`);
     } catch (err) {
-      alert("Erro ao salvar configurações: " + redactSecrets(err.message));
+      showToast("Erro ao salvar configurações: " + redactSecrets(err.message), "error", 4800);
     }
   });
 
@@ -878,6 +880,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     testProviderConnection,
     initQuickSwitcherMenu,
     openSettings,
+    closeSettings,
     triggerWebBridge,
   };
 }

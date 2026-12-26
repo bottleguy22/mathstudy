@@ -502,3 +502,66 @@
     pointer-events: auto;
     z-index: 6;
   }
+
+/* =========================================================
+   CLAREAR SCAN (PDFs ESCANEADOS SOBRE PAPEL CREME)
+   ========================================================= */
+.book-page-left #pdf-canvas.scan-clean {
+  mix-blend-mode: multiply;
+  filter: contrast(1.24) brightness(1.15) saturate(0.85);
+}
+
+.btn-scan-clean.active {
+  background: var(--lyon-blue) !important;
+  color: #FAF6EE !important;
+  border-color: var(--lyon-blue) !important;
+}
+
+/* =========================================================
+   MODO FOCO (ESCONDE BARRAS E EXPANDE O LIVRO NA MESA)
+   ========================================================= */
+body.focus-mode .topbar,
+body.focus-mode .controls-dock,
+body.focus-mode .statusbar {
+  display: none !important;
+}
+
+body.focus-mode .workspace.book-desk {
+  padding: 10px 16px 8px;
+}
+
+.focus-exit-pill {
+  position: fixed;
+  top: 10px;
+  right: 16px;
+  z-index: 120;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 186, 134, 0.55);
+  background: rgba(24, 34, 52, 0.84);
+  color: #FAF6EE;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.38;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.focus-exit-pill:hover {
+  opacity: 1;
+  transform: translateY(1px);
+}
+body.focus-mode .focus-exit-pill {
+  display: inline-flex;
+}
+
+@media print {
+  .focus-exit-pill,
+  .studio-toast-stack,
+  .studio-confirm-backdrop {
+    display: none !important;
+  }
+}

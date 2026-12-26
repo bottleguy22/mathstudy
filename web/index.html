@@ -38,6 +38,7 @@
       <div class="prov-quick-menu" id="prov-quick-menu"></div>
     </div>
     <button class="btn-lyon" id="btn-settings">⚙ Configurações</button>
+    <button class="btn-lyon btn-icon" id="btn-focus-mode" title="Modo Foco: esconder barras (atalho F)">📖</button>
     <div class="spacer"></div>
     <button class="btn-export-pdf" id="btn-export-pdf" title="Exportar caderno atual para arquivo PDF (A4)">Exportar PDF</button>
     <button class="btn-export" id="btn-export-tex" title="Exportar código-fonte LaTeX">Exportar .tex</button>
@@ -100,6 +101,7 @@
           <option value="text">🔤 Selecionar Texto</option>
           <option value="image">✂️ Recortar Foto</option>
         </select>
+        <button type="button" class="btn-lyon btn-icon btn-scan-clean" id="btn-scan-clean" title="Clarear fundo cinza de livros escaneados">☀ Scan</button>
       </div>
 
       <div class="notebook-tools-bar" id="notebook-tools-bar">
@@ -366,6 +368,7 @@
 <script type="module">
   import { createInkEngine } from "/js/inkEngine.js";
   import { PROVIDER_META, createProviderManager, redactSecrets } from "/js/providers.js";
+  import { showConfirm, showToast } from "/js/uiFeedback.js";
   import {
     deleteSession,
     getLastSessionKey,
@@ -598,6 +601,7 @@
     testProviderConnection,
     initQuickSwitcherMenu,
     openSettings,
+    closeSettings,
     triggerWebBridge,
   } = providerMgr;
 
@@ -1316,14 +1320,22 @@
   }
 
   els.btnInkUndo.addEventListener("click", undoNotebookAction);
-  els.btnInkClear.addEventListener("click", () => {
+  els.btnInkClear.addEventListener("click", async () => {
     if (state.inkStrokes.length === 0) return;
-    if (!confirm("Apagar todos os rabiscos feitos com a caneta neste caderno?")) return;
+    const ok = await showConfirm({
+      title: "Apagar todos os traços?",
+      message: "Os rabiscos de caneta e marca-texto serão removidos desta folha.",
+      confirmLabel: "Apagar traços",
+      cancelLabel: "Cancelar",
+      danger: true,
+    });
+    if (!ok) return;
     state.undoStack.push({ type: "erase_strokes", strokes: state.inkStrokes.slice() });
     state.inkStrokes = [];
     redrawInkLayer();
     scheduleAutoSave();
     setStatus("Traços de caneta apagados.");
+    showToast("Traços removidos.", "info");
   });
 
   window.addEventListener("keydown", e => {
@@ -1820,7 +1832,7 @@
   async function openPdfFile(file) {
     if (!file) return;
     if (!window.pdfjsLib) {
-      alert("PDF.js não carregou. Verifique sua conexão e recarregue a página.");
+      showToast("PDF.js não carregou. Verifique sua conexão e recarregue a página.", "error", 4800);
       return;
     }
     try {
@@ -1855,7 +1867,7 @@
         [els.btnPrev, els.btnNext, els.pageInput, els.btnZoomOut, els.btnZoomIn, els.btnPdfFit].forEach(e => e.disabled = true);
       }
       setStatus("Erro ao abrir PDF.");
-      alert("Não foi possível abrir o PDF: " + redactSecrets(err.message));
+      showToast("Não foi possível abrir o PDF: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -2119,12 +2131,12 @@
   function ensureReady(allowDirectText = false) {
     if (!isProviderConfigured()) {
       const { meta } = getActiveProviderInfo();
-      alert(`Configure sua chave de API para ${meta.label} nas Configurações ou escolha IA Local / Conta Web.`);
+      showToast(`Configure sua chave de API para ${meta.label} nas Configurações ou escolha IA Local / Conta Web.`, "warn", 4200);
       openSettings(meta.mode);
       return false;
     }
     if (!allowDirectText && !state.lastCropDataUrl && !state.lastSelectedText) {
-      alert("Selecione um texto ou recorte uma área no PDF à esquerda (ou cole o trecho na barra abaixo).");
+      showToast("Selecione um texto ou recorte uma área no PDF à esquerda (ou cole o trecho na barra abaixo).", "warn", 4200);
       return false;
     }
     return true;
@@ -2174,7 +2186,7 @@
       setStatus(rendered.statusMsg);
     } catch (err) {
       setStatus("Erro ao explicar.");
-      alert("Erro: " + redactSecrets(err.message));
+      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -2198,7 +2210,7 @@
       setStatus(rendered.statusMsg);
     } catch (err) {
       setStatus("Erro na formalização.");
-      alert("Erro: " + redactSecrets(err.message));
+      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -2222,7 +2234,7 @@
       setStatus(rendered.statusMsg);
     } catch (err) {
       setStatus("Erro ao gerar Lean 4.");
-      alert("Erro: " + redactSecrets(err.message));
+      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -2251,7 +2263,7 @@
       setStatus(rendered.statusMsg);
     } catch (err) {
       setStatus("Erro ao responder.");
-      alert("Erro: " + redactSecrets(err.message));
+      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -2276,6 +2288,14 @@
   });
 
   els.btnClear.addEventListener("click", async () => {
+    const ok = await showConfirm({
+      title: "Limpar caderno atual?",
+      message: "Todas as explicações, notas manuais e traços salvos deste livro serão removidos.",
+      confirmLabel: "Limpar tudo",
+      cancelLabel: "Cancelar",
+      danger: true,
+    });
+    if (!ok) return;
     clearTimeout(sessionSaveTimer);
     sessionSaveTimer = 0;
     let deleteError = null;
@@ -2297,10 +2317,11 @@
     }
     if (deleteError) {
       suppressEmptySessionSave = false;
-      reportSessionStorageError("apagar a sessão do caderno", deleteError);
+      showToast(reportSessionStorageError("apagar a sessão do caderno", deleteError), "error", 4800);
     } else {
       suppressEmptySessionSave = true;
       setStatus("Caderno limpo.");
+      showToast("Caderno limpo.", "info");
     }
   });
 
@@ -2431,7 +2452,7 @@ ${cssLinks}
 
   els.btnExportPdf.addEventListener("click", async () => {
     if (!state.hasEntries && state.rawSections.length === 0 && state.inkStrokes.length === 0) {
-      alert("Faça ao menos uma explicação ou anotação antes de exportar para PDF.");
+      showToast("Faça ao menos uma explicação ou anotação antes de exportar para PDF.", "warn", 4200);
       return;
     }
 
@@ -2475,7 +2496,7 @@ ${cssLinks}
 
   els.btnExportTex.addEventListener("click", async () => {
     if (state.rawSections.length === 0) {
-      alert("Faça ao menos uma explicação antes de exportar para .tex.");
+      showToast("Faça ao menos uma explicação antes de exportar para .tex.", "warn", 4200);
       return;
     }
     try {
@@ -2491,7 +2512,7 @@ ${cssLinks}
       URL.revokeObjectURL(a.href);
       setStatus("Arquivo caderno_estudo.tex baixado!");
     } catch (err) {
-      alert("Erro ao exportar .tex: " + redactSecrets(err.message));
+      showToast("Erro ao exportar .tex: " + redactSecrets(err.message), "error", 4800);
     }
   });
 
@@ -2563,10 +2584,90 @@ ${cssLinks}
     }
   }
 
+  const btnScanClean = document.getElementById("btn-scan-clean");
+  const pdfCanvasEl = document.getElementById("pdf-canvas");
+
+  function applyScanClean(enabled) {
+    pdfCanvasEl?.classList.toggle("scan-clean", enabled);
+    btnScanClean?.classList.toggle("active", enabled);
+    localStorage.setItem("mathstudy_scan_clean_v1", enabled ? "1" : "0");
+  }
+
+  applyScanClean(localStorage.getItem("mathstudy_scan_clean_v1") === "1");
+  btnScanClean?.addEventListener("click", () => {
+    const next = !pdfCanvasEl.classList.contains("scan-clean");
+    applyScanClean(next);
+    showToast(next ? "Clareamento de scan ativado." : "Clareamento de scan desativado.", "info", 2200);
+  });
+
+  const btnFocusMode = document.getElementById("btn-focus-mode");
+  const btnExitFocus = document.getElementById("btn-exit-focus");
+
+  function setFocusMode(active) {
+    document.body.classList.toggle("focus-mode", active);
+    btnFocusMode?.classList.toggle("active", active);
+    if (active) {
+      showToast("Modo Foco ativo — pressione F ou Esc para exibir as barras.", "info", 2600);
+    }
+    requestAnimationFrame(() => {
+      if (state.paperZoomAuto) fitPaperToPane(false);
+      scheduleCadernoAlign();
+    });
+  }
+
+  btnFocusMode?.addEventListener("click", () => {
+    setFocusMode(!document.body.classList.contains("focus-mode"));
+  });
+  btnExitFocus?.addEventListener("click", () => setFocusMode(false));
+
+  function isTypingElement(el) {
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+  }
+
+  document.addEventListener("keydown", e => {
+    if (document.querySelector(".studio-confirm-backdrop")) return;
+    const settingsOpen = els.modal?.style.display === "flex";
+    if (settingsOpen) {
+      if (e.key === "Escape") closeSettings?.();
+      return;
+    }
+
+    if (e.key === "Escape" && document.body.classList.contains("focus-mode")) {
+      e.preventDefault();
+      setFocusMode(false);
+      return;
+    }
+
+    if (isTypingElement(document.activeElement)) return;
+
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setFocusMode(!document.body.classList.contains("focus-mode"));
+      } else if (e.key === "ArrowLeft" && !els.btnPrev.disabled) {
+        e.preventDefault();
+        els.btnPrev.click();
+      } else if (e.key === "ArrowRight" && !els.btnNext.disabled) {
+        e.preventDefault();
+        els.btnNext.click();
+      }
+      return;
+    }
+
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.key === "1") { e.preventDefault(); els.btnExplain?.click(); }
+      else if (e.key === "2") { e.preventDefault(); els.btnFormalize?.click(); }
+      else if (e.key === "3") { e.preventDefault(); els.btnLean?.click(); }
+    }
+  });
+
   initQuickSwitcherMenu();
   applyTypographyPreferences();
   loadConfig();
   sessionRestorePromise = restoreSessionByKey(activeSessionKey);
 </script>
+<button type="button" class="focus-exit-pill" id="btn-exit-focus" title="Sair do Modo Foco (F ou Esc)">Sair do Modo Foco · Esc</button>
 </body>
 </html>
