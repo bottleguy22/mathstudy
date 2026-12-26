@@ -122,7 +122,7 @@ mantenha o terminal aberto enquanto usar o app.
 
 ### Rodízio automático de IAs
 
-O menu do motor de IA permite selecionar **Rodízio Automático (5s)**. O modo
+O menu do motor de IA permite selecionar **Rodízio Automático (8s)**. O modo
 tenta os provedores habilitados em `ai_pool.providers` na ordem configurada,
 aplicando cooldown temporário quando um provedor falha. Se nenhum responder,
 o caderno oferece uma ponte para ChatGPT, Gemini e Claude Web.
@@ -130,7 +130,7 @@ o caderno oferece uma ponte para ChatGPT, Gemini e Claude Web.
 O bloco `ai_pool` já é criado com valores padrão no `config.json`; use
 `config.example.json` como referência para configurar provedores. Insira as
 chaves de API somente no `config.json` do usuário, não no arquivo de exemplo.
-O tempo para receber o primeiro texto de cada provedor é limitado a 5 segundos
+O tempo para receber o primeiro texto de cada provedor é limitado a 8 segundos
 por padrão e pode ser ajustado em `timeout_sec`; `strategy` aceita `priority`
 ou `round_robin`. O status e o comando para limpar cooldowns aparecem no menu
 do motor enquanto o rodízio está ativo.

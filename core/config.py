@@ -70,12 +70,12 @@ PROVIDER_LABELS = {
     "openai_api": "OpenAI API",
     "anthropic_api": "Claude API",
     "web_account": "Conta Web",
-    "ai_pool": "Rodízio Automático (5s)",
+    "ai_pool": "Rodízio Automático (8s)",
 }
 
 DEFAULT_AI_POOL: dict[str, Any] = {
     "enabled": True,
-    "timeout_sec": 5,
+    "timeout_sec": 8,
     "strategy": "priority",
     "providers": [
         {
@@ -160,9 +160,9 @@ def _merge_ai_pool(
     enabled = merged.get("enabled", True)
     merged["enabled"] = enabled if isinstance(enabled, bool) else bool(enabled)
     try:
-        timeout_sec = float(merged.get("timeout_sec", 5))
+        timeout_sec = float(merged.get("timeout_sec", 8))
     except (TypeError, ValueError):
-        timeout_sec = 5.0
+        timeout_sec = 8.0
     merged["timeout_sec"] = max(0.1, min(timeout_sec, 30.0))
     if merged.get("strategy") not in ("priority", "round_robin"):
         merged["strategy"] = "priority"

@@ -46,6 +46,14 @@ from core.llm_service import (
     normalize_language,
 )
 from core.tex_exporter import export_session_to_tex
+from core.ai_cycle import (
+    AI_CYCLE,
+    EXTRA_CYCLE_PROVIDERS,
+    list_extra_provider_models,
+    load_cycle_config,
+    save_cycle_config,
+    test_extra_provider_connection,
+)
 
 WEB_DIR = str(get_web_dir())
 STATIC_MIME_TYPES = {
@@ -257,6 +265,73 @@ def _web_bridge_response(
     return resp
 
 
+def _merge_config_with_cycle(cfg: AppConfig) -> dict:
+    cfg_dict = cfg.to_dict()
+    cycle_cfg = load_cycle_config()
+    providers = dict(cfg_dict.get("providers") or {})
+    for pid, pdata in cycle_cfg["extra_providers"].items():
+        providers[pid] = dict(pdata)
+    cfg_dict["providers"] = providers
+    cfg_dict["ai_cycle"] = cycle_cfg
+    if cycle_cfg.get("enabled"):
+        cfg_dict["provider"] = "auto_cycle"
+    return cfg_dict
+
+
+def _run_cycle_or_extra(
+    cfg: AppConfig,
+    active: str,
+    action: str,
+    language: str,
+    img_bytes: bytes,
+    **prompt_kwargs,
+) -> dict:
+    prompt = build_web_prompt(action, language=language, **prompt_kwargs)
+    cfg_dict = cfg.to_dict()
+
+    if active == "auto_cycle":
+        res = AI_CYCLE.generate_cycle(cfg_dict, prompt=prompt, image_bytes=img_bytes)
+        if not res.get("ok"):
+            return _web_bridge_response(
+                cfg,
+                action,
+                service_override=res.get("fallback_web_service") or "gemini_web",
+                language=language,
+                **prompt_kwargs,
+            )
+    else:
+        res = AI_CYCLE.call_single(active, cfg_dict, prompt=prompt, image_bytes=img_bytes)
+
+    raw_md = res["text"]
+    note = f"\n\n---\n*Motor utilizado: **{res['used_label']}** ({res['used_model'] or 'auto'}) · {res['elapsed_sec']}s*"
+
+    if action == "lean":
+        lean_code = extract_lean_code(raw_md)
+        check = verify_lean_code(lean_code, workspace_dir=cfg.lean_workspace)
+        check_data = check.to_dict()
+        check_data["has_sorry"] = contains_lean_sorry(lean_code)
+        full_md = raw_md + note
+        return {
+            "markdown": full_md,
+            "html": markdown_latex_to_html(full_md),
+            "lean_code": lean_code,
+            "lean_web_url": build_lean_web_url(lean_code) if lean_code.strip() else "",
+            "check": check_data,
+            "used_provider": res["used_provider"],
+            "used_label": res["used_label"],
+            "attempts": res.get("attempts", []),
+        }
+
+    full_md = raw_md + note
+    return {
+        "markdown": full_md,
+        "html": markdown_latex_to_html(full_md),
+        "used_provider": res["used_provider"],
+        "used_label": res["used_label"],
+        "attempts": res.get("attempts", []),
+    }
+
+
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         logging.debug("HTTP %s - " + format, self.address_string(), *args)
@@ -396,11 +471,17 @@ class StudioHandler(BaseHTTPRequestHandler):
                 first_run = not config_path.is_file()
                 cfg = AppConfig.load(config_path)
                 self._send_json({
-                    "config": cfg.to_dict(),
+                    "config": _merge_config_with_cycle(cfg),
                     "lean_diag": get_lean_status_summary(cfg.lean_workspace),
                     "web_services": WEB_SERVICES,
                     "first_run": first_run,
+                    "pool_status": AI_CYCLE.get_pool_status(cfg.to_dict()),
                 })
+                return
+
+            if route == "/api/ai/pool_status":
+                cfg = AppConfig.load()
+                self._send_json(AI_CYCLE.get_pool_status(cfg.to_dict()))
                 return
 
             if route == "/api/ai/pool-status":
@@ -408,7 +489,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                 pool = cfg.ai_pool
                 self._send_json({
                     "enabled": bool(pool.get("enabled", False)),
-                    "timeout_sec": pool.get("timeout_sec", 5),
+                    "timeout_sec": pool.get("timeout_sec", 8),
                     "strategy": pool.get("strategy", "priority"),
                     "providers": AI_ROUTER.get_pool_status(
                         _resolved_ai_pool_providers(cfg)
@@ -444,9 +525,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=400)
                 return
 
-            if route == "/api/ai/pool-reset":
+            if route in ("/api/ai/pool-reset", "/api/ai/pool_reset"):
                 AI_ROUTER.reset_cooldowns()
-                self._send_json({"ok": True})
+                AI_CYCLE.reset_cooldowns()
+                cfg = AppConfig.load()
+                self._send_json({"ok": True, "pool_status": AI_CYCLE.get_pool_status(cfg.to_dict())})
                 return
 
             if route == "/api/ai/failover":
@@ -488,7 +571,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                     system_prompt=system_prompt,
                     image_b64=payload.get("image_b64"),
                     image_mime=str(payload.get("image_mime") or "image/png"),
-                    first_token_timeout=float(pool.get("timeout_sec", 5)),
+                    first_token_timeout=float(pool.get("timeout_sec", 8)),
                     strategy=str(pool.get("strategy", "priority")),
                 )
                 result["action"] = action
@@ -526,17 +609,46 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if route == "/api/config":
                 current = AppConfig.load()
-                cfg = AppConfig.from_dict(payload, base=current)
+                requested_provider = str(payload.get("provider") or payload.get("active_provider") or "").strip()
+                cycle_updates = dict(payload.get("ai_cycle") or {}) if isinstance(payload.get("ai_cycle"), dict) else {}
+                if isinstance(payload.get("providers"), dict):
+                    cycle_updates["providers"] = payload["providers"]
+                if requested_provider:
+                    cycle_updates["enabled"] = (requested_provider == "auto_cycle")
+                save_cycle_config(cycle_updates)
+
+                safe_payload = dict(payload)
+                if requested_provider in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS):
+                    safe_payload["provider"] = current.provider
+                    safe_payload["active_provider"] = current.provider
+                if isinstance(safe_payload.get("providers"), dict):
+                    safe_payload["providers"] = {
+                        k: v for k, v in safe_payload["providers"].items()
+                        if k not in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS)
+                    }
+
+                cfg = AppConfig.from_dict(safe_payload, base=current)
                 cfg.save()
+                AI_CYCLE.reset_cooldowns()
                 self._send_json({
-                    "config": cfg.to_dict(),
+                    "config": _merge_config_with_cycle(cfg),
                     "lean_diag": get_lean_status_summary(cfg.lean_workspace),
+                    "pool_status": AI_CYCLE.get_pool_status(cfg.to_dict()),
                 })
                 return
 
             if route == "/api/models":
                 cfg = AppConfig.load()
                 provider = (payload.get("provider") or cfg.provider).strip()
+                if provider in EXTRA_CYCLE_PROVIDERS:
+                    res = list_extra_provider_models(
+                        provider,
+                        api_key=str(payload.get("api_key") or ""),
+                        base_url=str(payload.get("base_url") or ""),
+                        app_cfg_dict=cfg.to_dict(),
+                    )
+                    self._send_json(res)
+                    return
                 pcfg = cfg.get_provider_config(provider)
                 key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
                 base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
@@ -547,6 +659,16 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/test_provider":
                 cfg = AppConfig.load()
                 provider = (payload.get("provider") or cfg.provider).strip()
+                if provider in EXTRA_CYCLE_PROVIDERS:
+                    res = test_extra_provider_connection(
+                        provider,
+                        api_key=str(payload.get("api_key") or ""),
+                        base_url=str(payload.get("base_url") or ""),
+                        model_name=str(payload.get("model_name") or payload.get("model") or ""),
+                        app_cfg_dict=cfg.to_dict(),
+                    )
+                    self._send_json(res)
+                    return
                 pcfg = cfg.get_provider_config(provider)
                 key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
                 base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
@@ -663,6 +785,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                         selected_text=selected_text,
                     ))
                     return
+                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
+                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
+                    self._send_json(_run_cycle_or_extra(cfg, target, "explain", language, img_bytes, selected_text=selected_text))
+                    return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
                 md = svc.explain_crop(img_bytes, selected_text=selected_text, language=language)
@@ -690,6 +818,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                         previous_explanation=prev,
                         selected_text=selected_text,
                     ))
+                    return
+                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
+                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
+                    self._send_json(_run_cycle_or_extra(cfg, target, "formalize", language, img_bytes, previous_explanation=prev, selected_text=selected_text))
                     return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
@@ -723,6 +857,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                         formalization_text=form_txt,
                         selected_text=selected_text,
                     ))
+                    return
+                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
+                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
+                    self._send_json(_run_cycle_or_extra(cfg, target, "lean", language, img_bytes, formalization_text=form_txt, selected_text=selected_text))
                     return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
@@ -769,6 +909,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                         question=q,
                         history_text=hist,
                     ))
+                    return
+                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
+                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
+                    self._send_json(_run_cycle_or_extra(cfg, target, "followup", language, img_bytes, question=q, history_text=hist))
                     return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)

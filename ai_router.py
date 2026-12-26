@@ -13,9 +13,9 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-DEFAULT_FIRST_TOKEN_TIMEOUT = 5.0
-COOLDOWN_BUSY_SEC = 60.0
-COOLDOWN_QUOTA_SEC = 900.0
+DEFAULT_FIRST_TOKEN_TIMEOUT = 8.0
+COOLDOWN_BUSY_SEC = 60.0       # Erro 503, 529, rede ou demorou > 8s
+COOLDOWN_QUOTA_SEC = 900.0     # Erro 429 (cota), 402 (sem crédito), 401/403 (chave)
 
 OPENAI_COMPAT_ENDPOINTS = {
     "openai": "https://api.openai.com/v1/chat/completions",
@@ -505,14 +505,17 @@ class AIRouter:
         payload: dict[str, Any],
         parser: EventParser,
         first_token_timeout: float,
+        *,
+        is_ollama: bool = False,
     ) -> str:
         chunks: list[str] = []
         deadline = time.monotonic() + first_token_timeout
+        connect_timeout = 2.5 if is_ollama else 4.0
         timeout = httpx.Timeout(
-            connect=first_token_timeout,
+            connect=connect_timeout,
             read=first_token_timeout,
-            write=first_token_timeout,
-            pool=first_token_timeout,
+            write=8.0,
+            pool=connect_timeout,
         )
         try:
             async with httpx.AsyncClient(timeout=timeout, transport=self._transport) as client:
@@ -587,8 +590,16 @@ class AIRouter:
             image_b64,
             image_mime,
         )
+        is_ollama = str(provider.get("kind") or "").lower() == "ollama"
         return asyncio.run(
-            self._post_stream(url, headers, payload, parser, first_token_timeout)
+            self._post_stream(
+                url,
+                headers,
+                payload,
+                parser,
+                first_token_timeout,
+                is_ollama=is_ollama,
+            )
         )
 
 

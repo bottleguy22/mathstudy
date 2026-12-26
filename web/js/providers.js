@@ -7,6 +7,13 @@ const LEGACY_LS_ACTIVE_PROVIDER = "mathstudy_active_provider_v2";
 const LEGACY_LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
 
 export const PROVIDER_META = {
+  auto_cycle: {
+    mode: "auto",
+    label: "Ciclo Automático",
+    defaultUrl: "",
+    defaultModel: "8s failover",
+    needsKey: false,
+  },
   ollama: {
     mode: "local",
     label: "Ollama",
@@ -34,6 +41,17 @@ export const PROVIDER_META = {
     showKey: true,
     needsKey: false,
   },
+  gemini_lite: {
+    mode: "api",
+    label: "Gemini Lite (Grátis)",
+    defaultUrl: "",
+    defaultModel: "gemini-2.5-flash-lite",
+    placeholderModel: "Ex: gemini-2.5-flash-lite ou gemini-3.5-flash-lite",
+    keyPlaceholder: "AIza... (ou deixe vazio para usar a chave do Gemini API)",
+    keyHint: 'Usa sua chave grátis do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Se já salvou em Gemini API, pode deixar em branco.',
+    showUrl: false,
+    needsKey: true,
+  },
   gemini_api: {
     mode: "api",
     label: "Gemini API",
@@ -43,6 +61,28 @@ export const PROVIDER_META = {
     keyPlaceholder: "AIza...",
     keyHint: 'Obtenha sua chave em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.',
     showUrl: false,
+    needsKey: true,
+  },
+  groq_api: {
+    mode: "api",
+    label: "Groq API (Grátis)",
+    defaultUrl: "https://api.groq.com/openai/v1",
+    defaultModel: "meta-llama/llama-4-scout-17b-16e-instruct",
+    placeholderModel: "Ex: meta-llama/llama-4-scout-17b-16e-instruct",
+    keyPlaceholder: "gsk_...",
+    keyHint: 'Chave gratuita e muito rápida em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.',
+    showUrl: true,
+    needsKey: true,
+  },
+  openrouter_api: {
+    mode: "api",
+    label: "OpenRouter (:free)",
+    defaultUrl: "https://openrouter.ai/api/v1",
+    defaultModel: "google/gemma-3-27b-it:free",
+    placeholderModel: "Ex: google/gemma-3-27b-it:free",
+    keyPlaceholder: "sk-or-...",
+    keyHint: 'Modelos gratuitos (:free) em <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a>.',
+    showUrl: true,
     needsKey: true,
   },
   openai_api: {
@@ -90,25 +130,6 @@ export const PROVIDER_META = {
   },
 };
 
-const AI_POOL_META = {
-  mode: "pool",
-  label: "Rodízio Automático (5s)",
-  needsKey: false,
-};
-
-function getAiPoolMeta() {
-  return {
-    ...AI_POOL_META,
-    label: getLang() === "en" ? "Automatic AI rotation (5s)" : AI_POOL_META.label,
-  };
-}
-
-const FALLBACK_WEB_TARGETS = {
-  chatgpt: { label: "ChatGPT", url: "https://chatgpt.com/" },
-  gemini: { label: "Gemini", url: "https://gemini.google.com/app" },
-  claude: { label: "Claude", url: "https://claude.ai/new" },
-};
-
 function isSafeGeminiModel(name) {
   const clean = String(name || "").trim().replace(/^models\//i, "");
   if (!clean || /[:\s/?#&\\]/.test(clean)) return false;
@@ -117,11 +138,14 @@ function isSafeGeminiModel(name) {
 
 function sanitizeModelForProvider(providerId, rawModel) {
   const meta = PROVIDER_META[providerId];
-  if (!meta || meta.mode === "web") return "";
+  if (!meta || meta.mode === "web" || meta.mode === "auto") return "";
   const trimmed = String(rawModel || "").trim();
-  if (providerId === "gemini_api") {
+  if (providerId === "gemini_api" || providerId === "gemini_lite") {
     const stripped = trimmed.replace(/^models\//i, "");
     return isSafeGeminiModel(stripped) ? stripped : meta.defaultModel;
+  }
+  if (providerId === "openrouter_api" || providerId === "groq_api") {
+    return trimmed && !/\s/.test(trimmed) ? trimmed : meta.defaultModel;
   }
   if (meta.mode === "api") {
     if (!trimmed || /[:\s/?#&\\]/.test(trimmed)) return meta.defaultModel;
@@ -164,7 +188,7 @@ function readActiveProviderPreference() {
 
 function writeSafeProviderPrefs(activeProvider, providersObj) {
   try {
-    if (activeProvider === "ai_pool" || (activeProvider && PROVIDER_META[activeProvider])) {
+    if (activeProvider && PROVIDER_META[activeProvider]) {
       localStorage.setItem(LS_ACTIVE_PROVIDER, activeProvider);
     }
     const safeOnly = {};
@@ -174,7 +198,6 @@ function writeSafeProviderPrefs(activeProvider, providersObj) {
     localStorage.setItem(LS_PROVIDERS_SAFE, JSON.stringify(safeOnly));
   } catch (_) {}
 }
-
 
 (function purgeLegacySecretStorage() {
   try {
@@ -196,7 +219,8 @@ export function redactSecrets(text) {
     .replace(/(key=)[^&\s"']+/gi, "$1[CHAVE_OCULTA]")
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[CHAVE_OCULTA]")
     .replace(/AQ\.[0-9A-Za-z._-]{20,}/g, "[CHAVE_OCULTA]")
-    .replace(/sk-(?:ant-|proj-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
+    .replace(/gsk_[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
+    .replace(/sk-(?:ant-|proj-|or-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
     .replace(/(Bearer\s+)[A-Za-z0-9._-]{16,}/gi, "$1[CHAVE_OCULTA]");
 }
 
@@ -204,13 +228,35 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   state.config = {
     ...state.config,
     providers: { ...createDefaultProviders(), ...(state.config?.providers || {}) },
-    ai_pool: state.config?.ai_pool || { enabled: true, timeout_sec: 5, strategy: "priority", providers: [] },
   };
   state.draftProviders = JSON.parse(JSON.stringify(state.config.providers));
   state.welcomeOllamaModels = [];
+  state.poolStatus = null;
 
   let welcomeShown = false;
   let ollamaProbeTimer = 0;
+
+  // Injeta os novos provedores gratuitos no <select id="cfg-api-type"> sem precisar mexer no index.html
+  function ensureExtraApiSelectOptions() {
+    if (!els.cfgApiType) return;
+    const extras = [
+      { id: "gemini_lite", label: "Gemini Lite (Grátis — rápido / 3.5 Lite)", beforeFirst: true },
+      { id: "groq_api", label: "Groq API (Grátis — Llama 4 Scout)" },
+      { id: "openrouter_api", label: "OpenRouter (:free — modelos grátis)" },
+    ];
+    for (const item of extras) {
+      if (els.cfgApiType.querySelector(`option[value="${item.id}"]`)) continue;
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      opt.textContent = item.label;
+      if (item.beforeFirst && els.cfgApiType.firstChild) {
+        els.cfgApiType.insertBefore(opt, els.cfgApiType.firstChild);
+      } else {
+        els.cfgApiType.appendChild(opt);
+      }
+    }
+  }
+  ensureExtraApiSelectOptions();
 
   function normalizeConfig(rawCfg = {}, forcedProvider = null) {
     const providers = createDefaultProviders();
@@ -239,21 +285,23 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
     const savedLocal = readActiveProviderPreference();
     let activeProvider = forcedProvider || rawCfg.provider || rawCfg.active_provider || "";
+    if (rawCfg.ai_cycle?.enabled && !forcedProvider) {
+      activeProvider = "auto_cycle";
+    }
     if (activeProvider === "web_account") {
       activeProvider = rawCfg.providers?.web_account?.service || "gemini_web";
     }
-    if (activeProvider !== "ai_pool" && !PROVIDER_META[activeProvider]) {
-      if (savedLocal === "ai_pool" || (savedLocal && PROVIDER_META[savedLocal])) {
+    if (!PROVIDER_META[activeProvider]) {
+      if (savedLocal && PROVIDER_META[savedLocal]) {
         activeProvider = savedLocal;
       } else {
         activeProvider = providers.gemini_api.api_key ? "gemini_api" : "ollama";
       }
     }
 
-    const activeMeta = activeProvider === "ai_pool" ? AI_POOL_META : PROVIDER_META[activeProvider];
-    const activeData = activeProvider === "ai_pool" ? (rawCfg.ai_pool || {}) : (providers[activeProvider] || {});
+    const activeData = providers[activeProvider] || {};
     const safeCloudModel = sanitizeModelForProvider("gemini_api", providers.gemini_api.model);
-    const activeModelName = activeMeta.mode === "web"
+    const activeModelName = (PROVIDER_META[activeProvider].mode === "web" || activeProvider === "auto_cycle")
       ? safeCloudModel
       : (activeData.model || safeCloudModel);
 
@@ -261,49 +309,68 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       ...rawCfg,
       provider: activeProvider,
       providers,
+      ai_cycle: rawCfg.ai_cycle || { enabled: activeProvider === "auto_cycle", timeout_sec: 8, strategy: "priority" },
       api_key: activeData.api_key || providers.gemini_api.api_key || rawCfg.api_key || "",
       model_name: activeModelName,
       auto_explain_on_select: rawCfg.auto_explain_on_select !== undefined ? !!rawCfg.auto_explain_on_select : true,
       lean_workspace: rawCfg.lean_workspace || "",
       lean_max_retries: parseInt(rawCfg.lean_max_retries, 10) || 4,
-      ai_pool: rawCfg.ai_pool || state.config.ai_pool,
     };
   }
 
   function getActiveProviderInfo() {
-    if (state.config.provider === "ai_pool") {
-      return { id: "ai_pool", meta: getAiPoolMeta(), cfg: state.config.ai_pool || {} };
-    }
     const id = state.config.provider && PROVIDER_META[state.config.provider] ? state.config.provider : "ollama";
     const meta = PROVIDER_META[id];
     const cfg = (state.config.providers && state.config.providers[id]) || {};
     return { id, meta, cfg };
   }
 
+  function hasKeyForProvider(id) {
+    const p = state.config.providers || {};
+    if (id === "gemini_lite") {
+      return !!(String(p.gemini_lite?.api_key || "").trim() || String(p.gemini_api?.api_key || "").trim());
+    }
+    return !!String(p[id]?.api_key || "").trim();
+  }
+
   function isProviderConfigured() {
-    const { meta, cfg } = getActiveProviderInfo();
-    if (meta.mode === "pool") return !!cfg.enabled;
-    return meta.needsKey ? !!(cfg.api_key && cfg.api_key.trim()) : true;
+    const { id, meta } = getActiveProviderInfo();
+    if (id === "auto_cycle") return true;
+    return meta.needsKey ? hasKeyForProvider(id) : true;
+  }
+
+  async function refreshPoolStatus() {
+    try {
+      const res = await fetch("/api/ai/pool_status", { cache: "no-store" });
+      if (res.ok) {
+        state.poolStatus = await res.json();
+        renderQuickSwitcherMenu();
+      }
+    } catch (_) {}
   }
 
   function updateProviderBadge() {
-    const { meta, cfg } = getActiveProviderInfo();
-    els.btnProviderBadge.classList.remove("is-api", "is-web", "is-pool");
-    if (meta.mode === "api") els.btnProviderBadge.classList.add("is-api");
+    const { id, meta, cfg } = getActiveProviderInfo();
+    els.btnProviderBadge.classList.remove("is-api", "is-web");
+    if (meta.mode === "api" || id === "auto_cycle") els.btnProviderBadge.classList.add("is-api");
     if (meta.mode === "web") els.btnProviderBadge.classList.add("is-web");
-    if (meta.mode === "pool") els.btnProviderBadge.classList.add("is-pool");
 
-    const suffix = meta.mode === "pool"
-      ? ""
-      : ` · ${meta.mode === "web" ? "sem API" : ((cfg.model || "").trim() || "auto")}`;
-    els.providerBadgeText.textContent = `${meta.label}${suffix} ▾`;
+    let suffix = "";
+    if (id === "auto_cycle") {
+      const sec = state.config.ai_cycle?.timeout_sec || 8;
+      suffix = `${sec}s auto`;
+    } else if (meta.mode === "web") {
+      suffix = "sem API";
+    } else {
+      suffix = (cfg.model || "").trim() || "auto";
+    }
+    els.providerBadgeText.textContent = `${meta.label} · ${suffix} ▾`;
 
-    // Melhoria 2: cabeçalho do modo Web só aparece quando essa versão sem API está selecionada
     const isWeb = meta.mode === "web";
     els.webModeBanner.classList.toggle("visible", isWeb);
     if (isWeb) {
       els.webModeBannerText.textContent = `Modo ${meta.label} (Sem API) ativo — recorte o PDF para copiar imagem/prompt e colar a resposta.`;
-    } else {
+    } else if (id !== "auto_cycle") {
       els.notebook.querySelectorAll(".entry").forEach(ent => {
         if (ent.querySelector(".web-bridge-card")) ent.remove();
       });
@@ -312,13 +379,13 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   }
 
   const quickMenuEl = els.quickProviderMenu;
-  let poolStatusProviders = [];
-  let poolStatusError = "";
 
   function initQuickSwitcherMenu() {
     if (!quickMenuEl) {
       throw new Error("O menu rápido de provedores não está presente no HTML.");
     }
+    quickMenuEl.style.maxHeight = "72vh";
+    quickMenuEl.style.overflowY = "auto";
 
     document.addEventListener("click", e => {
       if (!quickMenuEl.classList.contains("open")) return;
@@ -332,57 +399,71 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const activeId = state.config.provider;
     const p = state.config.providers || {};
     const ollamaModel = (p.ollama?.model || "").trim() || "auto";
+    const geminiLiteModel = sanitizeModelForProvider("gemini_lite", p.gemini_lite?.model);
     const geminiModel = sanitizeModelForProvider("gemini_api", p.gemini_api?.model);
-    const hasGeminiKey = !!(p.gemini_api?.api_key || "").trim();
-    const english = getLang() === "en";
-    const poolLabel = english ? "Automatic AI rotation (5s)" : "Rodízio Automático (5s)";
-    const poolStatusHtml = activeId === "ai_pool"
-      ? (poolStatusError
-          ? `<div class="prov-pool-status-error">${escapeHtml(poolStatusError)}</div>`
-          : `<div class="prov-pool-status">
-              ${poolStatusProviders.map(provider => {
-                const statusText = provider.state === "cooldown"
-                  ? `${english ? "Cooling down" : "Em espera"} — ${provider.cooldown_sec}s`
-                  : (provider.state === "needs_key"
-                      ? (english ? "API key needed" : "Configure a chave")
-                      : (provider.state === "disabled"
-                          ? (english ? "Disabled" : "Desativada")
-                          : (provider.state === "web"
-                              ? (english ? "Web fallback" : "Ponte Web")
-                              : (english ? "Ready" : "Pronta"))));
-                return `<div class="prov-pool-provider">
-                  <span class="prov-pool-dot state-${escapeHtml(provider.state)}"></span>
-                  <span class="prov-pool-provider-name">${escapeHtml(provider.label)}</span>
-                  <span class="prov-pool-provider-state">${escapeHtml(statusText)}</span>
-                </div>`;
-              }).join("")}
-              <button type="button" class="prov-pool-reset" data-pool-reset>
-                ${english ? "Reset cooldowns" : "Limpar esperas"}
-              </button>
-            </div>`)
-      : "";
+    const hasGeminiKey = hasKeyForProvider("gemini_api");
+    const hasGroqKey = hasKeyForProvider("groq_api");
+    const hasOpenRouterKey = hasKeyForProvider("openrouter_api");
+
+    const poolItems = state.poolStatus?.providers || [];
+    const readyCount = poolItems.filter(x => x.state === "ready").length;
+    const cooldownCount = poolItems.filter(x => x.state === "cooldown").length;
+    const cycleSub = poolItems.length
+      ? `${readyCount} pronta(s)${cooldownCount ? ` · ${cooldownCount} em pausa` : ""} · troca em 8s`
+      : "Troca automática em 8s entre IAs conectadas";
 
     quickMenuEl.innerHTML = `
-      <div class="prov-quick-group">Alternar motor de IA</div>
-      <button type="button" class="prov-quick-item ${activeId === "ai_pool" ? "active" : ""}" data-quick-prov="ai_pool" ${state.config.ai_pool?.enabled ? "" : "disabled"}>
-        <span>🔄 ${escapeHtml(poolLabel)}<span class="prov-quick-sub">${english ? "Try configured providers in order, then offer web fallback" : "Tenta os provedores configurados e oferece a ponte Web"}</span></span>
-        <span>${activeId === "ai_pool" ? (english ? "Active" : "Ativo") : (english ? "Use" : "Usar")}</span>
+      <div class="prov-quick-group">Rodízio inteligente</div>
+      <button type="button" class="prov-quick-item ${activeId === "auto_cycle" ? "active" : ""}" data-quick-prov="auto_cycle">
+        <span>⚡ Ciclo Automático (8s)<span class="prov-quick-sub">${escapeHtml(cycleSub)}</span></span>
+        <span>${activeId === "auto_cycle" ? "Ativo" : "Ligar"}</span>
       </button>
-      ${poolStatusHtml}
+      ${cooldownCount > 0 ? `
+      <button type="button" class="prov-quick-item" data-quick-prov="__reset_pool__">
+        <span>↻ Reativar IAs em pausa (${cooldownCount})</span>
+      </button>` : ""}
+
+      <div class="prov-quick-group">APIs e Modelos Rápidos</div>
+      <button type="button" class="prov-quick-item ${activeId === "gemini_lite" ? "active" : ""}" data-quick-prov="gemini_lite">
+        <span>✦ Gemini Lite (Grátis)<span class="prov-quick-sub">${escapeHtml(geminiLiteModel)} · ${hasKeyForProvider("gemini_lite") ? "pronto" : "sem chave"}</span></span>
+        <span>${activeId === "gemini_lite" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "gemini_api" ? "active" : ""}" data-quick-prov="gemini_api">
+        <span>🔵 Gemini API<span class="prov-quick-sub">${escapeHtml(geminiModel)} · ${hasGeminiKey ? "chave salva" : "sem chave"}</span></span>
+        <span>${activeId === "gemini_api" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "groq_api" ? "active" : ""}" data-quick-prov="groq_api">
+        <span>⚡ Groq API (Grátis)<span class="prov-quick-sub">${hasGroqKey ? "chave salva" : "configurar chave grátis"}</span></span>
+        <span>${activeId === "groq_api" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "openrouter_api" ? "active" : ""}" data-quick-prov="openrouter_api">
+        <span>🌐 OpenRouter (:free)<span class="prov-quick-sub">${hasOpenRouterKey ? "chave salva" : "configurar chave grátis"}</span></span>
+        <span>${activeId === "openrouter_api" ? "Ativo" : "Usar"}</span>
+      </button>
+
+      <div class="prov-quick-group">Local (Sem internet)</div>
       <button type="button" class="prov-quick-item ${activeId === "ollama" ? "active" : ""}" data-quick-prov="ollama">
         <span>🟢 Ollama Local<span class="prov-quick-sub">Modelo: ${escapeHtml(ollamaModel)}</span></span>
         <span>${activeId === "ollama" ? "Ativo" : "Ligar"}</span>
       </button>
-      <button type="button" class="prov-quick-item ${activeId === "gemini_api" ? "active" : ""}" data-quick-prov="gemini_api">
-        <span>🔵 Gemini API (Com chave)<span class="prov-quick-sub">${escapeHtml(geminiModel)} · ${hasGeminiKey ? "chave salva" : "sem chave"}</span></span>
-        <span>${activeId === "gemini_api" ? "Ativo" : "Usar"}</span>
-      </button>
+
+      <div class="prov-quick-group">Contas Web Grátis (Sem chave)</div>
       <button type="button" class="prov-quick-item ${activeId === "gemini_web" ? "active" : ""}" data-quick-prov="gemini_web">
-        <span>🟣 Gemini Web (Sem chave)<span class="prov-quick-sub">Ponte copiar/colar (sem API)</span></span>
+        <span>🟣 Gemini Web<span class="prov-quick-sub">Ponte copiar/colar grátis</span></span>
         <span>${activeId === "gemini_web" ? "Ativo" : "Usar"}</span>
       </button>
+      <button type="button" class="prov-quick-item ${activeId === "chatgpt_web" ? "active" : ""}" data-quick-prov="chatgpt_web">
+        <span>🟣 ChatGPT Web<span class="prov-quick-sub">Ponte copiar/colar grátis</span></span>
+        <span>${activeId === "chatgpt_web" ? "Ativo" : "Usar"}</span>
+      </button>
+      <button type="button" class="prov-quick-item ${activeId === "claude_web" ? "active" : ""}" data-quick-prov="claude_web">
+        <span>🟣 Claude Web<span class="prov-quick-sub">Ponte copiar/colar grátis</span></span>
+        <span>${activeId === "claude_web" ? "Ativo" : "Usar"}</span>
+      </button>
+
+      <div class="prov-quick-group">Ajustes</div>
       <button type="button" class="prov-quick-item" data-quick-prov="__settings__">
-        <span>⚙ Abrir Configurações completas...</span>
+        <span>⚙ Conectar chaves e configurar...</span>
       </button>
     `;
 
@@ -392,55 +473,35 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         quickMenuEl.classList.remove("open");
         if (target === "__settings__") {
           const mode = getActiveProviderInfo().meta.mode;
-          openSettings(mode === "pool" ? "local" : mode);
+          openSettings(mode === "auto" ? "api" : mode);
+          return;
+        }
+        if (target === "__reset_pool__") {
+          try {
+            const res = await fetch("/api/ai/pool_reset", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({}),
+            });
+            const data = await res.json();
+            if (data.pool_status) state.poolStatus = data.pool_status;
+            showToast("Todas as IAs do ciclo foram reativadas.", "success", 2800);
+            renderQuickSwitcherMenu();
+          } catch (_) {}
           return;
         }
         await quickSwitchProvider(target);
       });
     });
-    quickMenuEl.querySelector("[data-pool-reset]")?.addEventListener("click", async () => {
-      try {
-        const response = await fetch("/api/ai/pool-reset", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: "{}",
-        });
-        const result = await response.json();
-        if (!response.ok || !result.ok) {
-          throw new Error(redactSecrets(result.error || `HTTP ${response.status}`));
-        }
-        await refreshPoolStatus();
-      } catch (err) {
-        showToast((english ? "Could not reset AI cooldowns: " : "Não foi possível limpar as esperas: ") + redactSecrets(err.message), "error", 4800);
-      }
-    });
-  }
-
-  async function refreshPoolStatus() {
-    try {
-      const response = await fetch("/api/ai/pool-status");
-      const result = await response.json();
-      if (!response.ok || result.error) {
-        throw new Error(redactSecrets(result.error || `HTTP ${response.status}`));
-      }
-      poolStatusProviders = Array.isArray(result.providers) ? result.providers : [];
-      poolStatusError = "";
-    } catch (err) {
-      poolStatusError = getLang() === "en"
-        ? "AI pool status is unavailable."
-        : "Status do rodízio indisponível.";
-      console.warn("Não foi possível atualizar o status do rodízio de IA:", err);
-    }
-    if (quickMenuEl?.classList.contains("open") && state.config.provider === "ai_pool") {
-      renderQuickSwitcherMenu();
-    }
   }
 
   function toggleQuickSwitcherMenu() {
     if (!quickMenuEl) return;
     renderQuickSwitcherMenu();
     quickMenuEl.classList.toggle("open");
-    if (quickMenuEl.classList.contains("open")) void refreshPoolStatus();
+    if (quickMenuEl.classList.contains("open")) {
+      void refreshPoolStatus();
+    }
   }
 
   async function persistProviderConfig(activeProvider, providersMap, extraFlags = {}) {
@@ -454,7 +515,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       };
     }
 
-    const activeMeta = activeProvider === "ai_pool" ? getAiPoolMeta() : (PROVIDER_META[activeProvider] || PROVIDER_META.ollama);
+    const activeMeta = PROVIDER_META[activeProvider] || PROVIDER_META.ollama;
     const activeData = cleanProviders[activeProvider] || {};
     const cleanGeminiModel = sanitizeModelForProvider("gemini_api", cleanProviders.gemini_api.model);
 
@@ -466,13 +527,18 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       provider: activeProvider,
       active_provider: activeProvider,
       providers: cleanProviders,
+      ai_cycle: {
+        ...(state.config.ai_cycle || {}),
+        enabled: activeProvider === "auto_cycle",
+        timeout_sec: extraFlags.timeout_sec ?? state.config.ai_cycle?.timeout_sec ?? 8,
+        fallback_web_service: extraFlags.fallback_web_service ?? state.config.ai_cycle?.fallback_web_service ?? "gemini_web",
+      },
       api_key: activeData.api_key || cleanProviders.gemini_api.api_key || "",
       model_name: topLevelModel,
       base_url: activeData.base_url || "",
       auto_explain_on_select: extraFlags.auto_explain_on_select ?? state.config.auto_explain_on_select,
       lean_workspace: extraFlags.lean_workspace ?? state.config.lean_workspace,
       lean_max_retries: extraFlags.lean_max_retries ?? state.config.lean_max_retries,
-      ai_pool: state.config.ai_pool,
     };
 
     writeSafeProviderPrefs(activeProvider, cleanProviders);
@@ -485,20 +551,16 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
 
+    if (data.pool_status) state.poolStatus = data.pool_status;
     state.config = normalizeConfig({ ...(data.config || {}), providers: cleanProviders }, activeProvider);
     updateProviderBadge();
   }
 
   async function quickSwitchProvider(targetProvider) {
-    const meta = targetProvider === "ai_pool" ? getAiPoolMeta() : PROVIDER_META[targetProvider];
-    if (!meta) return;
-    if (targetProvider === "ai_pool" && !state.config.ai_pool?.enabled) {
-      showToast(getLang() === "en" ? "AI rotation is disabled in config.json." : "O rodízio está desativado no config.json.", "warn", 4200);
-      return;
-    }
-    const targetCfg = state.config.providers?.[targetProvider] || {};
+    if (!PROVIDER_META[targetProvider]) return;
+    const meta = PROVIDER_META[targetProvider];
 
-    if (meta.needsKey && !(targetCfg.api_key || "").trim()) {
+    if (meta.needsKey && !hasKeyForProvider(targetProvider)) {
       await openSettings("api");
       els.cfgApiType.value = targetProvider;
       renderApiProviderFields(targetProvider);
@@ -510,8 +572,8 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     try {
       await persistProviderConfig(targetProvider, state.config.providers);
       const { cfg } = getActiveProviderInfo();
-      const desc = meta.mode === "pool"
-        ? (getLang() === "en" ? "automatic failover" : "failover automático")
+      const desc = targetProvider === "auto_cycle"
+        ? "troca automática em 8s"
         : (meta.mode === "web" ? "Ponte Conta Web" : (cfg.model || "auto"));
       setStatus(`Motor alterado para ${meta.label} (${desc}).`);
     } catch (err) {
@@ -564,6 +626,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   }
 
   function renderApiProviderFields(providerId) {
+    ensureExtraApiSelectOptions();
     const id = PROVIDER_META[providerId]?.mode === "api" ? providerId : "gemini_api";
     const meta = PROVIDER_META[id];
     const data = state.draftProviders[id] || { api_key: "", base_url: meta.defaultUrl, model: meta.defaultModel };
@@ -583,21 +646,44 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     setTestBox(els.cfgTestApi, "", "");
   }
 
+  // Checkbox discreto no modal de Configurações para manter o Ciclo Automático ativo ao salvar chaves
+  let keepCycleCheckbox = null;
+  function ensureCycleModalControl() {
+    if (keepCycleCheckbox || !els.modal) return;
+    const actionsEl = els.modal.querySelector(".modal-actions");
+    if (!actionsEl || !actionsEl.parentElement) return;
+    const box = document.createElement("label");
+    box.className = "cfg-active-radio";
+    box.style.marginTop = "12px";
+    box.innerHTML = `
+      <input type="checkbox" id="cfg-keep-auto-cycle" />
+      <span>⚡ Manter <strong>Ciclo Automático (8s)</strong> ativo — alterna entre todas as IAs configuradas acima e cai para Conta Web se todas estiverem ocupadas</span>
+    `;
+    actionsEl.parentElement.insertBefore(box, actionsEl);
+    keepCycleCheckbox = box.querySelector("#cfg-keep-auto-cycle");
+  }
+
   function populateSettingsModal(preferredTab = null) {
+    ensureExtraApiSelectOptions();
+    ensureCycleModalControl();
     state.draftProviders = JSON.parse(JSON.stringify(state.config.providers || createDefaultProviders()));
     const { id: activeId, meta: activeMeta } = getActiveProviderInfo();
     const localId = activeMeta.mode === "local" ? activeId : "ollama";
-    const apiId = activeMeta.mode === "api" ? activeId : "gemini_api";
-    const webId = activeMeta.mode === "web" ? activeId : "gemini_web";
+    const apiId = activeMeta.mode === "api" ? activeId : "gemini_lite";
+    const webId = activeMeta.mode === "web" ? activeId : (state.config.ai_cycle?.fallback_web_service || "gemini_web");
 
     renderLocalProviderFields(localId);
     renderApiProviderFields(apiId);
     els.cfgWebService.value = webId;
 
-    const targetTab = preferredTab || (activeMeta.mode === "pool" ? "local" : activeMeta.mode) || "local";
+    const targetTab = preferredTab || (activeMeta.mode === "auto" ? "api" : activeMeta.mode) || "local";
     els.radioModeLocal.checked = targetTab === "local";
     els.radioModeApi.checked = targetTab === "api";
     els.radioModeWeb.checked = targetTab === "web";
+
+    if (keepCycleCheckbox) {
+      keepCycleCheckbox.checked = activeId === "auto_cycle";
+    }
 
     els.cfgAuto.checked = !!state.config.auto_explain_on_select;
     els.cfgLeanWs.value = state.config.lean_workspace || "";
@@ -611,6 +697,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       const res = await fetch("/api/config");
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+      if (data.pool_status) state.poolStatus = data.pool_status;
       state.config = normalizeConfig(data.config || {});
       els.cfgLeanDiag.textContent = data.lean_diag || "";
       updateProviderBadge();
@@ -628,7 +715,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
   async function openSettings(preferredTab = null) {
     await loadConfig();
-    populateSettingsModal(preferredTab === "pool" ? "local" : preferredTab);
+    populateSettingsModal(preferredTab);
     els.modal.style.display = "flex";
   }
 
@@ -677,7 +764,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   async function fetchModelsForProvider(kind) {
     const isLocal = kind === "local";
     const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
-    const apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    let apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    if (provider === "gemini_lite" && !apiKey) {
+      apiKey = (state.draftProviders.gemini_api?.api_key || state.config.providers?.gemini_api?.api_key || "").trim();
+    }
     const baseUrl = (isLocal ? els.cfgLocalUrl.value : els.cfgApiUrl.value).trim() || PROVIDER_META[provider]?.defaultUrl || "";
     const btn = isLocal ? els.btnFetchLocal : els.btnFetchApi;
     const hintEl = isLocal ? els.cfgLocalHint : els.cfgApiHint;
@@ -700,7 +790,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
 
-      const models = (data.models || []).map(m => provider === "gemini_api" ? String(m).replace(/^models\//i, "") : String(m));
+      const models = (data.models || []).map(m => (provider === "gemini_api" || provider === "gemini_lite") ? String(m).replace(/^models\//i, "") : String(m));
       if (models.length > 0) {
         listEl.innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
         if (isLocal && !modelInput.value.trim()) {
@@ -743,7 +833,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   async function testProviderConnection(kind) {
     const isLocal = kind === "local";
     const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
-    const apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    let apiKey = isLocal ? els.cfgLocalKey.value.trim() : els.cfgApiKey.value.trim();
+    if (provider === "gemini_lite" && !apiKey) {
+      apiKey = (state.draftProviders.gemini_api?.api_key || state.config.providers?.gemini_api?.api_key || "").trim();
+    }
     const baseUrl = (isLocal ? els.cfgLocalUrl.value : els.cfgApiUrl.value).trim() || PROVIDER_META[provider]?.defaultUrl || "";
     const model = sanitizeModelForProvider(provider, (isLocal ? els.cfgLocalModel.value : els.cfgApiModel.value).trim());
     const btn = isLocal ? els.btnTestLocal : els.btnTestApi;
@@ -950,8 +1043,13 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           api_key: apiKey,
           model,
         },
+        gemini_lite: {
+          ...(state.config.providers.gemini_lite || {}),
+          api_key: apiKey,
+          model: PROVIDER_META.gemini_lite.defaultModel,
+        },
       };
-      await saveWelcomeProvider("gemini_api", providers);
+      await saveWelcomeProvider("auto_cycle", providers);
       setWelcomeStatus(els.welcomeApiStatus, message, "success");
     } catch (err) {
       setWelcomeStatus(els.welcomeApiStatus, redactSecrets(err.message), "error");
@@ -989,19 +1087,29 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     saveCurrentApiInputsToDraft();
 
     let activeProvider = "ollama";
-    if (els.radioModeLocal.checked) activeProvider = els.cfgLocalType.value;
-    else if (els.radioModeApi.checked) activeProvider = els.cfgApiType.value;
-    else if (els.radioModeWeb.checked) activeProvider = els.cfgWebService.value;
+    if (keepCycleCheckbox?.checked) {
+      activeProvider = "auto_cycle";
+    } else if (els.radioModeLocal.checked) {
+      activeProvider = els.cfgLocalType.value;
+    } else if (els.radioModeApi.checked) {
+      activeProvider = els.cfgApiType.value;
+    } else if (els.radioModeWeb.checked) {
+      activeProvider = els.cfgWebService.value;
+    }
 
     try {
       await persistProviderConfig(activeProvider, state.draftProviders, {
         auto_explain_on_select: els.cfgAuto.checked,
         lean_workspace: els.cfgLeanWs.value.trim(),
         lean_max_retries: parseInt(els.cfgRetries.value, 10) || 4,
+        fallback_web_service: els.cfgWebService.value || "gemini_web",
       });
       closeSettings();
       const { meta, cfg } = getActiveProviderInfo();
-      setStatus(`Configurações salvas! Motor ativo: ${meta.label} (${meta.mode === "web" ? "Sem API" : (cfg.model || "auto")}).`);
+      const desc = activeProvider === "auto_cycle"
+        ? "Troca automática em 8s"
+        : (meta.mode === "web" ? "Sem API" : (cfg.model || "auto"));
+      setStatus(`Configurações salvas! Motor ativo: ${meta.label} (${desc}).`);
     } catch (err) {
       showToast("Erro ao salvar configurações: " + redactSecrets(err.message), "error", 4800);
     }
@@ -1102,9 +1210,6 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           imported: "Lean 4 code imported.",
           localFallback: "The server could not process the response; using local conversion.",
           ready: `Bridge ${serviceLabel} ready: copy the image and prompt.`,
-          copySelectedText: "1. Copy Selected Text",
-          copiedText: "Selected text copied!",
-          nothingToCopy: "No image or selected text is available to copy.",
         }
       : {
           page: "Página",
@@ -1125,19 +1230,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           imported: "Código Lean 4 importado.",
           localFallback: "O servidor não conseguiu processar a resposta; usando conversão local.",
           ready: `Ponte ${serviceLabel} pronta: copie a imagem e o prompt.`,
-          copySelectedText: "1. Copiar Texto Selecionado",
-          copiedText: "Texto selecionado copiado!",
-          nothingToCopy: "Nenhuma imagem ou texto selecionado para copiar.",
         };
-    const targetLinks = (Array.isArray(extra.web_targets) ? extra.web_targets : [])
-      .filter(target => FALLBACK_WEB_TARGETS[target])
-      .map(target => {
-        const service = FALLBACK_WEB_TARGETS[target];
-        return `<a class="wb-btn wb-btn-open wb-fallback-target" href="${service.url}" target="_blank" rel="noopener">${escapeHtml(service.label)} ↗</a>`;
-      }).join("");
-    const copyContextLabel = state.lastCropDataUrl
-      ? cardText.copyImage
-      : (state.lastSelectedText ? cardText.copySelectedText : cardText.copyImage);
 
     const cardHtml = `
       <div class="web-bridge-card">
@@ -1147,10 +1240,11 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         </div>
         <p class="wb-hint">${cardText.hint}</p>
         <div class="wb-actions">
-          <button type="button" class="wb-btn wb-copy-img" ${state.lastCropDataUrl || state.lastSelectedText ? "" : "disabled"}>${copyContextLabel}</button>
+          <button type="button" class="wb-btn wb-copy-img">${cardText.copyImage}</button>
           <button type="button" class="wb-btn wb-copy-prompt">${cardText.copyPrompt}</button>
           <a class="wb-btn wb-btn-open" href="${escapeHtml(serviceUrl)}" target="_blank" rel="noopener">${cardText.open} ${escapeHtml(serviceLabel)} ↗</a>
-          ${targetLinks}
+          <a class="wb-btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a>
+          <a class="wb-btn" href="https://claude.ai/new" target="_blank" rel="noopener">Claude ↗</a>
         </div>
         <details class="wb-prompt-details">
           <summary>${cardText.promptDetails}</summary>
@@ -1178,24 +1272,6 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const feedback = wrapper.querySelector(".wb-feedback");
 
     btnCopyImg.addEventListener("click", async () => {
-      if (!state.lastCropDataUrl) {
-        if (!state.lastSelectedText) {
-          feedback.textContent = cardText.nothingToCopy;
-          return;
-        }
-        try {
-          await navigator.clipboard.writeText(state.lastSelectedText);
-        } catch (_) {
-          const temp = document.createElement("textarea");
-          temp.value = state.lastSelectedText;
-          document.body.appendChild(temp);
-          temp.select();
-          document.execCommand("copy");
-          temp.remove();
-        }
-        feedback.textContent = cardText.copiedText;
-        return;
-      }
       try {
         const blob = dataUrlToBlob(state.lastCropDataUrl);
         if (navigator.clipboard && window.ClipboardItem) {
@@ -1276,11 +1352,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
   async function triggerWebBridge(action, extra = {}) {
     const { id: activeId, meta } = getActiveProviderInfo();
-    const { pool_prompt: poolPrompt, web_targets: webTargets, ...requestExtra } = extra;
     let bridgeData = {
       service_label: meta.label,
       service_url: meta.webUrl,
-      prompt: poolPrompt || buildFallbackWebPrompt(action, requestExtra, getLang()),
+      prompt: buildFallbackWebPrompt(action, extra, getLang()),
     };
     let fallbackUsed = false;
     try {
@@ -1294,32 +1369,24 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           language: getLang(),
           image_data_url: state.lastCropDataUrl || "",
           selected_text: state.lastSelectedText || "",
-          ...requestExtra,
+          ...extra,
         }),
       });
       const parsed = await res.json();
       if (!res.ok || parsed.error) {
         throw new Error(redactSecrets(parsed.error || `Erro HTTP ${res.status}`));
       }
-      bridgeData = {
-        ...bridgeData,
-        ...parsed,
-        prompt: poolPrompt || parsed.prompt || bridgeData.prompt,
-      };
+      bridgeData = { ...bridgeData, ...parsed };
     } catch (err) {
       fallbackUsed = true;
       console.warn("Falha ao gerar o prompt da Ponte Conta Web no servidor; usando o prompt local:", err);
     }
-    const card = renderWebBridgeCard(action, {
-      ...bridgeData,
-      web_targets: webTargets,
-    }, { ...requestExtra, web_targets: webTargets });
+    const card = renderWebBridgeCard(action, bridgeData, extra);
     if (fallbackUsed) {
       setStatus("Ponte pronta com prompt local; o servidor não conseguiu gerar o prompt.");
     }
     return card;
   }
-
 
   return {
     getActiveProviderInfo,
