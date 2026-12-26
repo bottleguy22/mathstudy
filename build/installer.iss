@@ -18,7 +18,6 @@ OutputBaseFilename=Vellum_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-DefaultLanguage=english
 ShowLanguageDialog=auto
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExeName}
