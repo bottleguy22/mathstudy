@@ -9,6 +9,7 @@ build/
 build/*
 !build/installer.iss
 !build/gerar_instalador.bat
+!build/make_icon.py
 build/work/
 dist/
 *.exe
