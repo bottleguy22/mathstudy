@@ -1,4 +1,4 @@
-# MathStudy Studio
+# Vellum
 
 **Um ambiente desktop local para estudar Cálculo, Física e demonstrações matemáticas.**
 
@@ -6,12 +6,12 @@ A interface simula um livro aberto sobre uma mesa de estudos: leia um PDF à
 esquerda e construa um caderno interativo à direita, com explicações em LaTeX,
 análise de rigor e verificação formal em Lean 4.
 
-[![Baixar instalador para Windows](https://img.shields.io/badge/Windows-Baixar%20instalador-1C2E4A?logo=windows)](https://github.com/bottleguy22/mathstudy/releases/latest)
+[![Baixar instalador para Windows](https://img.shields.io/badge/Windows-Baixar%20instalador-263B55?logo=windows)](https://github.com/bottleguy22/mathstudy/releases/latest)
 
 ## Instalação rápida no Windows
 
 Quando o instalador estiver anexado a uma Release, baixe
-`MathStudyStudio_Setup.exe` na [página de Releases](https://github.com/bottleguy22/mathstudy/releases/latest),
+`Vellum_Setup.exe` na [página de Releases](https://github.com/bottleguy22/mathstudy/releases/latest),
 execute-o e siga **Avançar → Instalar**. A instalação padrão é por usuário e
 não exige Python, Git nem permissão de administrador. A opção de instalar para
 todos os usuários pode exigir elevação.
@@ -42,6 +42,8 @@ API ou serviço Web, o trecho enviado fica sujeito às regras desse serviço.
 
 ### Livro e caderno lado a lado
 
+- Interface em português ou inglês, com detecção inicial pelo idioma do navegador
+  e respostas da IA no idioma selecionado.
 - Leia o PDF na página esquerda e escreva no caderno da página direita.
 - Use os controles de página e zoom para navegar pelo livro.
 - Abra em uma janela dedicada de navegador quando Edge ou Chrome estiver
@@ -127,21 +129,21 @@ build\gerar_instalador.bat
 ```
 
 O script instala PyInstaller no `.venv` se necessário, gera a pasta portátil
-`dist\MathStudyStudio` sem janela de console e, quando o Inno Setup 6 está
-disponível, compila `dist\MathStudyStudio_Setup.exe`. Se o compilador Inno não
+`dist\Vellum` sem janela de console e, quando o Inno Setup 6 está
+disponível, compila `dist\Vellum_Setup.exe`. Se o compilador Inno não
 estiver instalado, a pasta portátil ainda será criada. Lean 4/Mathlib não está
 incluído no instalador.
 
 ## Arquitetura do projeto
 
 ```text
-MathStudyStudio/
+Vellum/
 ├── main.py                     # Servidor HTTP local e inicialização do app
 ├── config.example.json         # Exemplo de configuração sem chaves pessoais
 ├── requirements.txt            # Dependências Python
 ├── build/
-│   ├── mathstudy.spec          # Receita PyInstaller (--onedir, sem console)
-│   ├── installer.iss           # Instalador Inno Setup 6 em português
+│   ├── vellum.spec             # Receita PyInstaller (--onedir, sem console)
+│   ├── installer.iss           # Instalador Inno Setup 6 bilíngue
 │   └── gerar_instalador.bat    # Geração automatizada do Setup.exe
 ├── core/
 │   ├── paths.py                # Recursos empacotados e caminhos graváveis
@@ -158,8 +160,10 @@ MathStudyStudio/
     ├── index.html              # Interface e orquestração do app
     ├── css/
     │   ├── studio.css          # Tema, barras, modais e notificações
-    │   └── book.css            # Livro, mesa, Modo Foco e clareamento
+    │   ├── book.css            # Livro, mesa, Modo Foco e clareamento
+    │   └── vellum-theme.css    # Paleta oficial, marca e acabamento Vellum
     └── js/
+        ├── i18n.js              # Idioma da interface e traduções PT-BR/EN
         ├── inkEngine.js        # Caneta e marca-texto em SVG
         ├── sessionStore.js     # Salvamento e restauração via IndexedDB
         ├── providers.js        # Configuração dos provedores e Ponte Conta Web
@@ -171,8 +175,13 @@ MathStudyStudio/
 - O servidor escuta exclusivamente em `127.0.0.1` e valida os cabeçalhos de
   origem das requisições locais.
 - Configuração (`config.json`), logs (`app.log`), cache e perfil do navegador
-  ficam em `%LOCALAPPDATA%\MathStudyStudio` no Windows. Uma configuração antiga
-  na raiz do projeto é migrada automaticamente.
+  ficam em `%LOCALAPPDATA%\Vellum` no Windows. Na primeira abertura, dados e
+  configurações existentes em `%LOCALAPPDATA%\MathStudyStudio` são copiados sem
+  sobrescrever arquivos Vellum já existentes. Preferências do navegador e
+  cadernos em `MathStudyStudioDB` são migrados para os nomes Vellum; os dados
+  antigos são mantidos como cópia de segurança.
+- O idioma escolhido é salvo em `vellum_lang_v1`; preferências da chave antiga
+  `vellum_lang` são migradas automaticamente.
 - Chaves de API são armazenadas localmente no arquivo de configuração e
   ocultadas nas mensagens de erro exibidas pela interface.
 - O HTML recebido de provedores é sanitizado antes de ser inserido no caderno.

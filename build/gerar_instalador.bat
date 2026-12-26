@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0\.."
 
 echo ==================================================
-echo   MathStudy Studio - Gerador de Instalador Windows
+echo   Vellum - Gerador de Instalador Windows
 echo ==================================================
 
 if not exist ".venv\Scripts\python.exe" (
@@ -27,7 +27,7 @@ if errorlevel 1 (
 
 echo.
 echo [2/3] Empacotando aplicativo com PyInstaller...
-".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --workpath "build\work" --distpath "dist" "build\mathstudy.spec"
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --workpath "build\work" --distpath "dist" "build\vellum.spec"
 if errorlevel 1 (
     echo [ERRO] Falha no empacotamento com PyInstaller.
     pause
@@ -43,7 +43,7 @@ if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" set "ISCC=%LOCALAPPDATA
 
 if "%ISCC%"=="" (
     echo [AVISO] Inno Setup 6 nao encontrado neste PC.
-    echo O executavel portatil ja foi gerado em: dist\MathStudyStudio\MathStudyStudio.exe
+    echo O executavel portatil ja foi gerado em: dist\Vellum\Vellum.exe
     echo Instale o Inno Setup 6 em https://jrsoftware.org/isdl.php e rode este script novamente.
     pause
     exit /b 0
@@ -62,6 +62,6 @@ if not "%ISCC_RESULT%"=="0" (
 echo.
 echo ==================================================
 echo   CONCLUIDO! Instalador pronto em:
-echo   dist\MathStudyStudio_Setup.exe
+echo   dist\Vellum_Setup.exe
 echo ==================================================
 pause

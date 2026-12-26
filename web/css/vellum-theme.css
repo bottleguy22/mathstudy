@@ -1,0 +1,335 @@
+:root {
+  --vellum-navy: #263B55;
+  --vellum-navy-deep: #1B2B40;
+  --vellum-navy-soft: #354F6E;
+  --vellum-champagne: #D8C5A3;
+  --vellum-champagne-soft: rgba(216, 197, 163, 0.32);
+  --vellum-champagne-light: #ECE2D0;
+  --vellum-burgundy: #713B49;
+  --vellum-burgundy-deep: #592C38;
+  --vellum-burgundy-soft: rgba(113, 59, 73, 0.12);
+  --vellum-ivory: #F3EDE2;
+  --vellum-ivory-paper: #F7F2E8;
+  --vellum-ivory-border: #D8C5A3;
+  --vellum-gold: #A58A61;
+  --vellum-gold-deep: #856D49;
+  --vellum-gold-soft: rgba(165, 138, 97, 0.22);
+
+  --lyon-blue: var(--vellum-navy);
+  --lyon-blue-hover: var(--vellum-navy-deep);
+  --khaki-soft: var(--vellum-champagne-soft);
+  --ivory-bg: var(--vellum-ivory);
+  --ivory-border: var(--vellum-champagne);
+  --accent-gold: var(--vellum-gold);
+  --accent-burgundy: var(--vellum-burgundy);
+  --lyon-deep: var(--vellum-navy-deep);
+  --lyon-mid: var(--vellum-navy-soft);
+  --lyon-soft: #405D7B;
+  --lyon-border: rgba(216, 197, 163, 0.18);
+  --blue-violet: var(--vellum-burgundy);
+  --blue-violet-dark: var(--vellum-burgundy-deep);
+  --blue-violet-soft: var(--vellum-burgundy-soft);
+  --blue-violet-line: rgba(113, 59, 73, 0.28);
+  --blue-violet-light: var(--vellum-champagne);
+  --ivory-bright: var(--vellum-ivory-paper);
+  --ivory-buff: var(--vellum-ivory);
+  --ivory-warm: #ECE2D0;
+  --ivory-desk: #E8DFD0;
+  --ivory-desk-edge: var(--vellum-champagne);
+  --khaki: var(--vellum-gold);
+  --khaki-rich: var(--vellum-gold-deep);
+  --khaki-dark: var(--vellum-navy-deep);
+  --khaki-light: var(--vellum-champagne);
+  --khaki-border: var(--vellum-champagne);
+  --ink: #1F2D3D;
+  --ink-muted: #414B57;
+  --paper-rule: rgba(38, 59, 85, 0.12);
+  --paper-margin-line: rgba(113, 59, 73, 0.28);
+  --sage-bg: #E6ECE1;
+  --sage-ink: #2C4A2E;
+  --sage-line: #B8C7AE;
+  --umber-btn: var(--vellum-burgundy);
+  --umber-btn-hover: var(--vellum-burgundy-deep);
+  --paper-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+  --paper-heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+  --paper-weight: 400;
+  --paper-size: 17.5px;
+  --caderno-line: 32px;
+  --caderno-rule-y: 25px;
+  --caderno-rule-h: 1px;
+  --caderno-bg-svg: none;
+  --heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+  --ui-font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono-font: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+}
+
+body {
+  background-color: var(--vellum-navy-deep);
+  color: var(--ivory-buff);
+}
+
+.topbar {
+  background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%);
+  color: var(--vellum-ivory);
+  border-bottom: 1px solid rgba(165, 138, 97, 0.55);
+}
+
+.vellum-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 10px;
+  user-select: none;
+}
+
+.vellum-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(145deg, var(--vellum-burgundy) 0%, var(--vellum-burgundy-deep) 100%);
+  border: 1px solid var(--vellum-gold);
+  color: var(--vellum-ivory);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(243, 237, 226, 0.25);
+}
+
+.vellum-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.vellum-wordmark {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--vellum-ivory);
+}
+
+.vellum-tagline {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--vellum-champagne);
+  opacity: 0.88;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(165, 138, 97, 0.55);
+  border-radius: 999px;
+  background: rgba(27, 43, 64, 0.65);
+}
+
+.lang-toggle-btn {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vellum-champagne);
+  font: 700 11px var(--ui-font);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.lang-toggle-btn:hover { color: var(--vellum-ivory); }
+.lang-toggle-btn.active {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory);
+}
+
+.controls-dock,
+.controls-dock .stage-bar,
+.dock-split-bar {
+  background: var(--vellum-ivory);
+  border-color: var(--vellum-champagne);
+  color: var(--vellum-navy);
+}
+
+.btn-primary-lyon {
+  background: var(--vellum-navy);
+  color: var(--vellum-ivory);
+  border: 1px solid var(--vellum-gold);
+}
+.btn-primary-lyon:hover { background: var(--vellum-navy-deep); }
+
+.btn-lyon {
+  background: rgba(243, 237, 226, 0.08);
+  color: var(--vellum-ivory);
+  border: 1px solid rgba(216, 197, 163, 0.35);
+}
+.btn-lyon:hover { border-color: var(--vellum-gold); }
+
+.controls-dock .btn-lyon,
+.book-page .btn-lyon {
+  background: var(--vellum-ivory-paper);
+  color: var(--vellum-navy);
+  border: 1px solid var(--vellum-champagne);
+}
+.controls-dock .btn-lyon:hover,
+.book-page .btn-lyon:hover {
+  background: var(--vellum-champagne-light);
+  border-color: var(--vellum-gold);
+}
+
+.btn-soft-paper {
+  background: var(--vellum-ivory);
+  color: var(--vellum-navy);
+  border: 1px solid var(--vellum-champagne);
+}
+.btn-soft-paper:hover {
+  background: var(--vellum-champagne-light);
+  border-color: var(--vellum-gold);
+}
+
+.btn-danger {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory);
+  border: 1px solid rgba(216, 197, 163, 0.35);
+}
+.btn-danger:hover {
+  background: var(--vellum-burgundy-deep);
+  border-color: var(--vellum-gold);
+}
+
+.btn-export {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory);
+  border-color: rgba(216, 197, 163, 0.35);
+}
+.btn-export:hover:not(:disabled) {
+  background: var(--vellum-burgundy-deep);
+  border-color: var(--vellum-champagne);
+}
+
+.btn-export-pdf {
+  background: var(--vellum-navy-soft);
+  color: var(--vellum-ivory);
+  border-color: var(--vellum-gold);
+}
+.btn-export-pdf:hover:not(:disabled) {
+  background: var(--vellum-navy-deep);
+  border-color: var(--vellum-champagne);
+}
+
+.btn-scan-clean.active,
+#btn-focus-mode.active {
+  background: var(--vellum-burgundy) !important;
+  color: var(--vellum-ivory) !important;
+  border-color: var(--vellum-gold) !important;
+}
+
+.provider-badge {
+  background: rgba(165, 138, 97, 0.20);
+  color: var(--vellum-ivory);
+  border-color: rgba(165, 138, 97, 0.65);
+}
+
+.workspace.book-desk {
+  background-color: #213247;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(216, 197, 163, 0.14) 0%, rgba(16, 25, 38, 0.72) 86%),
+    linear-gradient(180deg, #2B415C 0%, #203248 54%, #172536 100%);
+}
+
+.book-cover {
+  border: 2px solid #3A1A22;
+  background: linear-gradient(90deg, #4C242F 0%, #713B49 10%, #63323F 47%, #3B1B23 50%, #63323F 53%, #713B49 90%, #4C242F 100%);
+  box-shadow:
+    0 28px 54px rgba(8, 13, 22, 0.68),
+    0 10px 22px rgba(8, 13, 22, 0.44),
+    inset 0 0 0 1px rgba(165, 138, 97, 0.42),
+    inset 0 2px 0 rgba(243, 237, 226, 0.16),
+    inset 0 -3px 8px rgba(24, 9, 13, 0.58);
+}
+
+.book-cover::before {
+  border-color: rgba(165, 138, 97, 0.45);
+}
+
+.book-cover::after {
+  background: linear-gradient(180deg, #8A495A 0%, var(--vellum-burgundy) 65%, var(--vellum-burgundy-deep) 100%);
+}
+
+.book-page,
+.book-page-right .paper {
+  background-color: var(--vellum-ivory);
+}
+
+.paper.paper-caderno {
+  --rule-color: rgba(38, 59, 85, 0.13);
+  --margin-color: rgba(113, 59, 73, 0.30);
+}
+
+.paper h1,
+.paper h2,
+.paper h3,
+.doc-header h1 {
+  color: var(--vellum-navy);
+}
+
+.paper blockquote {
+  border-left-color: var(--vellum-gold);
+  background: var(--vellum-champagne-soft);
+  color: var(--ink);
+}
+
+.book-ask-row input,
+.book-ask-row textarea {
+  background: var(--vellum-ivory-paper);
+  border-color: var(--vellum-champagne);
+  color: var(--ink);
+}
+.book-ask-row input:focus,
+.book-ask-row textarea:focus {
+  border-color: var(--vellum-gold);
+  box-shadow: 0 0 0 2px var(--vellum-gold-soft);
+}
+
+.statusbar {
+  background: var(--vellum-navy-deep);
+  color: var(--vellum-champagne);
+  border-top: 1px solid rgba(165, 138, 97, 0.35);
+}
+
+.studio-toast,
+.studio-confirm-box,
+.prov-quick-menu {
+  background: var(--vellum-ivory);
+  border-color: var(--vellum-champagne);
+  color: var(--vellum-navy);
+}
+.studio-toast { border-left-color: var(--vellum-navy); }
+.studio-toast-warn { border-left-color: var(--vellum-gold); }
+.studio-toast-warn .studio-toast-icon { color: var(--vellum-gold-deep); }
+.studio-toast-error { border-left-color: var(--vellum-burgundy); }
+.studio-toast-error .studio-toast-icon { color: var(--vellum-burgundy); }
+
+.prov-quick-item.active {
+  background: var(--vellum-navy);
+  color: var(--vellum-ivory);
+}
+
+.focus-exit-pill {
+  background: rgba(38, 59, 85, 0.90);
+  border-color: var(--vellum-gold);
+  color: var(--vellum-ivory);
+}
+
+@media print {
+  .lang-toggle { display: none !important; }
+}

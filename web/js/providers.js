@@ -1,7 +1,10 @@
 import { showToast } from "/js/uiFeedback.js";
+import { getLang } from "/js/i18n.js";
 
-const LS_ACTIVE_PROVIDER = "mathstudy_active_provider_v2";
-const LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
+const LS_ACTIVE_PROVIDER = "vellum_active_provider_v2";
+const LS_PROVIDERS_SAFE = "vellum_providers_safe_v3";
+const LEGACY_LS_ACTIVE_PROVIDER = "mathstudy_active_provider_v2";
+const LEGACY_LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
 
 export const PROVIDER_META = {
   ollama: {
@@ -118,11 +121,26 @@ function createDefaultProviders() {
 
 function readSafeProviderPrefs() {
   try {
-    const raw = localStorage.getItem(LS_PROVIDERS_SAFE);
+    let raw = localStorage.getItem(LS_PROVIDERS_SAFE);
+    if (!raw) {
+      raw = localStorage.getItem(LEGACY_LS_PROVIDERS_SAFE);
+      if (raw) localStorage.setItem(LS_PROVIDERS_SAFE, raw);
+    }
     return raw ? JSON.parse(raw) : {};
   } catch (_) {
     return {};
   }
+}
+
+function readActiveProviderPreference() {
+  const current = localStorage.getItem(LS_ACTIVE_PROVIDER);
+  if (current) return current;
+  const legacy = localStorage.getItem(LEGACY_LS_ACTIVE_PROVIDER);
+  if (legacy) {
+    localStorage.setItem(LS_ACTIVE_PROVIDER, legacy);
+    return legacy;
+  }
+  return "";
 }
 
 function writeSafeProviderPrefs(activeProvider, providersObj) {
@@ -199,7 +217,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       providers.ollama.model = String(rawCfg.model_name).trim();
     }
 
-    const savedLocal = localStorage.getItem(LS_ACTIVE_PROVIDER);
+    const savedLocal = readActiveProviderPreference();
     let activeProvider = forcedProvider || rawCfg.provider || rawCfg.active_provider || "";
     if (activeProvider === "web_account") {
       activeProvider = rawCfg.providers?.web_account?.service || "gemini_web";
@@ -885,21 +903,26 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
      PONTE CONTA WEB (SEM CHAVE DE API)
      ========================================================= */
 
-  function buildFallbackWebPrompt(action, extra = {}) {
+  function buildFallbackWebPrompt(action, extra = {}, language = "pt-BR") {
     const selectedTextContext = extra.selected_text
       ? `\nTrecho selecionado do PDF:\n${extra.selected_text}`
       : "";
+    const languageInstruction = String(language).toLowerCase().startsWith("pt")
+      ? "Responda em português do Brasil."
+      : "Respond in English.";
     if (action === "explain") {
       return [
-        "Analise o trecho selecionado ou a imagem recortada do livro de matemática/física e escreva uma explicação clara em português.",
+        "Analise o trecho selecionado ou a imagem recortada do livro de matemática/física e escreva uma explicação clara.",
         "Use Markdown com fórmulas LaTeX ($...$ e $$...$$).",
         "Inclua: (1) Enunciado/fórmula transcrita, (2) Intuição física/geométrica, (3) Significado de cada termo e (4) Passo a passo da dedução.",
+        languageInstruction,
         selectedTextContext,
       ].join("\n");
     }
     if (action === "formalize") {
       return [
-        "Apresente uma formalização matemática rigorosa em português (Markdown + LaTeX) explicitando hipóteses, domínio de validade e limites/contraexemplos.",
+        "Apresente uma formalização matemática rigorosa (Markdown + LaTeX) explicitando hipóteses, domínio de validade e limites/contraexemplos.",
+        languageInstruction,
         selectedTextContext,
         extra.previous_explanation ? `\nContexto anterior:\n${extra.previous_explanation}` : "",
       ].filter(Boolean).join("\n");
@@ -907,12 +930,14 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     if (action === "lean") {
       return [
         "Escreva uma formalização completa em Lean 4 (evitando sorry) para o resultado abaixo, em bloco ```lean4 ... ```.",
+        languageInstruction,
         selectedTextContext,
         extra.formalization_text ? `\nFormalização de referência:\n${extra.formalization_text}` : "",
       ].filter(Boolean).join("\n");
     }
     return [
-      "Responda em português com rigor (Markdown + LaTeX) à dúvida sobre o trecho ou a imagem recortada.",
+      "Responda com rigor (Markdown + LaTeX) à dúvida sobre o trecho ou a imagem recortada.",
+      languageInstruction,
       `Dúvida: ${extra.question || ""}`,
       selectedTextContext,
       extra.history_text ? `\nContexto já estudado:\n${extra.history_text}` : "",
@@ -944,31 +969,75 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const serviceLabel = bridgeData.service_label || bridgeData.service_name || meta.label || "Conta Web";
     const rawUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
     const serviceUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : "https://gemini.google.com/app";
-    const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra);
-    const actionLabels = { explain: "1. Explicação", formalize: "2. Formalização & Limites", lean: "3. Prova em Lean 4", followup: "Pergunta" };
+    const english = state.lang === "en";
+    const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra, state.lang);
+    const actionLabels = english
+      ? { explain: "1. Explanation", formalize: "2. Formalization & Limits", lean: "3. Lean 4 Proof", followup: "Question" }
+      : { explain: "1. Explicação", formalize: "2. Formalização & Limites", lean: "3. Prova em Lean 4", followup: "Pergunta" };
+    const cardText = english
+      ? {
+          page: "Page",
+          hint: "No API key: copy the crop image and prompt, paste them into your browser account, then import the response below.",
+          copyImage: "1. Copy Image (PNG)",
+          copyPrompt: "2. Copy Prompt",
+          open: "3. Open",
+          promptDetails: "View / edit generated prompt",
+          pasteLabel: "4. Paste the response from your account here:",
+          pastePlaceholder: "Paste the Markdown/LaTeX response and click Import...",
+          waiting: "Waiting for response...",
+          import: "Import into notebook",
+          copiedImage: "PNG image copied! Paste it (Ctrl+V) into the chat.",
+          downloadedImage: "Image downloaded (PNG) — drag it into the chat.",
+          copiedPrompt: "Prompt copied!",
+          pasteFirst: "Paste a response before importing.",
+          rendering: "Rendering in notebook...",
+          imported: "Lean 4 code imported.",
+          localFallback: "The server could not process the response; using local conversion.",
+          ready: `Bridge ${serviceLabel} ready: copy the image and prompt.`,
+        }
+      : {
+          page: "Página",
+          hint: "Sem chave de API: copie a imagem do recorte e o prompt, cole na sua conta no navegador e importe a resposta abaixo.",
+          copyImage: "1. Copiar Imagem (PNG)",
+          copyPrompt: "2. Copiar Prompt",
+          open: "3. Abrir",
+          promptDetails: "Ver / editar prompt gerado",
+          pasteLabel: "4. Cole aqui a resposta copiada da sua conta:",
+          pastePlaceholder: "Cole a resposta em Markdown/LaTeX e clique em Importar...",
+          waiting: "Aguardando resposta...",
+          import: "Importar para o caderno",
+          copiedImage: "Imagem PNG copiada! Cole (Ctrl+V) no chat.",
+          downloadedImage: "Imagem baixada (PNG) — arraste para o chat.",
+          copiedPrompt: "Prompt copiado!",
+          pasteFirst: "Cole a resposta antes de importar.",
+          rendering: "Renderizando no caderno...",
+          imported: "Código Lean 4 importado.",
+          localFallback: "O servidor não conseguiu processar a resposta; usando conversão local.",
+          ready: `Ponte ${serviceLabel} pronta: copie a imagem e o prompt.`,
+        };
 
     const cardHtml = `
       <div class="web-bridge-card">
         <div class="wb-head">
           <span class="wb-badge">${escapeHtml(serviceLabel)}</span>
-          <span class="wb-action-label">${escapeHtml(actionLabels[action] || "Etapa")} &bull; Página ${state.lastCropPage}</span>
+          <span class="wb-action-label">${escapeHtml(actionLabels[action] || (english ? "Step" : "Etapa"))} &bull; ${cardText.page} ${state.lastCropPage}</span>
         </div>
-        <p class="wb-hint">Sem chave de API: copie a imagem do recorte e o prompt, cole na sua conta no navegador e importe a resposta abaixo.</p>
+        <p class="wb-hint">${cardText.hint}</p>
         <div class="wb-actions">
-          <button type="button" class="wb-btn wb-copy-img">1. Copiar Imagem (PNG)</button>
-          <button type="button" class="wb-btn wb-copy-prompt">2. Copiar Prompt</button>
-          <a class="wb-btn wb-btn-open" href="${escapeHtml(serviceUrl)}" target="_blank" rel="noopener">3. Abrir ${escapeHtml(serviceLabel)} ↗</a>
+          <button type="button" class="wb-btn wb-copy-img">${cardText.copyImage}</button>
+          <button type="button" class="wb-btn wb-copy-prompt">${cardText.copyPrompt}</button>
+          <a class="wb-btn wb-btn-open" href="${escapeHtml(serviceUrl)}" target="_blank" rel="noopener">${cardText.open} ${escapeHtml(serviceLabel)} ↗</a>
         </div>
         <details class="wb-prompt-details">
-          <summary>Ver / editar prompt gerado</summary>
+          <summary>${cardText.promptDetails}</summary>
           <textarea class="wb-prompt-source">${escapeHtml(promptText)}</textarea>
         </details>
         <div class="wb-import-area">
-          <label>4. Cole aqui a resposta copiada da sua conta:</label>
-          <textarea class="wb-paste-input" rows="5" placeholder="Cole a resposta em Markdown/LaTeX e clique em Importar..."></textarea>
+          <label>${cardText.pasteLabel}</label>
+          <textarea class="wb-paste-input" rows="5" placeholder="${cardText.pastePlaceholder}"></textarea>
           <div class="wb-import-row">
-            <span class="wb-feedback">Aguardando resposta...</span>
-            <button type="button" class="wb-btn wb-btn-import">Importar para o caderno</button>
+            <span class="wb-feedback">${cardText.waiting}</span>
+            <button type="button" class="wb-btn wb-btn-import">${cardText.import}</button>
           </div>
         </div>
       </div>
@@ -989,7 +1058,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         const blob = dataUrlToBlob(state.lastCropDataUrl);
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          feedback.textContent = "Imagem PNG copiada! Cole (Ctrl+V) no chat.";
+          feedback.textContent = cardText.copiedImage;
           return;
         }
         throw new Error();
@@ -998,21 +1067,21 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         a.href = state.lastCropDataUrl;
         a.download = `recorte_pag_${state.lastCropPage}.png`;
         a.click();
-        feedback.textContent = "Imagem baixada (PNG) — arraste para o chat.";
+        feedback.textContent = cardText.downloadedImage;
       }
     });
 
     btnCopyPrompt.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(promptSource.value); }
       catch (_) { promptSource.select(); document.execCommand("copy"); }
-      feedback.textContent = "Prompt copiado!";
+      feedback.textContent = cardText.copiedPrompt;
     });
 
     btnImport.addEventListener("click", async () => {
       const rawMd = pasteInput.value.trim();
-      if (!rawMd) { feedback.textContent = "Cole a resposta antes de importar."; return; }
+      if (!rawMd) { feedback.textContent = cardText.pasteFirst; return; }
       btnImport.disabled = true;
-      feedback.textContent = "Renderizando no caderno...";
+      feedback.textContent = cardText.rendering;
 
       let data = null;
       try {
@@ -1021,6 +1090,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action,
+            language: getLang(),
             provider: activeId,
             response_text: rawMd,
             markdown: rawMd,
@@ -1035,7 +1105,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         data = parsed;
       } catch (err) {
         console.warn("Falha ao importar a resposta pelo servidor; usando conversão local:", err);
-        setStatus("O servidor não conseguiu processar a resposta; usando conversão local.");
+        setStatus(cardText.localFallback);
       }
 
       if (!data) {
@@ -1047,7 +1117,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           lean_code: leanCode,
           lean_web_url: leanCode ? `https://live.lean-lang.org/#code=${encodeURIComponent(leanCode)}` : "",
           check: action === "lean"
-            ? { lean_installed: false, success: false, has_sorry: /\bsorry\b/.test(leanCode), message: "Código Lean 4 importado." }
+            ? { lean_installed: false, success: false, has_sorry: /\bsorry\b/.test(leanCode), message: cardText.imported }
             : undefined,
         };
       }
@@ -1058,7 +1128,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       onImportedResponse(action, data, extra, wrapper);
     });
 
-    setStatus(`Ponte ${serviceLabel} pronta: copie a imagem e o prompt.`);
+    setStatus(cardText.ready);
     return wrapper;
   }
 
@@ -1067,7 +1137,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     let bridgeData = {
       service_label: meta.label,
       service_url: meta.webUrl,
-      prompt: buildFallbackWebPrompt(action, extra),
+      prompt: buildFallbackWebPrompt(action, extra, getLang()),
     };
     let fallbackUsed = false;
     try {
@@ -1078,6 +1148,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           action,
           provider: activeId,
           service: activeId,
+          language: getLang(),
           image_data_url: state.lastCropDataUrl || "",
           selected_text: state.lastSelectedText || "",
           ...extra,

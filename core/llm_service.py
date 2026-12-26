@@ -42,11 +42,28 @@ WEB_SERVICES: dict[str, dict[str, Any]] = {
 SYSTEM_PROMPT = (
     "Você é um tutor rigoroso e didático de Matemática Superior, Cálculo, Análise, "
     "Álgebra Linear, Física Teórica e Verificação Formal em Lean 4. "
-    "Responda sempre em português do Brasil. "
     "Use Markdown limpo e LaTeX padrão ($...$ inline e $$...$$ em bloco) para todas as fórmulas. "
     "Seja claro, estruturado e fiel ao recorte fornecido; se algum símbolo estiver ilegível, "
     "declare explicitamente a dúvida em vez de inventar."
 )
+
+
+def normalize_language(language: str | None) -> str:
+    value = str(language or "").strip().lower()
+    return "pt-BR" if not value or value.startswith("pt") else "en"
+
+
+def _language_instruction(language: str | None) -> str:
+    return (
+        "Responda em português do Brasil."
+        if normalize_language(language) == "pt-BR"
+        else "Respond in English."
+    )
+
+
+def _system_prompt(language: str | None) -> str:
+    return f"{SYSTEM_PROMPT} {_language_instruction(language)}"
+
 
 VISION_NAME_HINTS = (
     "vl",
@@ -151,7 +168,7 @@ def _http_json(
     headers: dict[str, str] | None = None,
     timeout: int = 120,
 ) -> dict[str, Any]:
-    req_headers = {"User-Agent": "MathStudyStudio/3.2"}
+    req_headers = {"User-Agent": "Vellum/1.0"}
     if headers:
         req_headers.update(headers)
     data = None
@@ -250,7 +267,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
     )
 
     if has_lake_ws and shutil.which("lake"):
-        tmp_path = os.path.join(ws, "_mathstudy_verify_tmp.lean")
+        tmp_path = os.path.join(ws, "_vellum_verify_tmp.lean")
         try:
             with open(tmp_path, "w", encoding="utf-8") as f:
                 f.write(code + "\n")
@@ -314,7 +331,7 @@ def verify_lean_code(lean_code: str, workspace_dir: str = "", timeout: int = 90)
     lean_bin = shutil.which("lean")
     if lean_bin:
         try:
-            with tempfile.TemporaryDirectory(prefix="mathstudy_lean_") as tmpdir:
+            with tempfile.TemporaryDirectory(prefix="vellum_lean_") as tmpdir:
                 tmp_file = os.path.join(tmpdir, "proof.lean")
                 with open(tmp_file, "w", encoding="utf-8") as f:
                     f.write(code + "\n")
@@ -594,9 +611,11 @@ def build_web_prompt(
     previous_explanation: str = "",
     formalization_text: str = "",
     selected_text: str = "",
+    language: str = "pt-BR",
 ) -> str:
     action = (action or "explain").strip().lower()
     selected_text = (selected_text or "").strip()
+    language_instruction = _language_instruction(language)
     selected_text_context = (
         "\n\nTrecho selecionado do PDF:\n"
         "```text\n"
@@ -616,7 +635,8 @@ def build_web_prompt(
             + "2. Explique o significado intuitivo e geométrico/físico de cada símbolo e termo.\n"
             + "3. Detalhe passo a passo as passagens algébricas implícitas.\n"
             + "4. Dê um exemplo simples ou caso particular para consolidar a intuição.\n"
-            + "Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
+            + "Use Markdown e LaTeX ($...$ e $$...$$).\n"
+            + language_instruction
             + selected_text_context
         )
     if action == "formalize":
@@ -630,7 +650,8 @@ def build_web_prompt(
             + "1. Enuncie o resultado de forma matematicamente formal (hipóteses, quantificadores, domínios e tese).\n"
             + "2. Esboce ou complete a demonstração rigorosa, justificando cada passo.\n"
             + "3. Aponte os **limites do argumento**, hipóteses escondidas, casos de borda e contraexemplos se alguma hipótese cair.\n"
-            + "Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
+            + "Use Markdown e LaTeX ($...$ e $$...$$).\n"
+            + language_instruction
             + ctx
             + selected_text_context
         )
@@ -645,7 +666,7 @@ def build_web_prompt(
             + "- Explique brevemente a estratégia de prova.\n"
             + "- Ao final, entregue o arquivo completo e compilável dentro de um único bloco ````lean ... ````.\n"
             + "- Evite `sorry`; se alguma etapa exigir hipótese extra ou lema auxiliar, explicite claramente.\n"
-            + "Responda em português do Brasil."
+            + language_instruction
             + ctx
             + selected_text_context
         )
@@ -655,7 +676,8 @@ def build_web_prompt(
     return (
         f"Com base no material de estudo fornecido, responda à seguinte dúvida de estudo:\n\n"
         f"**Pergunta:** {q}\n\n"
-        "Seja rigoroso, direto e didático. Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
+        "Seja rigoroso, direto e didático. Use Markdown e LaTeX ($...$ e $$...$$).\n"
+        + language_instruction
         + hist
         + selected_text_context
     )
@@ -948,8 +970,9 @@ class LLMService:
         self,
         prompt: str,
         image_bytes: bytes | None = None,
-        system_prompt: str = SYSTEM_PROMPT,
+        system_prompt: str | None = None,
     ) -> str:
+        system_prompt = system_prompt or _system_prompt("pt-BR")
         if self.provider == "ollama":
             return self._generate_ollama(prompt, image_bytes, system_prompt)
         if self.provider in ("lmstudio", "local_openai", "openai_api"):
@@ -964,22 +987,37 @@ class LLMService:
             )
         raise RuntimeError(f"Provedor não suportado: {self.provider}")
 
-    def explain_crop(self, image_bytes: bytes, selected_text: str = "") -> str:
-        prompt = build_web_prompt("explain", selected_text=selected_text)
-        return self._generate(prompt, image_bytes=image_bytes)
+    def explain_crop(
+        self,
+        image_bytes: bytes,
+        selected_text: str = "",
+        language: str = "pt-BR",
+    ) -> str:
+        prompt = build_web_prompt("explain", selected_text=selected_text, language=language)
+        return self._generate(
+            prompt,
+            image_bytes=image_bytes,
+            system_prompt=_system_prompt(language),
+        )
 
     def formalize_and_limits(
         self,
         image_bytes: bytes,
         previous_explanation: str = "",
         selected_text: str = "",
+        language: str = "pt-BR",
     ) -> str:
         prompt = build_web_prompt(
             "formalize",
             previous_explanation=previous_explanation,
             selected_text=selected_text,
+            language=language,
         )
-        return self._generate(prompt, image_bytes=image_bytes)
+        return self._generate(
+            prompt,
+            image_bytes=image_bytes,
+            system_prompt=_system_prompt(language),
+        )
 
     def prove_in_lean4(
         self,
@@ -988,12 +1026,14 @@ class LLMService:
         workspace_dir: str = "",
         max_retries: int = 4,
         selected_text: str = "",
+        language: str = "pt-BR",
     ) -> tuple[str, str, LeanCheckResult]:
         attempts = max(1, min(8, int(max_retries or 1)))
         base_prompt = build_web_prompt(
             "lean",
             formalization_text=formalization_text,
             selected_text=selected_text,
+            language=language,
         )
 
         last_md = ""
@@ -1007,7 +1047,11 @@ class LLMService:
 
         prompt = base_prompt
         for attempt in range(1, attempts + 1):
-            last_md = self._generate(prompt, image_bytes=image_bytes)
+            last_md = self._generate(
+                prompt,
+                image_bytes=image_bytes,
+                system_prompt=_system_prompt(language),
+            )
             last_code = extract_lean_code(last_md)
             last_check = verify_lean_code(last_code, workspace_dir=workspace_dir)
 
@@ -1043,11 +1087,17 @@ class LLMService:
         question: str,
         history_text: str = "",
         selected_text: str = "",
+        language: str = "pt-BR",
     ) -> str:
         prompt = build_web_prompt(
             "followup",
             question=question,
             history_text=history_text,
             selected_text=selected_text,
+            language=language,
         )
-        return self._generate(prompt, image_bytes=image_bytes or None)
+        return self._generate(
+            prompt,
+            image_bytes=image_bytes or None,
+            system_prompt=_system_prompt(language),
+        )

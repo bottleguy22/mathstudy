@@ -17,8 +17,11 @@ assets_dir = os.path.join(ROOT, "assets")
 if os.path.isdir(assets_dir):
     datas.append((assets_dir, "assets"))
 
-icon_candidate = os.path.join(WEB_ROOT, "icon.ico")
-icon_file = icon_candidate if os.path.isfile(icon_candidate) else None
+icon_candidates = [
+    os.path.join(ROOT, "assets", "vellum.ico"),
+    os.path.join(WEB_ROOT, "icon.ico"),
+]
+icon_file = next((path for path in icon_candidates if os.path.isfile(path)), None)
 
 a = Analysis(
     [os.path.join(ROOT, "main.py")],
@@ -48,7 +51,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="MathStudyStudio",
+    name="Vellum",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -64,5 +67,5 @@ coll = COLLECT(
     a.datas,
     strip=False,
     upx=False,
-    name="MathStudyStudio",
+    name="Vellum",
 )

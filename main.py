@@ -40,6 +40,7 @@ from core.llm_service import (
     list_models_for_provider,
     test_provider_connection,
     verify_lean_code,
+    normalize_language,
 )
 from core.tex_exporter import export_session_to_tex
 
@@ -66,25 +67,25 @@ PDF_WORKER_URLS = [
 APP_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3A424E"/>
-      <stop offset="100%" stop-color="#19283E"/>
+      <stop offset="0%" stop-color="#263B55"/>
+      <stop offset="100%" stop-color="#1B2B40"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bg)" stroke="#C4B27D" stroke-width="2.6" stroke-opacity="0.82"/>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bg)" stroke="#A58A61" stroke-width="2.6" stroke-opacity="0.82"/>
   <text x="32" y="34" text-anchor="middle" dominant-baseline="central"
         font-family="Cambria, Georgia, 'Times New Roman', serif"
-        font-size="40" font-weight="700" fill="#C4B27D">&#x222B;</text>
+        font-size="40" font-weight="700" fill="#D8C5A3">V</text>
 </svg>
 """.encode("utf-8")
 
 APP_MANIFEST = json.dumps(
     {
-        "name": "MathStudy Studio",
-        "short_name": "MathStudy",
+        "name": "Vellum",
+        "short_name": "Vellum",
         "start_url": "/",
         "display": "standalone",
-        "background_color": "#132035",
-        "theme_color": "#132035",
+        "background_color": "#1B2B40",
+        "theme_color": "#263B55",
         "icons": [
             {"src": "/icon-256.png", "sizes": "256x256", "type": "image/png"},
             {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
@@ -112,7 +113,7 @@ def _get_pdf_worker_bytes() -> bytes:
     last_err = None
     for url in PDF_WORKER_URLS:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "MathStudyStudio/3.2"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Vellum/1.0"})
             with urllib.request.urlopen(req, timeout=20) as resp:
                 data = resp.read()
             if len(data) > 10000:
@@ -205,13 +206,14 @@ def _web_bridge_response(
     cfg: AppConfig,
     action: str,
     service_override: str | None = None,
+    language: str = "pt-BR",
     **prompt_kwargs,
 ) -> dict:
     configured_service = cfg.get_provider_config("web_account").get("service", "gemini_web")
     service_key = service_override or configured_service
     if service_key not in WEB_SERVICES:
         service_key = configured_service if configured_service in WEB_SERVICES else "gemini_web"
-    prompt = build_web_prompt(action, **prompt_kwargs)
+    prompt = build_web_prompt(action, language=language, **prompt_kwargs)
     html_card = build_web_bridge_html(action, prompt, service_key=service_key)
     svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
     resp = {
@@ -459,6 +461,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/web_prompt":
                 cfg = AppConfig.load()
                 action = (payload.get("action") or "explain").strip()
+                language = normalize_language(payload.get("language"))
                 raw_img = payload.get("image_data_url") or ""
                 selected_text = (payload.get("selected_text") or "").strip()
                 question = payload.get("question", "")
@@ -481,6 +484,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                     previous_explanation=payload.get("previous_explanation", ""),
                     formalization_text=payload.get("formalization_text", ""),
                     selected_text=selected_text,
+                    language=language,
                 )
                 svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
                 self._send_json({
@@ -533,6 +537,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if route == "/api/explain":
                 cfg = AppConfig.load()
+                language = normalize_language(payload.get("language"))
                 raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
@@ -546,17 +551,19 @@ class StudioHandler(BaseHTTPRequestHandler):
                         cfg,
                         "explain",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        language=language,
                         selected_text=selected_text,
                     ))
                     return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
-                md = svc.explain_crop(img_bytes, selected_text=selected_text)
+                md = svc.explain_crop(img_bytes, selected_text=selected_text, language=language)
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
             if route == "/api/formalize":
                 cfg = AppConfig.load()
+                language = normalize_language(payload.get("language"))
                 raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
@@ -571,18 +578,25 @@ class StudioHandler(BaseHTTPRequestHandler):
                         cfg,
                         "formalize",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        language=language,
                         previous_explanation=prev,
                         selected_text=selected_text,
                     ))
                     return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
-                md = svc.formalize_and_limits(img_bytes, previous_explanation=prev, selected_text=selected_text)
+                md = svc.formalize_and_limits(
+                    img_bytes,
+                    previous_explanation=prev,
+                    selected_text=selected_text,
+                    language=language,
+                )
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
             if route == "/api/lean":
                 cfg = AppConfig.load()
+                language = normalize_language(payload.get("language"))
                 raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
@@ -597,6 +611,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                         cfg,
                         "lean",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        language=language,
                         formalization_text=form_txt,
                         selected_text=selected_text,
                     ))
@@ -609,6 +624,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                     workspace_dir=cfg.lean_workspace,
                     max_retries=cfg.lean_max_retries,
                     selected_text=selected_text,
+                    language=language,
                 )
                 check_data = check.to_dict()
                 check_data["has_sorry"] = contains_lean_sorry(lean_code)
@@ -623,6 +639,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if route == "/api/followup":
                 cfg = AppConfig.load()
+                language = normalize_language(payload.get("language"))
                 raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
@@ -640,13 +657,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                         cfg,
                         "followup",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        language=language,
                         question=q,
                         history_text=hist,
                     ))
                     return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
-                md = svc.ask_followup(img_bytes, q, history_text=hist)
+                md = svc.ask_followup(img_bytes, q, history_text=hist, language=language)
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
@@ -662,7 +680,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                 if not isinstance(html_doc, str) or not html_doc.strip():
                     self._send_json({"error": "Conteudo HTML vazio para exportacao em PDF."}, status=400)
                     return
-                raw_name = payload.get("filename") or payload.get("pdf_name") or "Estudo"
+                raw_name = payload.get("filename") or payload.get("pdf_name") or ""
                 filename = sanitize_pdf_filename(raw_name)
                 try:
                     server_port = int(self.server.server_address[1])
@@ -772,7 +790,7 @@ def _apply_window_icon_windows(ico_path: str):
                     return True
                 title_buf = ctypes.create_unicode_buffer(length + 1)
                 user32.GetWindowTextW(hwnd, title_buf, length + 1)
-                if "MathStudy Studio" in title_buf.value:
+                if "Vellum" in title_buf.value:
                     if h_big:
                         user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, int(h_big))
                     if h_sm:
@@ -826,8 +844,8 @@ def _open_desktop_window(url: str):
 
         ctypes.windll.user32.MessageBoxW(
             None,
-            f"Não foi possível abrir o MathStudy Studio no navegador. Consulte o log em:\n{get_log_path()}",
-            "MathStudy Studio",
+            f"Não foi possível abrir o Vellum no navegador. Consulte o log em:\n{get_log_path()}",
+            "Vellum",
             0x10,
         )
 
@@ -859,23 +877,23 @@ def main():
         url = f"http://127.0.0.1:{port}/"
         server = ThreadingHTTPServer(("127.0.0.1", port), StudioHandler)
         cfg = AppConfig.load()
-        print(f"MathStudy Studio rodando em: {url}")
+        print(f"Vellum rodando em: {url}")
         print(f"Provedor de IA ativo: {cfg.active_label()}")
         print("Abrindo janela do aplicativo...")
         print("(Para encerrar o servidor, feche esta janela preta ou pressione Ctrl+C)")
         threading.Timer(0.6, _open_desktop_window, args=(url,)).start()
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nEncerrando MathStudy Studio...")
+        print("\nEncerrando Vellum...")
     except Exception as exc:
-        logging.exception("Erro fatal ao iniciar o MathStudy Studio")
+        logging.exception("Erro fatal ao iniciar o Vellum")
         if os.name == "nt":
             import ctypes
 
             ctypes.windll.user32.MessageBoxW(
                 None,
-                f"O MathStudy Studio não conseguiu iniciar.\n\n{exc}\n\nConsulte o log em:\n{get_log_path()}",
-                "Erro ao iniciar MathStudy Studio",
+                f"O Vellum não conseguiu iniciar.\n\n{exc}\n\nConsulte o log em:\n{get_log_path()}",
+                "Erro ao iniciar Vellum",
                 0x10,
             )
         sys.exit(1)

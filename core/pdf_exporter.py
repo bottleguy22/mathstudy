@@ -55,9 +55,9 @@ def sanitize_pdf_filename(raw_name: str) -> str:
         name = name[:-4]
     cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("._-")[:64]
     if not cleaned:
-        return "caderno_estudo.pdf"
-    if not cleaned.lower().startswith("caderno_"):
-        cleaned = f"caderno_{cleaned}"
+        return "vellum_notebook.pdf"
+    if not cleaned.lower().startswith("vellum_"):
+        cleaned = f"vellum_{cleaned}"
     return f"{cleaned}.pdf"
 
 
@@ -78,7 +78,7 @@ def render_html_to_pdf_bytes(html_str: str, server_port: int) -> bytes:
         creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
         try:
-            with tempfile.TemporaryDirectory(prefix="mathstudy_pdf_") as tmpdir:
+            with tempfile.TemporaryDirectory(prefix="vellum_pdf_") as tmpdir:
                 out_pdf = os.path.join(tmpdir, "caderno.pdf")
                 profile_dir = os.path.join(tmpdir, "profile")
                 os.makedirs(profile_dir, exist_ok=True)

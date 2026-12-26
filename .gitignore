@@ -13,5 +13,5 @@ build/work/
 dist/
 *.exe
 *.spec
-!build/mathstudy.spec
+!build/vellum.spec
 .DS_Store

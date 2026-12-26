@@ -126,15 +126,33 @@
     min-height: 0;
     display: flex;
     position: relative;
-    padding: 2px 4px 6px;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    padding: 8px 10px 11px;
+    border: 1px solid rgba(165, 138, 97, 0.35);
+    border-radius: 9px;
+    background: linear-gradient(135deg, #1B2B40 0%, #263B55 58%, #1B2B40 100%);
+    box-shadow: 0 12px 24px rgba(10, 5, 2, 0.4);
   }
-  .book-cover::before,
+  .book-cover::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(165, 138, 97, 0.35);
+    border-radius: 6px;
+    pointer-events: none;
+    z-index: 0;
+  }
   .book-cover::after {
-    display: none;
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 13px;
+    height: 42px;
+    background: var(--vellum-burgundy);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    pointer-events: none;
+    z-index: 18;
   }
 
   .book-spread {
@@ -143,6 +161,7 @@
     min-height: 0;
     display: flex;
     position: relative;
+    z-index: 1;
     overflow: visible;
   }
 
@@ -250,9 +269,9 @@
       2px 2px 0 #F1EFE7,
       3px 3px 0 #CFCBC0,
       5px 4px 0 #EAE7DE,
-      6px 6px 0 #1C2E4A,
-      6px -2px 0 #1C2E4A,
-      0 6px 0 #1C2E4A,
+      6px 6px 0 var(--vellum-navy-deep),
+      6px -2px 0 var(--vellum-navy-deep),
+      0 6px 0 var(--vellum-navy-deep),
       12px 18px 34px rgba(10, 5, 2, 0.56),
       4px 8px 14px rgba(10, 5, 2, 0.34);
   }
@@ -284,8 +303,8 @@
     font-size: 11px;
     font-style: italic;
     letter-spacing: 0.04em;
-    color: rgba(74, 58, 38, 0.68);
-    border-top: 1px solid rgba(130, 106, 74, 0.14);
+    color: var(--ink-muted);
+    border-top: 1px solid rgba(165, 138, 97, 0.22);
     user-select: none;
     z-index: 2;
   }
@@ -293,8 +312,8 @@
   .book-folio-right {
     text-align: right;
     padding-left: 40px;
-    color: rgba(54, 78, 114, 0.72);
-    border-top-color: rgba(68, 134, 214, 0.16);
+    color: var(--ink-muted);
+    border-top-color: rgba(165, 138, 97, 0.22);
   }
 
   /* Lado esquerdo: PDF fundido diretamente ao papel da página */
@@ -374,12 +393,12 @@
       linear-gradient(
         90deg,
         transparent 52px,
-        rgba(218, 86, 102, 0.50) 52px,
-        rgba(218, 86, 102, 0.50) 53.4px,
+        var(--paper-margin-line) 52px,
+        var(--paper-margin-line) 53.4px,
         transparent 53.4px,
         transparent 56px,
-        rgba(218, 86, 102, 0.22) 56px,
-        rgba(218, 86, 102, 0.22) 57px,
+        rgba(113, 59, 73, 0.14) 56px,
+        rgba(113, 59, 73, 0.14) 57px,
         transparent 57px
       ),
       var(--caderno-bg-svg);
@@ -387,16 +406,16 @@
     background-repeat: no-repeat, repeat;
   }
   .book-page-right .paper.paper-caderno .doc-header {
-    background: #FCFBF7;
+    background: var(--vellum-ivory-paper);
     margin: 0 -32px 0 -18px;
     padding: 20px 32px 14px 18px;
-    border-bottom: 1.5px solid rgba(68, 134, 214, 0.52);
+    border-bottom: 1.5px solid rgba(165, 138, 97, 0.55);
   }
   .book-page-right .paper.paper-quadriculado .doc-header {
     background: transparent;
   }
   .book-page-right .paper.paper-noturno {
-    background: linear-gradient(180deg, #1B2C46 0%, #16243A 100%) !important;
+    background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%) !important;
     border-radius: 0 !important;
   }
 
@@ -485,7 +504,7 @@
     transform-origin: 0% 0%;
   }
   .textLayer ::selection {
-    background: rgba(94, 107, 156, 0.34);
+    background: var(--vellum-champagne-soft);
     color: transparent;
   }
 
@@ -556,6 +575,9 @@ body.focus-mode .workspace.book-desk {
 }
 body.focus-mode .focus-exit-pill {
   display: inline-flex;
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory);
+  border-color: var(--vellum-champagne);
 }
 
 @media print {

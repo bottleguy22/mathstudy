@@ -1,54 +1,4 @@
 
-  :root {
-    /* Paleta: Deep Lyon Blue, Dull Blue Violet, Ivory Buff, Khaki */
-    --lyon-deep: #132035;
-    --lyon-blue: #1C2E4A;
-    --lyon-mid: #253B5D;
-    --lyon-soft: #314B72;
-    --lyon-border: rgba(244, 237, 224, 0.14);
-
-    --blue-violet: #5E6B9C;
-    --blue-violet-dark: #4B5784;
-    --blue-violet-soft: #E6E8F3;
-    --blue-violet-line: #BCC2DC;
-    --blue-violet-light: #C6CCE2;
-
-    --ivory-bright: #FAF6EE;
-    --ivory-buff: #F4EDE0;
-    --ivory-warm: #EDE5D4;
-    --ivory-desk: #E2D9C6;
-    --ivory-desk-edge: #D7CCB5;
-    --ivory-border: #D2C7AE;
-
-    --khaki: #A6925A;
-    --khaki-rich: #8C7842;
-    --khaki-dark: #6D5C31;
-    --khaki-light: #C4B27D;
-    --khaki-soft: #EFE8D4;
-    --khaki-border: #D4C59B;
-
-    --ink: #1F2531;
-    --ink-muted: #585F6E;
-    --sage-bg: #E6ECE1;
-    --sage-ink: #2C4A2E;
-    --sage-line: #B8C7AE;
-    --umber-btn: #6F3D3B;
-    --umber-btn-hover: #834A47;
-
-    --paper-font: "EB Garamond", "STIX Two Text", Georgia, serif;
-    --paper-heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
-    --paper-weight: 400;
-    --paper-size: 17.5px;
-    --caderno-line: 32px;
-    --caderno-rule-y: 25px;
-    --caderno-rule-h: 1px;
-    --caderno-bg-svg: none;
-
-    --heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
-    --ui-font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
-    --mono-font: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
-  }
-
   * { box-sizing: border-box; }
 
   html, body {
@@ -93,14 +43,14 @@
     height: 100vh;
   }
 
-  /* Barra Superior — Deep Lyon Blue com filete Khaki */
+  /* Barra superior em azul-marinho com filete dourado antigo */
   .topbar {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 9px 16px;
-    background: linear-gradient(180deg, #16263F 0%, var(--lyon-blue) 100%);
-    border-bottom: 1.5px solid rgba(166, 146, 90, 0.45);
+    background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%);
+    border-bottom: 1px solid rgba(165, 138, 97, 0.55);
     box-shadow: 0 2px 12px rgba(10, 18, 32, 0.35);
     flex-shrink: 0;
     flex-wrap: wrap;
@@ -126,7 +76,7 @@
     font-family: var(--heading-font);
     font-size: 17px;
     font-weight: 700;
-    color: var(--khaki-light);
+    color: var(--vellum-gold);
     box-shadow: inset 0 1px 0 rgba(250, 246, 238, 0.15);
   }
 
@@ -198,11 +148,11 @@
   .btn-primary-lyon {
     background: var(--lyon-blue);
     color: var(--ivory-bright);
-    border-color: #142238;
+    border-color: var(--vellum-gold);
     box-shadow: 0 1px 3px rgba(28, 46, 74, 0.2);
   }
   .btn-primary-lyon:hover:not(:disabled) {
-    background: var(--lyon-mid);
+    background: var(--vellum-navy-deep);
     box-shadow: 0 3px 9px rgba(28, 46, 74, 0.25);
   }
 
@@ -218,14 +168,14 @@
   }
 
   .btn-khaki {
-    background: var(--khaki-rich);
+    background: var(--vellum-burgundy);
     color: var(--ivory-bright);
-    border-color: var(--khaki-dark);
-    box-shadow: 0 1px 3px rgba(109, 92, 49, 0.24);
+    border-color: rgba(216, 197, 163, 0.35);
+    box-shadow: 0 1px 3px rgba(89, 44, 56, 0.24);
   }
   .btn-khaki:hover:not(:disabled) {
-    background: #7A6736;
-    box-shadow: 0 3px 9px rgba(109, 92, 49, 0.3);
+    background: var(--vellum-burgundy-deep);
+    box-shadow: 0 3px 9px rgba(89, 44, 56, 0.3);
   }
 
   .btn-soft-paper {
@@ -234,7 +184,7 @@
     border-color: var(--ivory-border);
   }
   .btn-soft-paper:hover:not(:disabled) {
-    background: #FFFFFF;
+    background: #ECE2D0;
     border-color: var(--khaki);
   }
 
@@ -249,33 +199,33 @@
   }
 
   .btn-export {
-    background: rgba(94, 107, 156, 0.28);
+    background: var(--vellum-burgundy);
     color: var(--ivory-bright);
-    border-color: rgba(198, 204, 226, 0.35);
+    border-color: rgba(216, 197, 163, 0.35);
   }
   .btn-export:hover:not(:disabled) {
-    background: var(--blue-violet);
-    border-color: var(--blue-violet-light);
+    background: var(--vellum-burgundy-deep);
+    border-color: var(--vellum-champagne);
   }
 
   .btn-export-pdf {
-    background: rgba(166, 146, 90, 0.28);
+    background: var(--vellum-navy-soft);
     color: var(--ivory-bright);
-    border-color: rgba(196, 178, 125, 0.48);
+    border-color: var(--vellum-gold);
   }
   .btn-export-pdf:hover:not(:disabled) {
-    background: var(--khaki-rich);
-    border-color: var(--khaki-light);
+    background: var(--vellum-navy-deep);
+    border-color: var(--vellum-champagne);
   }
 
   .btn-danger {
-    background: rgba(111, 61, 59, 0.72);
-    color: #F6E6E2;
-    border-color: rgba(214, 158, 150, 0.3);
+    background: var(--vellum-burgundy);
+    color: var(--vellum-ivory);
+    border-color: rgba(216, 197, 163, 0.35);
   }
   .btn-danger:hover:not(:disabled) {
-    background: var(--umber-btn-hover);
-    border-color: rgba(214, 158, 150, 0.5);
+    background: var(--vellum-burgundy-deep);
+    border-color: var(--vellum-champagne);
   }
 
   .btn-icon {
@@ -558,29 +508,29 @@
     max-width: 794px;
     min-height: 1123px;
     padding: 0 36px 56px 76px;
-    color: #1A2B4C;
+    color: var(--ink);
     border-radius: 3px 6px 6px 3px;
-    border: 1px solid #CDD5E0;
-    background-color: #FCFBF6;
+    border: 1px solid var(--vellum-champagne);
+    background-color: var(--vellum-ivory-paper);
     background-origin: padding-box;
     background-attachment: local;
     background-image:
       radial-gradient(
         circle at 20px calc(var(--caderno-line) * 0.5),
-        #DED6C3 0px,
-        #DED6C3 4.3px,
-        rgba(28, 46, 74, 0.22) 4.8px,
+        var(--vellum-champagne) 0px,
+        var(--vellum-champagne) 4.3px,
+        rgba(38, 59, 85, 0.22) 4.8px,
         transparent 5.6px
       ),
       linear-gradient(
         90deg,
         transparent 54px,
-        rgba(214, 78, 92, 0.52) 54px,
-        rgba(214, 78, 92, 0.52) 55.5px,
+        var(--paper-margin-line) 54px,
+        var(--paper-margin-line) 55.5px,
         transparent 55.5px,
         transparent 58px,
-        rgba(214, 78, 92, 0.22) 58px,
-        rgba(214, 78, 92, 0.22) 59px,
+        rgba(113, 59, 73, 0.14) 58px,
+        rgba(113, 59, 73, 0.14) 59px,
         transparent 59px
       ),
       var(--caderno-bg-svg);
@@ -595,19 +545,19 @@
   }
 
   .paper.paper-caderno .doc-header {
-    background: #FCFBF6;
+    background: var(--vellum-ivory-paper);
     margin: 0 -36px 0 -16px;
     padding: 26px 36px 16px 16px;
-    border-bottom: 2px solid rgba(68, 134, 214, 0.55);
+    border-bottom: 2px solid rgba(165, 138, 97, 0.55);
     border-top-right-radius: 5px;
   }
   .paper.paper-caderno .doc-header::after {
-    background: rgba(68, 134, 214, 0.26);
+    background: var(--vellum-gold-soft);
     bottom: -5px;
   }
-  .paper.paper-caderno .doc-kicker { color: #3E6FAE; }
-  .paper.paper-caderno .doc-header h1 { color: #143266; }
-  .paper.paper-caderno .doc-header .subtitle { color: #3D5B8A; }
+  .paper.paper-caderno .doc-kicker { color: var(--vellum-navy); }
+  .paper.paper-caderno .doc-header h1 { color: var(--vellum-navy); }
+  .paper.paper-caderno .doc-header .subtitle { color: var(--ink-muted); }
 
   .paper.paper-caderno #notebook-content,
   .paper.paper-caderno .entry,
@@ -631,7 +581,7 @@
     right: 0;
     height: 0;
     bottom: calc(var(--caderno-line) - var(--caderno-rule-y) - var(--caderno-rule-h));
-    border-bottom: 1px dashed rgba(68, 134, 214, 0.45);
+    border-bottom: 1px dashed var(--paper-rule);
     pointer-events: none;
   }
   .paper.paper-caderno .entry:last-child::after { display: none; }
@@ -643,7 +593,7 @@
   }
   .paper.paper-caderno .entry .crop-preview {
     background: #FFFFFF;
-    border: 1px solid rgba(68, 134, 214, 0.30);
+    border: 1px solid var(--vellum-gold-soft);
     box-shadow: 0 3px 10px rgba(26, 43, 76, 0.09);
     margin: 0;
   }
@@ -748,7 +698,7 @@
     );
   }
 
-  .paper.paper-caderno strong { color: #0F1E3A; font-weight: 700; }
+  .paper.paper-caderno strong { color: var(--accent-burgundy); font-weight: 700; }
   .paper.paper-caderno sup, .paper.paper-caderno sub { line-height: 0; }
   .paper.paper-caderno code {
     background: rgba(68, 134, 214, 0.11);
@@ -2134,7 +2084,7 @@
 }
 .welcome-eyebrow {
   margin: 0 0 5px;
-  color: var(--khaki-rich);
+  color: var(--vellum-navy);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;

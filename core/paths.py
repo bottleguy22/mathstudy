@@ -5,7 +5,9 @@ import shutil
 import sys
 from pathlib import Path
 
-APP_NAME = "MathStudyStudio"
+APP_NAME = "Vellum"
+LEGACY_APP_NAME = "MathStudyStudio"
+LEGACY_MIGRATION_MARKER = ".vellum-legacy-migration-v1"
 
 
 def is_frozen() -> bool:
@@ -21,6 +23,24 @@ def get_resource_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
+def _copy_missing_tree(source: Path, destination: Path) -> None:
+    if source.is_symlink() or not source.exists():
+        return
+    if source.is_file():
+        if not destination.exists() and not destination.is_symlink():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+        return
+    if not source.is_dir():
+        return
+
+    destination.mkdir(parents=True, exist_ok=True)
+    for item in source.iterdir():
+        if item.is_symlink():
+            continue
+        _copy_missing_tree(item, destination / item.name)
+
+
 def get_user_data_dir() -> Path:
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
@@ -32,6 +52,14 @@ def get_user_data_dir() -> Path:
         data_dir = Path(base) / APP_NAME
 
     data_dir.mkdir(parents=True, exist_ok=True)
+    migration_marker = data_dir / LEGACY_MIGRATION_MARKER
+    if not migration_marker.exists():
+        _copy_missing_tree(data_dir.parent / LEGACY_APP_NAME, data_dir)
+        _copy_missing_tree(
+            data_dir.parent / f"{LEGACY_APP_NAME}_AppProfile",
+            data_dir / "AppProfile",
+        )
+        migration_marker.write_text("complete\n", encoding="utf-8")
     return data_dir
 
 

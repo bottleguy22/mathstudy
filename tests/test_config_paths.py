@@ -12,6 +12,34 @@ from core.config import AppConfig
 
 
 class ConfigPathTests(unittest.TestCase):
+    def test_legacy_app_data_is_copied_without_overwriting_vellum_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            local_app_data = Path(temp_dir) / "local"
+            legacy_dir = local_app_data / "MathStudyStudio"
+            legacy_profile_dir = local_app_data / "MathStudyStudio_AppProfile"
+            vellum_dir = local_app_data / "Vellum"
+            legacy_dir.mkdir(parents=True)
+            legacy_profile_dir.mkdir()
+            vellum_dir.mkdir(parents=True)
+            (legacy_dir / "config.json").write_text('{"provider": "ollama"}', encoding="utf-8")
+            (legacy_dir / "app.log").write_text("legacy", encoding="utf-8")
+            (legacy_profile_dir / "Preferences").write_text("profile", encoding="utf-8")
+            (vellum_dir / "config.json").write_text('{"provider": "gemini_web"}', encoding="utf-8")
+
+            with patch.dict(os.environ, {"LOCALAPPDATA": str(local_app_data)}):
+                data_dir = paths.get_user_data_dir()
+
+            self.assertEqual(data_dir, vellum_dir)
+            self.assertEqual(
+                json.loads((vellum_dir / "config.json").read_text(encoding="utf-8"))["provider"],
+                "gemini_web",
+            )
+            self.assertEqual((vellum_dir / "app.log").read_text(encoding="utf-8"), "legacy")
+            self.assertEqual((vellum_dir / "AppProfile" / "Preferences").read_text(encoding="utf-8"), "profile")
+            (legacy_dir / "app.log").write_text("changed later", encoding="utf-8")
+            paths.get_user_data_dir()
+            self.assertEqual((vellum_dir / "app.log").read_text(encoding="utf-8"), "legacy")
+
     def test_frozen_resource_root_uses_pyinstaller_bundle_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             with (

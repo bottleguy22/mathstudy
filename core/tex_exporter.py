@@ -147,7 +147,7 @@ def export_session_to_tex(sections: list[dict], pdf_name: str = "Estudo") -> str
 \linespread{{1.14}}
 
 \title{{\color{{lyonblue}}\textbf{{Caderno de Estudo}}\\[0.35em]\large\itshape\color{{blueviolet}}{safe_pdf_name}}}
-\author{{\color{{inktext}}MathStudy Studio}}
+\author{{\color{{inktext}}Vellum}}
 \date{{\small\color{{khaki}}{now}}}
 
 \begin{{document}}

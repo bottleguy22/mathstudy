@@ -1,9 +1,9 @@
 @echo off
 cd /d "%~dp0"
-title MathStudy Studio v3 - Servidor Local
+title Vellum - Servidor Local
 
 echo ========================================================
-echo      MathStudy Studio v3 (Sem erro de DLL / Anaconda)
+echo      Vellum (Sem erro de DLL / Anaconda)
 echo ========================================================
 echo Pasta atual: %CD%
 echo.
@@ -48,14 +48,14 @@ echo [2/3] Verificando bibliotecas leves (google-genai e markdown)...
 if not "%errorlevel%"=="0" goto :erro_pip
 
 echo.
-echo [3/3] Iniciando MathStudy Studio v3...
+echo [3/3] Iniciando Vellum...
 echo (Mantenha esta janela aberta enquanto estiver usando o app)
 echo.
 ".venv\Scripts\python.exe" main.py
 if not "%errorlevel%"=="0" goto :erro_app
 
 echo.
-echo MathStudy Studio encerrado normalmente.
+echo Vellum encerrado normalmente.
 goto :fim
 
 :erro_venv

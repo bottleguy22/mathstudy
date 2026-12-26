@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MathStudy Studio | Caderno de Estudos | Lean 4</title>
+<title>Vellum — Leitura, caderno e IA em um só fluxo.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,127 +13,134 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <link rel="stylesheet" href="/css/studio.css" />
 <link rel="stylesheet" href="/css/book.css" />
+<link rel="stylesheet" href="/css/vellum-theme.css" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg" />
 <link rel="apple-touch-icon" href="/icon-256.png" />
 <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#132035" />
+<meta name="theme-color" content="#263B55" />
 </head>
 <body>
 <div class="app-shell">
   <div class="topbar">
-    <div class="brand-wrap">
-      <span class="brand-mark">∫</span>
-      <span class="brand">MathStudy Studio</span>
-      <span class="brand-sub">Atelier</span>
+    <div class="vellum-brand" title="Vellum">
+      <span class="vellum-monogram" aria-hidden="true">V</span>
+      <span class="vellum-brand-text">
+        <span class="vellum-wordmark">VELLUM</span>
+        <span class="vellum-tagline" data-i18n="app.tagline">Leitura, caderno e IA em um só fluxo.</span>
+      </span>
     </div>
     <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" style="display:none" />
-    <button class="btn-ivory" id="btn-open-pdf">Abrir PDF</button>
+    <button class="btn-ivory" id="btn-open-pdf" data-i18n="topbar.openPdf">Abrir PDF</button>
     <div class="prov-quick-wrap">
-      <button class="provider-badge" id="btn-provider-badge" title="Clique para trocar entre IA Local, API ou Conta Web">
+      <button class="provider-badge" id="btn-provider-badge" title="Clique para trocar entre IA Local, API ou Conta Web" data-i18n-title="topbar.providerTitle">
         <span class="prov-dot"></span>
         <span id="provider-badge-text">Ollama · auto</span>
       </button>
       <div class="prov-quick-menu" id="prov-quick-menu"></div>
     </div>
-    <button class="btn-lyon" id="btn-settings">⚙ Configurações</button>
-    <button class="btn-lyon btn-icon" id="btn-focus-mode" title="Modo Foco: esconder barras (atalho F)">📖</button>
+    <div class="lang-toggle" role="group" title="Idioma da interface" aria-label="Idioma da interface" data-i18n-title="language.title" data-i18n-aria-label="language.aria">
+      <button type="button" class="lang-toggle-btn" data-set-lang="pt" aria-pressed="false">PT</button>
+      <button type="button" class="lang-toggle-btn" data-set-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="btn-lyon" id="btn-settings" data-i18n="topbar.settings">⚙ Configurações</button>
+    <button class="btn-lyon btn-icon" id="btn-focus-mode" title="Modo Foco: esconder barras (atalho F)" data-i18n-title="topbar.focusTitle">📖</button>
     <div class="spacer"></div>
-    <button class="btn-export-pdf" id="btn-export-pdf" title="Exportar caderno atual para arquivo PDF (A4)">Exportar PDF</button>
-    <button class="btn-export" id="btn-export-tex" title="Exportar código-fonte LaTeX">Exportar .tex</button>
-    <button class="btn-danger" id="btn-clear">Limpar</button>
+    <button class="btn-export-pdf" id="btn-export-pdf" title="Exportar caderno atual para arquivo PDF (A4)" data-i18n-title="topbar.exportPdfTitle" data-i18n="topbar.exportPdf">Exportar PDF</button>
+    <button class="btn-export" id="btn-export-tex" title="Exportar código-fonte LaTeX" data-i18n-title="topbar.exportTexTitle" data-i18n="topbar.exportTex">Exportar .tex</button>
+    <button class="btn-danger" id="btn-clear" data-i18n="topbar.clear">Limpar</button>
   </div>
 
   <!-- Faixa superior compacta com controles atuais (mantendo as canetas como estão) -->
   <div class="controls-dock">
     <div class="stage-bar">
-      <button class="btn-primary-lyon" id="btn-explain">1. Explicar</button>
-      <button class="btn-violet" id="btn-formalize">2. Formalizar &amp; Limites</button>
-      <button class="btn-khaki" id="btn-lean">3. Provar em Lean 4</button>
-      <button class="btn-soft-paper" id="btn-lean-web" disabled title="Abrir prova no Lean 4 Web">Lean Web</button>
-      <button class="btn-ghost-paper" id="btn-copy-lean" disabled title="Copiar código Lean 4">Copiar Lean</button>
+      <button class="btn-primary-lyon" id="btn-explain" data-i18n="workflow.explain">1. Explicar</button>
+      <button class="btn-violet" id="btn-formalize" data-i18n="workflow.formalize">2. Formalizar &amp; Limites</button>
+      <button class="btn-khaki" id="btn-lean" data-i18n="workflow.lean">3. Provar em Lean 4</button>
+      <button class="btn-soft-paper" id="btn-lean-web" disabled title="Abrir prova no Lean 4 Web" data-i18n-title="workflow.leanWebTitle" data-i18n="workflow.leanWeb">Lean Web</button>
+      <button class="btn-ghost-paper" id="btn-copy-lean" disabled title="Copiar código Lean 4" data-i18n-title="workflow.copyLeanTitle" data-i18n="workflow.copyLean">Copiar Lean</button>
 
-      <div class="typography-controls" title="Personalize o papel, a fonte e o zoom da folha">
-        <select id="sel-paper-theme" aria-label="Papel de fundo" title="Escolher papel de fundo">
-          <option value="caderno">Caderno A4 (Linhas Azuis)</option>
-          <option value="ivory">Ivory Buff (Monografia)</option>
-          <option value="a4-liso">A4 Branco Liso</option>
-          <option value="quadriculado">A4 Quadriculado</option>
-          <option value="pontilhado">A4 Pontilhado</option>
-          <option value="noturno">Noturno (Deep Lyon)</option>
+      <div class="typography-controls" title="Personalize o papel, a fonte e o zoom da folha" data-i18n-title="paper.controlsTitle">
+        <select id="sel-paper-theme" aria-label="Papel de fundo" title="Escolher papel de fundo" data-i18n-title="paper.themeTitle" data-i18n-aria-label="paper.themeLabel">
+          <option value="caderno" data-i18n="paper.themeNotebook">Caderno A4 (Linhas Azuis)</option>
+          <option value="ivory" data-i18n="paper.themeIvory">Ivory Buff (Monografia)</option>
+          <option value="a4-liso" data-i18n="paper.themePlain">A4 Branco Liso</option>
+          <option value="quadriculado" data-i18n="paper.themeGrid">A4 Quadriculado</option>
+          <option value="pontilhado" data-i18n="paper.themeDots">A4 Pontilhado</option>
+          <option value="noturno" data-i18n="paper.themeNight">Noturno (Deep Lyon)</option>
         </select>
         <span class="ctrl-sep"></span>
-        <select id="sel-paper-font" aria-label="Fonte do caderno" title="Escolher fonte do caderno">
+        <select id="sel-paper-font" aria-label="Fonte do caderno" title="Escolher fonte do caderno" data-i18n-title="paper.fontTitle" data-i18n-aria-label="paper.fontLabel">
           <option value="garamond">EB Garamond</option>
           <option value="stix">STIX Two</option>
           <option value="cormorant">Cormorant Garamond</option>
           <option value="baskerville">Baskerville</option>
           <option value="sans">Source Sans 3</option>
         </select>
-        <button type="button" class="font-btn" id="btn-font-dec" title="Diminuir letra">A−</button>
+        <button type="button" class="font-btn" id="btn-font-dec" title="Diminuir letra" data-i18n-title="paper.smallerTitle">A−</button>
         <span class="zoom-readout" id="font-size-label" style="min-width:34px;">17px</span>
-        <button type="button" class="font-btn" id="btn-font-inc" title="Aumentar letra">A+</button>
+        <button type="button" class="font-btn" id="btn-font-inc" title="Aumentar letra" data-i18n-title="paper.largerTitle">A+</button>
         <span class="ctrl-sep"></span>
-        <button type="button" class="font-btn" id="btn-paper-zoom-out" title="Reduzir zoom da folha">−</button>
+        <button type="button" class="font-btn" id="btn-paper-zoom-out" title="Reduzir zoom da folha" data-i18n-title="paper.zoomOutTitle">−</button>
         <span class="zoom-readout" id="paper-zoom-label">100%</span>
-        <button type="button" class="font-btn" id="btn-paper-zoom-in" title="Aumentar zoom da folha">+</button>
-        <button type="button" class="font-btn" id="btn-paper-zoom-fit" title="Ajustar folha A4 à largura do painel">Ajustar</button>
+        <button type="button" class="font-btn" id="btn-paper-zoom-in" title="Aumentar zoom da folha" data-i18n-title="paper.zoomInTitle">+</button>
+        <button type="button" class="font-btn" id="btn-paper-zoom-fit" title="Ajustar folha A4 à largura do painel" data-i18n-title="paper.zoomFitTitle" data-i18n="common.fit">Ajustar</button>
       </div>
     </div>
 
     <div class="dock-split-bar">
       <div class="pdf-toolbar">
-        <button class="btn-lyon btn-icon" id="btn-prev" disabled title="Página anterior">◀</button>
-        <span>Pág.</span>
+        <button class="btn-lyon btn-icon" id="btn-prev" disabled title="Página anterior" data-i18n-title="pdf.previousTitle">◀</button>
+        <span data-i18n="pdf.pageLabel">Pág.</span>
         <input type="number" id="page-input" min="1" value="1" disabled />
         <span id="page-total">/ 0</span>
         <button class="btn-lyon btn-icon" id="btn-next" disabled title="Próxima página">▶</button>
         <span class="ctrl-sep"></span>
-        <span>PDF</span>
-        <button class="btn-lyon btn-icon" id="btn-zoom-out" disabled title="Diminuir zoom">−</button>
+        <span data-i18n="pdf.label">PDF</span>
+        <button class="btn-lyon btn-icon" id="btn-zoom-out" disabled title="Diminuir zoom" data-i18n-title="pdf.zoomOutTitle">−</button>
         <span id="zoom-label" style="min-width:42px; text-align:center; font-weight:600;">100%</span>
-        <button class="btn-lyon btn-icon" id="btn-zoom-in" disabled title="Aumentar zoom">+</button>
-        <button class="btn-lyon btn-icon" id="btn-pdf-fit" disabled title="Ajustar página à largura do painel">Ajustar</button>
+        <button class="btn-lyon btn-icon" id="btn-zoom-in" disabled title="Aumentar zoom" data-i18n-title="pdf.zoomInTitle">+</button>
+        <button class="btn-lyon btn-icon" id="btn-pdf-fit" disabled title="Ajustar página à largura do painel" data-i18n-title="pdf.fitTitle" data-i18n="common.fit">Ajustar</button>
         <span class="ctrl-sep"></span>
-        <select id="sel-pdf-mode" title="Modo de captura no PDF" style="border:1px solid var(--ivory-border);border-radius:6px;padding:3px 6px;font-size:12px;font-weight:600;color:var(--lyon-blue);background:#fff;cursor:pointer;">
-          <option value="auto">✨ Auto (Texto/Foto)</option>
-          <option value="text">🔤 Selecionar Texto</option>
-          <option value="image">✂️ Recortar Foto</option>
+        <select id="sel-pdf-mode" title="Modo de captura no PDF" data-i18n-title="pdf.modeTitle" style="border:1px solid var(--ivory-border);border-radius:6px;padding:3px 6px;font-size:12px;font-weight:600;color:var(--lyon-blue);background:#fff;cursor:pointer;">
+          <option value="auto" data-i18n="pdf.modeAuto">✨ Auto (Texto/Foto)</option>
+          <option value="text" data-i18n="pdf.modeText">🔤 Selecionar Texto</option>
+          <option value="image" data-i18n="pdf.modeImage">✂️ Recortar Foto</option>
         </select>
-        <button type="button" class="btn-lyon btn-icon btn-scan-clean" id="btn-scan-clean" title="Clarear fundo cinza de livros escaneados">☀ Scan</button>
+        <button type="button" class="btn-lyon btn-icon btn-scan-clean" id="btn-scan-clean" title="Clarear fundo cinza de livros escaneados" data-i18n-title="pdf.scanTitle">☀ Scan</button>
       </div>
 
       <div class="notebook-tools-bar" id="notebook-tools-bar">
-        <div class="tool-group" title="Ferramenta ativa no caderno">
-          <button type="button" class="tool-btn active" id="tool-cursor" data-nb-tool="cursor">🖱 Cursor</button>
-          <button type="button" class="tool-btn" id="tool-pen" data-nb-tool="pen">✏️ Caneta</button>
-          <button type="button" class="tool-btn" id="tool-highlighter" data-nb-tool="highlighter">🖍 Destacar</button>
-          <button type="button" class="tool-btn" id="tool-eraser" data-nb-tool="eraser">⌫ Borracha</button>
-          <button type="button" class="tool-btn" id="tool-type" data-nb-tool="type">T Digitar</button>
-          <button type="button" class="tool-btn" id="tool-area" data-nb-tool="area">⬚ Mover Área</button>
+        <div class="tool-group" title="Ferramenta ativa no caderno" data-i18n-title="tools.activeTitle">
+          <button type="button" class="tool-btn active" id="tool-cursor" data-nb-tool="cursor" data-i18n="tools.cursor">🖱 Cursor</button>
+          <button type="button" class="tool-btn" id="tool-pen" data-nb-tool="pen" data-i18n="tools.pen">✏️ Caneta</button>
+          <button type="button" class="tool-btn" id="tool-highlighter" data-nb-tool="highlighter" data-i18n="tools.highlighter">🖍 Destacar</button>
+          <button type="button" class="tool-btn" id="tool-eraser" data-nb-tool="eraser" data-i18n="tools.eraser">⌫ Borracha</button>
+          <button type="button" class="tool-btn" id="tool-type" data-nb-tool="type" data-i18n="tools.type">T Digitar</button>
+          <button type="button" class="tool-btn" id="tool-area" data-nb-tool="area" data-i18n="tools.area">⬚ Mover Área</button>
         </div>
 
-        <div class="tool-group" title="Cor e espessura da caneta">
-          <button type="button" class="color-swatch active" data-pen-color="#1B4B9C" style="background:#1B4B9C;" title="Azul caneta"></button>
-          <button type="button" class="color-swatch" data-pen-color="#1F2531" style="background:#1F2531;" title="Preto"></button>
-          <button type="button" class="color-swatch" data-pen-color="#C23B3B" style="background:#C23B3B;" title="Vermelho"></button>
-          <button type="button" class="color-swatch" data-pen-color="#2A7B4F" style="background:#2A7B4F;" title="Verde"></button>
+        <div class="tool-group" title="Cor e espessura da caneta" data-i18n-title="tools.penStyleTitle">
+          <button type="button" class="color-swatch active" data-pen-color="#1B4B9C" style="background:#1B4B9C;" title="Azul caneta" data-i18n-title="tools.blueTitle"></button>
+          <button type="button" class="color-swatch" data-pen-color="#1F2531" style="background:#1F2531;" title="Preto" data-i18n-title="tools.blackTitle"></button>
+          <button type="button" class="color-swatch" data-pen-color="#C23B3B" style="background:#C23B3B;" title="Vermelho" data-i18n-title="tools.redTitle"></button>
+          <button type="button" class="color-swatch" data-pen-color="#2A7B4F" style="background:#2A7B4F;" title="Verde" data-i18n-title="tools.greenTitle"></button>
           <span class="ctrl-sep"></span>
-          <input type="range" class="pen-width-slider" id="pen-width" min="1.5" max="9" step="0.5" value="2.5" title="Espessura do traço" />
+          <input type="range" class="pen-width-slider" id="pen-width" min="1.5" max="9" step="0.5" value="2.5" title="Espessura do traço" data-i18n-title="tools.widthTitle" />
         </div>
 
         <div class="tool-group">
-          <button type="button" class="tool-btn" id="btn-add-note" title="Inserir bloco de texto editável no caderno">+ Nota</button>
-          <button type="button" class="tool-btn" id="btn-ink-undo" title="Desfazer último traço ou movimento (Ctrl+Z)">↶ Desfazer</button>
-          <button type="button" class="tool-btn" id="btn-ink-clear" title="Apagar todos os rabiscos de caneta">🗑 Traços</button>
+          <button type="button" class="tool-btn" id="btn-add-note" title="Inserir bloco de texto editável no caderno" data-i18n-title="tools.addNoteTitle" data-i18n="tools.addNote">+ Nota</button>
+          <button type="button" class="tool-btn" id="btn-ink-undo" title="Desfazer último traço ou movimento (Ctrl+Z)" data-i18n-title="tools.undoTitle" data-i18n="tools.undo">↶ Desfazer</button>
+          <button type="button" class="tool-btn" id="btn-ink-clear" title="Apagar todos os rabiscos de caneta" data-i18n-title="tools.clearInkTitle" data-i18n="tools.clearInk">🗑 Traços</button>
         </div>
       </div>
     </div>
 
     <div class="web-mode-banner" id="web-mode-banner">
-      <span id="web-mode-banner-text">Modo Conta Web (Sem API) ativo — recorte o PDF para gerar o cartão de cópia/cola.</span>
-      <button type="button" id="btn-exit-web-mode">Trocar motor</button>
+      <span id="web-mode-banner-text" data-i18n="web.banner">Modo Conta Web (Sem API) ativo — recorte o PDF para gerar o cartão de cópia/cola.</span>
+      <button type="button" id="btn-exit-web-mode" data-i18n="web.switchEngine">Trocar motor</button>
     </div>
   </div>
 
@@ -148,9 +155,9 @@
             <div class="pdf-scroll" id="pdf-dropzone">
               <div class="pdf-empty" id="pdf-empty">
                 <div class="pdf-empty-icon">∂</div>
-                <h3>Abra seu livro de Cálculo ou Física</h3>
-                <p>Escolha um arquivo pelo botão abaixo ou <b>arraste o PDF</b> diretamente para esta página.</p>
-                <button class="btn-violet" id="btn-open-pdf-2">Escolher Livro PDF</button>
+                <h3 data-i18n="pdf.emptyTitle">Abra seu livro de Cálculo ou Física</h3>
+                <p data-i18n="pdf.emptyDescription">Escolha um arquivo pelo botão abaixo ou arraste o PDF diretamente para esta página.</p>
+                <button class="btn-violet" id="btn-open-pdf-2" data-i18n="pdf.chooseBook">Escolher Livro PDF</button>
               </div>
               <div class="canvas-stage" id="canvas-stage">
                 <canvas id="pdf-canvas"></canvas>
@@ -160,11 +167,11 @@
                 </div>
               </div>
             </div>
-            <div class="book-folio book-folio-left">Livro · PDF — arraste um retângulo sobre a fórmula (Ctrl + scroll para zoom)</div>
+            <div class="book-folio book-folio-left" data-i18n="book.pdfFolio">Livro · PDF — arraste um retângulo sobre a fórmula (Ctrl + scroll para zoom)</div>
           </div>
 
           <!-- Vinco central (continua arrastável) -->
-          <div class="resizer book-spine" id="resizer" title="Arraste para ajustar a proporção das páginas"></div>
+          <div class="resizer book-spine" id="resizer" title="Arraste para ajustar a proporção das páginas" data-i18n-title="book.resizerTitle"></div>
 
           <!-- Página direita: Caderno de IA -->
           <div class="right-pane book-page book-page-right">
@@ -172,20 +179,20 @@
               <div class="paper-zoom-stage" id="paper-zoom-stage">
                 <div class="paper paper-caderno" id="paper-sheet">
                   <div class="doc-header">
-                    <div class="doc-kicker">Caderno de Estudos</div>
-                    <h1>Notas de Cálculo, Física &amp; Demonstrações</h1>
-                    <div class="subtitle">Explicação Intuitiva &middot; Formalização &amp; Limites do Argumento &middot; Verificação em Lean 4</div>
+                    <div class="doc-kicker" data-i18n="book.notebookTitle">Caderno de Estudos</div>
+                    <h1 data-i18n="book.heading">Notas de Cálculo, Física &amp; Demonstrações</h1>
+                    <div class="subtitle" data-i18n="book.subtitle">Explicação Intuitiva &middot; Formalização &amp; Limites do Argumento &middot; Verificação em Lean 4</div>
                   </div>
                   <div id="notebook-content">
                     <div class="empty-state">
                       <div class="empty-ornament">❦</div>
-                      <h2>Pronto para iniciar sua leitura</h2>
-                      <p class="empty-lead">Selecione qualquer teorema, dedução ou passagem do livro à esquerda para compor sua página de estudo em LaTeX.</p>
+                      <h2 data-i18n="book.ready">Pronto para iniciar sua leitura</h2>
+                      <p class="empty-lead" data-i18n="book.readyDescription">Selecione qualquer teorema, dedução ou passagem do livro à esquerda para compor sua página de estudo em LaTeX.</p>
                       <ol class="step-list">
-                        <li>Clique em <b>⚙ Configurações</b> no topo para escolher entre IA Local, Conta via API ou Conta Web.</li>
-                        <li>Abra seu livro em PDF na página da esquerda.</li>
-                        <li><b>Clique e arraste</b> um retângulo sobre a fórmula ou teorema que deseja estudar.</li>
-                        <li>Use as <b>canetas</b>, o modo <b>T Digitar</b> ou <b>⬚ Mover Área</b> para anotar e reorganizar seu caderno.</li>
+                        <li data-i18n="book.step1">Clique em ⚙ Configurações no topo para escolher entre IA Local, Conta via API ou Conta Web.</li>
+                        <li data-i18n="book.step2">Abra seu livro em PDF na página da esquerda.</li>
+                        <li data-i18n="book.step3">Clique e arraste um retângulo sobre a fórmula ou teorema que deseja estudar.</li>
+                        <li data-i18n="book.step4">Use as canetas, o modo T Digitar ou ⬚ Mover Área para anotar e reorganizar seu caderno.</li>
                       </ol>
                     </div>
                   </div>
@@ -196,7 +203,7 @@
                 </div>
               </div>
             </div>
-            <div class="book-folio book-folio-right">Caderno de Estudos · IA</div>
+            <div class="book-folio book-folio-right" data-i18n="book.folio">Caderno de Estudos · IA</div>
           </div>
 
         </div>
@@ -205,16 +212,16 @@
       <!-- Barra de dúvida e resposta fininha, abaixo da página direita -->
       <div class="book-ask-row">
         <div class="ask-bar">
-          <input type="text" id="txt-question" placeholder="Dúvida específica sobre o trecho selecionado? Digite aqui e aperte Enter..." />
-          <button class="btn-violet" id="btn-ask">Perguntar</button>
+          <input type="text" id="txt-question" placeholder="Dúvida específica sobre o trecho selecionado? Digite aqui e aperte Enter..." data-i18n-placeholder="question.placeholder" />
+          <button class="btn-violet" id="btn-ask" data-i18n="question.ask">Perguntar</button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="statusbar">
-    <span id="status-left">Pronto.</span>
-    <span id="status-right" class="status-pill"><span class="status-dot"></span><span id="status-right-text">Servidor local ativo</span></span>
+    <span id="status-left" data-i18n="status.ready">Pronto.</span>
+    <span id="status-right" class="status-pill"><span class="status-dot"></span><span id="status-right-text" data-i18n="status.serverActive">Servidor local ativo</span></span>
   </div>
 </div>
 
@@ -222,52 +229,52 @@
   <section class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
     <header class="welcome-head">
       <div>
-        <p class="welcome-eyebrow">MATHSTUDY STUDIO</p>
-        <h2 id="welcome-title">Vamos preparar seu espaço de estudos</h2>
-        <p>Escolha como prefere usar a IA. Você pode mudar isso depois nas configurações.</p>
+        <p class="welcome-eyebrow" data-i18n="welcome.eyebrow">VELLUM</p>
+        <h2 id="welcome-title" data-i18n="welcome.title">Vamos preparar seu espaço de estudos</h2>
+        <p data-i18n="welcome.description">Escolha como prefere usar a IA. Você pode mudar isso depois nas configurações.</p>
       </div>
     </header>
     <div class="welcome-cards">
       <article class="welcome-card">
         <span class="welcome-card-icon">✨</span>
-        <h3>Começar grátis agora</h3>
-        <p>Use uma conta que já acessa no navegador, sem chave de API.</p>
-        <label for="welcome-web-service">Qual site você usa?</label>
+        <h3 data-i18n="welcome.freeTitle">Começar grátis agora</h3>
+        <p data-i18n="welcome.freeDescription">Use uma conta que já acessa no navegador, sem chave de API.</p>
+        <label for="welcome-web-service" data-i18n="welcome.siteLabel">Qual site você usa?</label>
         <select id="welcome-web-service">
           <option value="gemini_web">Gemini</option>
           <option value="chatgpt_web">ChatGPT</option>
           <option value="claude_web">Claude</option>
         </select>
-        <button type="button" class="welcome-primary" id="btn-welcome-web">Começar sem chave</button>
+        <button type="button" class="welcome-primary" id="btn-welcome-web" data-i18n="welcome.startNoKey">Começar sem chave</button>
         <div class="welcome-status" id="welcome-web-status" aria-live="polite"></div>
       </article>
 
       <article class="welcome-card">
         <span class="welcome-card-icon">🔑</span>
-        <h3>Conectar minha conta por API</h3>
-        <p>Requer uma chave da API. O modelo recomendado é configurado automaticamente.</p>
-        <label for="welcome-api-key">Chave Gemini API</label>
-        <input type="password" id="welcome-api-key" autocomplete="off" placeholder="Cole sua chave aqui" />
-        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Onde pegar minha chave gratuita (Google AI Studio)</a>
-        <button type="button" class="welcome-primary" id="btn-welcome-api">Testar e entrar</button>
+        <h3 data-i18n="welcome.apiTitle">Conectar minha conta por API</h3>
+        <p data-i18n="welcome.apiDescription">Requer uma chave da API. O modelo recomendado é configurado automaticamente.</p>
+        <label for="welcome-api-key" data-i18n="welcome.apiKeyLabel">Chave Gemini API</label>
+        <input type="password" id="welcome-api-key" autocomplete="off" placeholder="Cole sua chave aqui" data-i18n-placeholder="welcome.apiKeyPlaceholder" />
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" data-i18n="welcome.getKey">Onde pegar minha chave gratuita (Google AI Studio)</a>
+        <button type="button" class="welcome-primary" id="btn-welcome-api" data-i18n="welcome.testEnter">Testar e entrar</button>
         <div class="welcome-status" id="welcome-api-status" aria-live="polite"></div>
       </article>
 
       <article class="welcome-card">
         <span class="welcome-card-icon">💻</span>
-        <h3>Usar sem internet no meu PC</h3>
-        <p>A IA local roda no seu computador. O aplicativo verifica o Ollama automaticamente.</p>
-        <div class="welcome-status" id="welcome-local-status" aria-live="polite">Verificando Ollama...</div>
-        <a id="welcome-ollama-download" href="https://ollama.com/download" target="_blank" rel="noopener" hidden>Baixar Ollama para Windows</a>
-        <button type="button" class="welcome-secondary" id="btn-welcome-local-retry">Verificar Ollama novamente</button>
-        <button type="button" class="welcome-primary" id="btn-welcome-install-model" hidden>Instalar cérebro de estudos automaticamente</button>
+        <h3 data-i18n="welcome.localTitle">Usar sem internet no meu PC</h3>
+        <p data-i18n="welcome.localDescription">A IA local roda no seu computador. O aplicativo verifica o Ollama automaticamente.</p>
+        <div class="welcome-status" id="welcome-local-status" aria-live="polite" data-i18n="welcome.checkingOllama">Verificando Ollama...</div>
+        <a id="welcome-ollama-download" href="https://ollama.com/download" target="_blank" rel="noopener" hidden data-i18n="welcome.downloadOllama">Baixar Ollama para Windows</a>
+        <button type="button" class="welcome-secondary" id="btn-welcome-local-retry" data-i18n="welcome.retryOllama">Verificar Ollama novamente</button>
+        <button type="button" class="welcome-primary" id="btn-welcome-install-model" hidden data-i18n="welcome.installModel">Instalar cérebro de estudos automaticamente</button>
         <progress id="welcome-pull-progress" max="100" value="0" hidden></progress>
-        <button type="button" class="welcome-primary" id="btn-welcome-use-local" hidden>Usar esta IA local</button>
+        <button type="button" class="welcome-primary" id="btn-welcome-use-local" hidden data-i18n="welcome.useLocal">Usar esta IA local</button>
       </article>
     </div>
     <div class="welcome-footer">
-      <button type="button" class="btn-ghost-paper" id="btn-welcome-advanced">Abrir configurações avançadas</button>
-      <button type="button" class="btn-ghost-paper" id="btn-welcome-later">Configurar depois</button>
+      <button type="button" class="btn-ghost-paper" id="btn-welcome-advanced" data-i18n="welcome.advanced">Abrir configurações avançadas</button>
+      <button type="button" class="btn-ghost-paper" id="btn-welcome-later" data-i18n="welcome.later">Configurar depois</button>
     </div>
   </section>
 </div>
@@ -276,19 +283,19 @@
 <div class="modal-backdrop" id="settings-modal">
   <div class="modal">
     <div class="modal-head">
-      <h2>⚙ Provedores de IA &amp; Configurações</h2>
+      <h2 data-i18n="settings.title">⚙ Provedores de IA &amp; Configurações</h2>
     </div>
     <div class="modal-body">
       <div class="cfg-tabs">
-        <button type="button" class="cfg-tab active" data-cfg-tab="local">IA Local (Ollama / LM Studio)</button>
-        <button type="button" class="cfg-tab" data-cfg-tab="api">Conta via API</button>
-        <button type="button" class="cfg-tab" data-cfg-tab="web">Conta Web (Sem API)</button>
+        <button type="button" class="cfg-tab active" data-cfg-tab="local" data-i18n="settings.localTab">IA Local (Ollama / LM Studio)</button>
+        <button type="button" class="cfg-tab" data-cfg-tab="api" data-i18n="settings.apiTab">Conta via API</button>
+        <button type="button" class="cfg-tab" data-cfg-tab="web" data-i18n="settings.webTab">Conta Web (Sem API)</button>
       </div>
 
       <!-- Aba IA Local -->
       <div class="cfg-pane active" data-cfg-pane="local">
         <div class="field">
-          <label for="cfg-local-type">Servidor local</label>
+          <label for="cfg-local-type" data-i18n="settings.localServer">Servidor local</label>
           <select id="cfg-local-type">
             <option value="ollama">Ollama (http://localhost:11434)</option>
             <option value="lmstudio">LM Studio (http://localhost:1234/v1)</option>
@@ -298,17 +305,17 @@
 
         <label class="cfg-active-radio">
           <input type="radio" name="active-mode" value="local" id="radio-mode-local" checked />
-          Usar esta IA Local como motor ativo
+          <span data-i18n="settings.useLocal">Usar esta IA Local como motor ativo</span>
         </label>
 
-        <button type="button" class="btn-soft-paper" id="btn-test-local">Testar conexão local</button>
+        <button type="button" class="btn-soft-paper" id="btn-test-local" data-i18n="settings.testLocal">Testar conexão local</button>
         <div class="cfg-test-box" id="cfg-test-local"></div>
       </div>
 
       <!-- Aba Conta via API -->
       <div class="cfg-pane" data-cfg-pane="api">
         <div class="field">
-          <label for="cfg-api-type">Provedor da sua conta (API oficial)</label>
+          <label for="cfg-api-type" data-i18n="settings.apiProvider">Provedor da sua conta (API oficial)</label>
           <select id="cfg-api-type">
             <option value="gemini_api">Google Gemini API</option>
             <option value="openai_api">OpenAI / ChatGPT API</option>
@@ -318,19 +325,19 @@
 
         <label class="cfg-active-radio">
           <input type="radio" name="active-mode" value="api" id="radio-mode-api" />
-          Usar esta Conta via API como motor ativo
+          <span data-i18n="settings.useApi">Usar esta Conta via API como motor ativo</span>
         </label>
 
         <div class="field">
           <label for="cfg-api-key">API Key</label>
           <div class="row-inline">
-            <input type="password" id="cfg-api-key" placeholder="Cole sua chave..." autocomplete="off" />
-            <button type="button" class="btn-ghost-paper" id="btn-toggle-key">Mostrar</button>
+            <input type="password" id="cfg-api-key" placeholder="Cole sua chave..." autocomplete="off" data-i18n-placeholder="settings.pasteKey" />
+            <button type="button" class="btn-ghost-paper" id="btn-toggle-key" data-i18n="settings.show">Mostrar</button>
           </div>
           <div class="field-hint" id="cfg-api-key-hint"></div>
         </div>
 
-        <button type="button" class="btn-soft-paper" id="btn-test-api">Testar chave e conexão</button>
+        <button type="button" class="btn-soft-paper" id="btn-test-api" data-i18n="settings.testApi">Testar chave e conexão</button>
         <div class="cfg-test-box" id="cfg-test-api"></div>
       </div>
 
@@ -338,17 +345,17 @@
       <div class="cfg-pane" data-cfg-pane="web">
         <label class="cfg-active-radio">
           <input type="radio" name="active-mode" value="web" id="radio-mode-web" />
-          Usar Ponte Conta Web como motor ativo (sem chave de API)
+          <span data-i18n="settings.useWeb">Usar Ponte Conta Web como motor ativo (sem chave de API)</span>
         </label>
 
         <div class="field">
-          <label for="cfg-web-service">Qual conta você usa no navegador?</label>
+          <label for="cfg-web-service" data-i18n="settings.webAccount">Qual conta você usa no navegador?</label>
           <select id="cfg-web-service">
             <option value="gemini_web">Google Gemini (gemini.google.com)</option>
             <option value="chatgpt_web">ChatGPT (chatgpt.com)</option>
             <option value="claude_web">Claude (claude.ai)</option>
           </select>
-          <div class="field-hint">
+          <div class="field-hint" data-i18n="settings.webHint">
             Use sua assinatura ou conta gratuita sem pagar API. Ao clicar em Explicar / Formalizar / Lean 4,
             o app monta um cartão com botões de 1 clique para copiar a imagem PNG, copiar o prompt, abrir sua conta
             e importar a resposta de volta para o caderno (com KaTeX e checagem Lean 4 local).
@@ -361,28 +368,28 @@
       <div class="field">
         <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-weight:600;">
           <input type="checkbox" id="cfg-auto" checked />
-          Explicar automaticamente assim que eu arrastar o retângulo no PDF
+          <span data-i18n="settings.autoExplain">Explicar automaticamente assim que eu arrastar o retângulo no PDF</span>
         </label>
       </div>
 
       <details class="cfg-advanced" id="cfg-advanced-details">
-        <summary>Configurações Avançadas</summary>
+        <summary data-i18n="settings.advanced">Configurações Avançadas</summary>
         <div class="cfg-advanced-body">
           <div data-advanced-pane="local" hidden>
             <h3>Servidor local</h3>
             <div class="field">
-              <label for="cfg-local-url">URL do servidor local</label>
+              <label for="cfg-local-url" data-i18n="settings.localUrl">URL do servidor local</label>
               <input type="text" id="cfg-local-url" placeholder="http://localhost:11434" />
             </div>
             <div class="field" id="grp-local-key" style="display:none;">
-              <label for="cfg-local-key">Chave local (opcional)</label>
-              <input type="password" id="cfg-local-key" placeholder="Deixe vazio se o servidor não exigir" />
+              <label for="cfg-local-key" data-i18n="settings.localKey">Chave local (opcional)</label>
+              <input type="password" id="cfg-local-key" placeholder="Deixe vazio se o servidor não exigir" data-i18n-placeholder="settings.localKeyPlaceholder" />
             </div>
             <div class="field">
-              <label for="cfg-local-model">Modelo instalado (deixe vazio para autodetectar modelo com visão)</label>
+              <label for="cfg-local-model" data-i18n="settings.localModel">Modelo instalado (deixe vazio para autodetectar modelo com visão)</label>
               <div class="row-inline">
                 <input type="text" id="cfg-local-model" list="local-model-suggestions" placeholder="Ex: qwen2.5vl:7b ou gemma3:12b" />
-                <button type="button" class="btn-soft-paper" id="btn-fetch-local">Detectar modelos</button>
+                <button type="button" class="btn-soft-paper" id="btn-fetch-local" data-i18n="settings.detectModels">Detectar modelos</button>
               </div>
               <datalist id="local-model-suggestions"></datalist>
               <div class="field-hint" id="cfg-local-hint">
@@ -393,34 +400,34 @@
           <div data-advanced-pane="api" hidden>
             <h3>Conta via API</h3>
             <div class="field" id="grp-api-url" style="display:none;">
-              <label for="cfg-api-url">Base URL (opcional)</label>
+              <label for="cfg-api-url" data-i18n="settings.apiUrl">Base URL (opcional)</label>
               <input type="text" id="cfg-api-url" placeholder="https://api.openai.com/v1" />
             </div>
             <div class="field">
-              <label for="cfg-api-model">Modelo (editável)</label>
+              <label for="cfg-api-model" data-i18n="settings.model">Modelo (editável)</label>
               <div class="row-inline">
                 <input type="text" id="cfg-api-model" list="api-model-suggestions" />
-                <button type="button" class="btn-soft-paper" id="btn-fetch-api">Buscar modelos</button>
+                <button type="button" class="btn-soft-paper" id="btn-fetch-api" data-i18n="settings.fetchModels">Buscar modelos</button>
               </div>
               <datalist id="api-model-suggestions"></datalist>
               <div class="field-hint" id="cfg-api-hint">As chaves ficam salvas apenas localmente no seu <code>config.json</code> (nunca no navegador).</div>
             </div>
           </div>
           <div class="field">
-            <label for="cfg-lean-ws">Workspace Lean 4 Local (Opcional)</label>
-            <input type="text" id="cfg-lean-ws" placeholder="Ex: C:\MathStudyStudio\lean_workspace" />
+            <label for="cfg-lean-ws" data-i18n="settings.leanWorkspace">Workspace Lean 4 Local (Opcional)</label>
+            <input type="text" id="cfg-lean-ws" placeholder="Ex: C:\Vellum\lean_workspace" />
             <div class="field-hint" id="cfg-lean-diag">Verificando Lean 4...</div>
           </div>
           <div class="field">
-            <label for="cfg-retries">Tentativas de autocorreção Lean 4 local</label>
+            <label for="cfg-retries" data-i18n="settings.leanRetries">Tentativas de autocorreção Lean 4 local</label>
             <input type="number" id="cfg-retries" min="1" max="8" value="4" />
           </div>
         </div>
       </details>
 
       <div class="modal-actions">
-        <button type="button" class="btn-ghost-paper" id="btn-cfg-cancel">Cancelar</button>
-        <button type="button" class="btn-primary-lyon" id="btn-cfg-save">Salvar Configurações</button>
+        <button type="button" class="btn-ghost-paper" id="btn-cfg-cancel" data-i18n="settings.cancel">Cancelar</button>
+        <button type="button" class="btn-primary-lyon" id="btn-cfg-save" data-i18n="settings.save">Salvar Configurações</button>
       </div>
     </div>
   </div>
@@ -428,6 +435,7 @@
 
 <script type="module">
   import { createInkEngine } from "/js/inkEngine.js";
+  import { applyTranslations, getLang, getLanguage, initI18n, t } from "/js/i18n.js";
   import { PROVIDER_META, createProviderManager, redactSecrets } from "/js/providers.js";
   import { showConfirm, showToast } from "/js/uiFeedback.js";
   import {
@@ -439,6 +447,47 @@
     savePdfAsset,
     saveSession,
   } from "/js/sessionStore.js";
+
+  const LOCAL_PREFERENCE_KEYS = {
+    paperZoom: ["vellum_paper_zoom_v1", "mathstudy_paper_zoom_v1"],
+    paperFont: ["vellum_paper_font_v3", "mathstudy_paper_font_v3"],
+    paperSize: ["vellum_paper_size_v3", "mathstudy_paper_size_v3"],
+    paperTheme: ["vellum_paper_theme", "mathstudy_paper_theme"],
+    scanClean: ["vellum_scan_clean_v1", "mathstudy_scan_clean_v1"],
+  };
+
+  function readLocalPreference(name, fallback = "") {
+    const [currentKey, legacyKey] = LOCAL_PREFERENCE_KEYS[name];
+    try {
+      const current = localStorage.getItem(currentKey);
+      if (current !== null) return current;
+      const legacy = localStorage.getItem(legacyKey);
+      if (legacy !== null) localStorage.setItem(currentKey, legacy);
+      return legacy ?? fallback;
+    } catch (error) {
+      console.warn(`Could not read the ${name} preference.`, error);
+      return fallback;
+    }
+  }
+
+  function writeLocalPreference(name, value) {
+    const [currentKey] = LOCAL_PREFERENCE_KEYS[name];
+    try {
+      localStorage.setItem(currentKey, String(value));
+    } catch (error) {
+      console.warn(`Could not save the ${name} preference.`, error);
+    }
+  }
+
+  const initialLanguage = getLanguage();
+  initI18n(() => {
+    state.lang = getLanguage();
+    const emptyTemplate = document.createElement("div");
+    emptyTemplate.innerHTML = EMPTY_NOTEBOOK_HTML;
+    applyTranslations(state.lang, emptyTemplate);
+    EMPTY_NOTEBOOK_HTML = emptyTemplate.innerHTML;
+    showToast(t("toast.langChanged"), "info", 2200);
+  });
 
   if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
@@ -482,6 +531,7 @@
   const A4_BASE_WIDTH = 794;
 
   const state = {
+    lang: initialLanguage,
     config: {
       provider: "ollama",
       providers: {},
@@ -683,7 +733,7 @@
     triggerWebBridge,
   } = providerMgr;
 
-  const EMPTY_NOTEBOOK_HTML = els.notebook.innerHTML;
+  let EMPTY_NOTEBOOK_HTML = els.notebook.innerHTML;
   let sessionSaveTimer = 0;
   let isRestoringSession = false;
   let sessionRestorePromise = Promise.resolve();
@@ -778,10 +828,10 @@
   }
 
   function buildCadernoSvgTile(L, ruleY, strokeW) {
-    const alpha = Math.min(0.56, Math.max(0.24, 0.36 / strokeW)).toFixed(3);
+    const ruleColor = getComputedStyle(document.documentElement).getPropertyValue("--paper-rule").trim();
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="${L}" viewBox="0 0 16 ${L}" shape-rendering="crispEdges">` +
-      `<rect x="0" y="${+ruleY.toFixed(4)}" width="16" height="${+strokeW.toFixed(4)}" fill="#4486D6" fill-opacity="${alpha}"/>` +
+      `<rect x="0" y="${+ruleY.toFixed(4)}" width="16" height="${+strokeW.toFixed(4)}" fill="${ruleColor}"/>` +
       `</svg>`;
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }
@@ -799,7 +849,7 @@
   function setPaperZoom(newZoom, save = true) {
     state.paperZoom = Math.max(0.45, Math.min(2.2, Math.round(newZoom * 100) / 100));
     if (save) {
-      localStorage.setItem("mathstudy_paper_zoom_v1", String(state.paperZoom));
+      writeLocalPreference("paperZoom", state.paperZoom);
       scheduleAutoSave();
     }
     syncPaperZoomStage();
@@ -1062,8 +1112,8 @@
     document.documentElement.style.setProperty("--paper-size", effectiveSize + "px");
     document.documentElement.style.setProperty("--caderno-line", L + "px");
 
-    localStorage.setItem("mathstudy_paper_font_v3", validKey);
-    localStorage.setItem("mathstudy_paper_size_v3", String(clamped));
+    writeLocalPreference("paperFont", validKey);
+    writeLocalPreference("paperSize", clamped);
 
     alignCadernoGrid();
     scheduleCadernoAlign();
@@ -1075,16 +1125,16 @@
     els.paperSheet.classList.remove(...PAPER_CLASSES);
     els.paperSheet.classList.add(`paper-${valid}`);
     els.overleafScroll.classList.toggle("desk-noturno", valid === "noturno");
-    localStorage.setItem("mathstudy_paper_theme", valid);
+    writeLocalPreference("paperTheme", valid);
     alignCadernoGrid();
     scheduleCadernoAlign();
   }
 
   function applyTypographyPreferences() {
-    const savedTheme = localStorage.getItem("mathstudy_paper_theme") || "caderno";
-    const savedFont = localStorage.getItem("mathstudy_paper_font_v3") || "garamond";
-    const savedSize = parseInt(localStorage.getItem("mathstudy_paper_size_v3") || "17", 10);
-    const savedZoom = parseFloat(localStorage.getItem("mathstudy_paper_zoom_v1") || "");
+    const savedTheme = readLocalPreference("paperTheme", "caderno");
+    const savedFont = readLocalPreference("paperFont", "garamond");
+    const savedSize = parseInt(readLocalPreference("paperSize", "17"), 10);
+    const savedZoom = parseFloat(readLocalPreference("paperZoom"));
 
     applyPaperTheme(savedTheme);
     applyPaperTypography(isNaN(savedSize) ? 17 : savedSize, savedFont);
@@ -1118,7 +1168,9 @@
   function setStatus(msg, busy = false) {
     state.busy = busy;
     els.statusLeft.textContent = redactSecrets(msg);
-    els.statusRightText.textContent = busy ? "Processando..." : "Pronto";
+    els.statusRightText.textContent = state.lang === "en"
+      ? (busy ? "Processing..." : "Ready")
+      : (busy ? "Processando..." : "Pronto");
     els.statusRight.className = busy ? "status-pill status-busy" : "status-pill";
     [els.btnExplain, els.btnFormalize, els.btnLean, els.btnAsk, els.btnExportPdf, els.btnExportTex].forEach(b => b.disabled = busy);
     els.txtQuestion.disabled = busy;
@@ -1671,35 +1723,40 @@
      ========================================================= */
   function buildRenderedBlock(action, data, extra = {}) {
     const safeHtml = sanitizeRenderedHtml(data.html);
+    const english = state.lang === "en";
     if (action === "explain") {
       state.lastExplanationMd = data.markdown || "";
       const previewHtml = state.lastCropDataUrl
         ? `<div class="crop-preview">
             <img src="${state.lastCropDataUrl}" alt="Recorte" />
-            <div class="crop-caption">Recorte capturado da página ${state.lastCropPage}</div>
+            <div class="crop-caption">${english ? "Excerpt captured from page" : "Recorte capturado da página"} ${state.lastCropPage}</div>
           </div>`
         : (state.lastSelectedText
-            ? `<blockquote><b>Trecho selecionado (Página ${state.lastCropPage}):</b><br>${escapeHtml(state.lastSelectedText).replace(/\n/g, "<br>")}</blockquote>`
+            ? `<blockquote><b>${english ? "Selected text (Page" : "Trecho selecionado (Página"} ${state.lastCropPage}):</b><br>${escapeHtml(state.lastSelectedText).replace(/\n/g, "<br>")}</blockquote>`
             : "");
       return {
-        title: `Explicacao (Pagina ${state.lastCropPage})`,
+        title: `${english ? "Explanation" : "Explicacao"} (${english ? "Page" : "Pagina"} ${state.lastCropPage})`,
         html: `
-          <span class="entry-badge badge-explain">1. Explicação &bull; Página ${state.lastCropPage}</span>
+          <span class="entry-badge badge-explain">${english ? "1. Explanation" : "1. Explicação"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}</span>
           ${previewHtml}
           ${safeHtml}
         `,
-        statusMsg: "Explicação concluída. Você já pode clicar em '2. Formalizar & Limites'.",
+        statusMsg: english
+          ? "Explanation complete. You can now click '2. Formalize & Limits'."
+          : "Explicação concluída. Você já pode clicar em '2. Formalizar & Limites'.",
       };
     }
     if (action === "formalize") {
       state.lastFormalizationMd = data.markdown || "";
       return {
-        title: `Formalizacao e Limites (Pagina ${state.lastCropPage})`,
+        title: `${english ? "Formalization and Limits" : "Formalizacao e Limites"} (${english ? "Page" : "Pagina"} ${state.lastCropPage})`,
         html: `
-          <span class="entry-badge badge-formal">2. Formalização Rigorosa &amp; Limites &bull; Página ${state.lastCropPage}</span>
+          <span class="entry-badge badge-formal">${english ? "2. Rigorous Formalization &amp; Limits" : "2. Formalização Rigorosa &amp; Limites"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}</span>
           ${safeHtml}
         `,
-        statusMsg: "Formalização pronta. Clique em '3. Provar em Lean 4' para verificar.",
+        statusMsg: english
+          ? "Formalization ready. Click '3. Prove in Lean 4' to verify."
+          : "Formalização pronta. Clique em '3. Provar em Lean 4' para verificar.",
       };
     }
     if (action === "lean") {
@@ -1708,7 +1765,7 @@
       els.btnLeanWeb.disabled = !state.lastLeanWebUrl;
       els.btnCopyLean.disabled = !state.lastLeanCode;
 
-      const check = data.check || { lean_installed: false, success: false, has_sorry: false, message: "Código Lean 4 importado." };
+      const check = data.check || { lean_installed: false, success: false, has_sorry: false, message: english ? "Lean 4 code imported." : "Código Lean 4 importado." };
       const verified = Boolean(
         !check.has_sorry &&
         (check.verified || check.ok || (check.lean_installed && check.success))
@@ -1716,14 +1773,14 @@
       const badgeCls = verified ? "badge-lean-ok" : "badge-lean-warn";
       const statusCls = verified ? "lean-ok" : "lean-warn";
       const badgeTitle = verified
-        ? `3. Lean 4 — Verificado pelo Compilador &bull; Página ${state.lastCropPage}`
+        ? `3. Lean 4 — ${english ? "Compiler Verified" : "Verificado pelo Compilador"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}`
         : (check.lean_installed
-            ? `3. Lean 4 — Tentativa Compilada/Parcial &bull; Página ${state.lastCropPage}`
-            : `3. Lean 4 — Código Gerado (Lean Web) &bull; Página ${state.lastCropPage}`);
+            ? `3. Lean 4 — ${english ? "Compiled/Partial Attempt" : "Tentativa Compilada/Parcial"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}`
+            : `3. Lean 4 — ${english ? "Generated Code (Lean Web)" : "Código Gerado (Lean Web)"} &bull; ${english ? "Page" : "Página"} ${state.lastCropPage}`);
       const logs = ((check.stdout || "") + "\n" + (check.stderr || "")).trim();
       const logHtml = logs ? `<div class="lean-log">${escapeHtml(logs)}</div>` : "";
       return {
-        title: `Demonstracao em Lean 4 (Pagina ${state.lastCropPage})`,
+        title: `${english ? "Lean 4 Proof" : "Demonstracao em Lean 4"} (${english ? "Page" : "Pagina"} ${state.lastCropPage})`,
         html: `
           <span class="entry-badge ${badgeCls}">${badgeTitle}</span>
           <div class="lean-status-box ${statusCls}"><b>Status:</b> ${escapeHtml(check.message)}${logHtml}</div>
@@ -1734,13 +1791,13 @@
     }
     const q = extra.question || "";
     return {
-      title: `Duvida: ${q.slice(0, 60)}`,
+      title: `${english ? "Question" : "Duvida"}: ${q.slice(0, 60)}`,
       html: `
-        <span class="entry-badge badge-chat">Pergunta de Aprofundamento</span>
-        <blockquote><b>Você perguntou:</b> ${escapeHtml(q)}</blockquote>
+      <span class="entry-badge badge-chat">${english ? "Follow-up Question" : "Pergunta de Aprofundamento"}</span>
+      <blockquote><b>${english ? "You asked:" : "Você perguntou:"}</b> ${escapeHtml(q)}</blockquote>
         ${safeHtml}
       `,
-      statusMsg: "Resposta adicionada ao caderno.",
+      statusMsg: english ? "Response added to the notebook." : "Resposta adicionada ao caderno.",
     };
   }
 
@@ -2235,7 +2292,7 @@
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: activeId, ...payload }),
+      body: JSON.stringify({ provider: activeId, language: getLang(), ...payload }),
     });
     const data = await res.json();
     if (!res.ok || data.error) {
@@ -2248,23 +2305,27 @@
     if (!ensureReady()) return;
     const { meta, cfg } = getActiveProviderInfo();
     if (meta.mode === "web") {
-      const card = await triggerWebBridge("explain", { page: state.lastCropPage, selected_text: state.lastSelectedText || "" });
+      const card = await triggerWebBridge("explain", { language: getLang(), page: state.lastCropPage, selected_text: state.lastSelectedText || "" });
       appendWebBridgeCard(card);
       return;
     }
     try {
-      setStatus(`Gerando explicação no Caderno de Estudos (${meta.label}${cfg.model ? " · " + cfg.model : ""})...`, true);
+      setStatus(
+        `${state.lang === "en" ? "Generating notebook explanation" : "Gerando explicação no Caderno de Estudos"} (${meta.label}${cfg.model ? " · " + cfg.model : ""})...`,
+        true,
+      );
       const data = await postJson("/api/explain", {
         image_data_url: state.lastCropDataUrl || "",
         selected_text: state.lastSelectedText || "",
         page: state.lastCropPage,
+        language: getLang(),
       });
       const rendered = buildRenderedBlock("explain", data);
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
     } catch (err) {
-      setStatus("Erro ao explicar.");
-      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
+      setStatus(state.lang === "en" ? "Explanation failed." : "Erro ao explicar.");
+      showToast(`${state.lang === "en" ? "Error: " : "Erro: "}${redactSecrets(err.message)}`, "error", 4800);
     }
   }
 
@@ -2272,23 +2333,29 @@
     if (!ensureReady()) return;
     const { meta } = getActiveProviderInfo();
     if (meta.mode === "web") {
-      const card = await triggerWebBridge("formalize", { previous_explanation: state.lastExplanationMd, selected_text: state.lastSelectedText || "" });
+      const card = await triggerWebBridge("formalize", { language: getLang(), previous_explanation: state.lastExplanationMd, selected_text: state.lastSelectedText || "" });
       appendWebBridgeCard(card);
       return;
     }
     try {
-      setStatus("Formalizando demonstração e analisando os limites do argumento...", true);
+      setStatus(
+        state.lang === "en"
+          ? "Formalizing the proof and analyzing the argument's limits..."
+          : "Formalizando demonstração e analisando os limites do argumento...",
+        true,
+      );
       const data = await postJson("/api/formalize", {
         image_data_url: state.lastCropDataUrl || "",
         selected_text: state.lastSelectedText || "",
         previous_explanation: state.lastExplanationMd,
+        language: getLang(),
       });
       const rendered = buildRenderedBlock("formalize", data);
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
     } catch (err) {
-      setStatus("Erro na formalização.");
-      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
+      setStatus(state.lang === "en" ? "Formalization failed." : "Erro na formalização.");
+      showToast(`${state.lang === "en" ? "Error: " : "Erro: "}${redactSecrets(err.message)}`, "error", 4800);
     }
   }
 
@@ -2296,23 +2363,29 @@
     if (!ensureReady()) return;
     const { meta } = getActiveProviderInfo();
     if (meta.mode === "web") {
-      const card = await triggerWebBridge("lean", { formalization_text: state.lastFormalizationMd || state.lastExplanationMd, selected_text: state.lastSelectedText || "" });
+      const card = await triggerWebBridge("lean", { language: getLang(), formalization_text: state.lastFormalizationMd || state.lastExplanationMd, selected_text: state.lastSelectedText || "" });
       appendWebBridgeCard(card);
       return;
     }
     try {
-      setStatus("Formalizando demonstração em Lean 4 (pode levar alguns segundos)...", true);
+      setStatus(
+        state.lang === "en"
+          ? "Formalizing the proof in Lean 4 (this may take a few seconds)..."
+          : "Formalizando demonstração em Lean 4 (pode levar alguns segundos)...",
+        true,
+      );
       const data = await postJson("/api/lean", {
         image_data_url: state.lastCropDataUrl || "",
         selected_text: state.lastSelectedText || "",
         formalization_text: state.lastFormalizationMd || state.lastExplanationMd,
+        language: getLang(),
       });
       const rendered = buildRenderedBlock("lean", data);
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
     } catch (err) {
-      setStatus("Erro ao gerar Lean 4.");
-      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
+      setStatus(state.lang === "en" ? "Could not generate Lean 4 code." : "Erro ao gerar Lean 4.");
+      showToast(`${state.lang === "en" ? "Error: " : "Erro: "}${redactSecrets(err.message)}`, "error", 4800);
     }
   }
 
@@ -2324,24 +2397,25 @@
     const { meta } = getActiveProviderInfo();
     const history_text = (state.lastExplanationMd + "\n\n" + state.lastFormalizationMd).trim();
     if (meta.mode === "web") {
-      const card = await triggerWebBridge("followup", { question: q, history_text, selected_text: state.lastSelectedText || "" });
+      const card = await triggerWebBridge("followup", { language: getLang(), question: q, history_text, selected_text: state.lastSelectedText || "" });
       appendWebBridgeCard(card);
       return;
     }
     try {
-      setStatus("Respondendo sua dúvida...", true);
+      setStatus(state.lang === "en" ? "Answering your question..." : "Respondendo sua dúvida...", true);
       const data = await postJson("/api/followup", {
         image_data_url: state.lastCropDataUrl || "",
         selected_text: state.lastSelectedText || "",
         question: q,
         history_text,
+        language: getLang(),
       });
       const rendered = buildRenderedBlock("followup", data, { question: q });
       appendEntry(rendered.html, rendered.title, data.markdown);
       setStatus(rendered.statusMsg);
     } catch (err) {
-      setStatus("Erro ao responder.");
-      showToast("Erro: " + redactSecrets(err.message), "error", 4800);
+      setStatus(state.lang === "en" ? "Could not answer." : "Erro ao responder.");
+      showToast(`${state.lang === "en" ? "Error: " : "Erro: "}${redactSecrets(err.message)}`, "error", 4800);
     }
   }
 
@@ -2408,6 +2482,7 @@
      ========================================================= */
 
   function sanitizePdfFilename(rawName) {
+    if (!String(rawName || "").trim()) return "vellum_notebook.pdf";
     const base = String(rawName || "Estudo")
       .replace(/\.pdf$/i, "")
       .normalize("NFD")
@@ -2415,7 +2490,7 @@
       .replace(/[^a-zA-Z0-9_-]+/g, "_")
       .replace(/^_+|_+$/g, "")
       .slice(0, 60);
-    return base ? `caderno_${base}.pdf` : "caderno_estudo.pdf";
+    return base ? `caderno_${base}.pdf` : "vellum_notebook.pdf";
   }
 
   function buildPrintableHtml() {
@@ -2464,10 +2539,10 @@
       }
     }
 
-    const safeTitle = escapeHtml(`MathStudy Studio — ${state.pdfName || "Caderno de Estudos"}`);
+    const safeTitle = escapeHtml(`Vellum — ${state.pdfName || "Caderno de Estudos"}`);
 
     return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${state.lang}">
 <head>
 <meta charset="UTF-8" />
 <title>${safeTitle}</title>
@@ -2494,11 +2569,11 @@ ${cssLinks}
   }
 
   function exportPdfViaPrintFallback(htmlDoc) {
-    const oldFrame = document.getElementById("mathstudy-print-frame");
+    const oldFrame = document.getElementById("vellum-print-frame");
     if (oldFrame) oldFrame.remove();
 
     const iframe = document.createElement("iframe");
-    iframe.id = "mathstudy-print-frame";
+    iframe.id = "vellum-print-frame";
     iframe.style.cssText = "position:fixed;right:0;bottom:0;width:794px;height:0;border:0;visibility:hidden;";
     document.body.appendChild(iframe);
 
@@ -2668,10 +2743,10 @@ ${cssLinks}
   function applyScanClean(enabled) {
     pdfCanvasEl?.classList.toggle("scan-clean", enabled);
     btnScanClean?.classList.toggle("active", enabled);
-    localStorage.setItem("mathstudy_scan_clean_v1", enabled ? "1" : "0");
+    writeLocalPreference("scanClean", enabled ? "1" : "0");
   }
 
-  applyScanClean(localStorage.getItem("mathstudy_scan_clean_v1") === "1");
+  applyScanClean(readLocalPreference("scanClean") === "1");
   btnScanClean?.addEventListener("click", () => {
     const next = !pdfCanvasEl.classList.contains("scan-clean");
     applyScanClean(next);
@@ -2744,12 +2819,12 @@ ${cssLinks}
   initQuickSwitcherMenu();
   applyTypographyPreferences();
   if (new URLSearchParams(window.location.search).get("browser_fallback") === "1") {
-    showToast("O Edge ou Chrome não foi encontrado. O MathStudy Studio abriu no navegador padrão.", "info", 6500);
+    showToast("O Edge ou Chrome não foi encontrado. O Vellum abriu no navegador padrão.", "info", 6500);
     history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
   }
   loadConfig();
   sessionRestorePromise = restoreSessionByKey(activeSessionKey);
 </script>
-<button type="button" class="focus-exit-pill" id="btn-exit-focus" title="Sair do Modo Foco (F ou Esc)">Sair do Modo Foco · Esc</button>
+<button type="button" class="focus-exit-pill" id="btn-exit-focus" title="Sair do Modo Foco (F ou Esc)" data-i18n-title="focus.exitTitle" data-i18n="focus.exit">Sair do Modo Foco · Esc</button>
 </body>
 </html>
