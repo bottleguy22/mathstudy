@@ -1,82 +1,108 @@
-# ∫ MathStudy
+# MathStudy Studio
 
-**Um caderno de estudos interativo para PDFs de Cálculo, Física e Matemática.**
-Selecione uma fórmula, teorema ou passagem do livro e use IA para gerar uma
-explicação em LaTeX, explicitar hipóteses e limites, e explorar uma prova em
-Lean 4. Organize as respostas e anotações em um caderno que pode ser exportado
-para PDF ou LaTeX.
+**Um ambiente desktop local para estudar Cálculo, Física e demonstrações matemáticas.**
 
-O aplicativo roda localmente no seu computador. Você escolhe entre um modelo
-local, sua própria chave de API ou uma conta Web compatível.
+A interface simula um livro aberto sobre uma mesa de estudos: leia um PDF à
+esquerda e construa um caderno interativo à direita, com explicações em LaTeX,
+análise de rigor e verificação formal em Lean 4.
 
 [![Baixar instalador para Windows](https://img.shields.io/badge/Windows-Baixar%20instalador-1C2E4A?logo=windows)](https://github.com/bottleguy22/mathstudy/releases/latest)
 
-## O que o software faz
+## Instalação rápida no Windows
 
-### Leitura de PDFs
+Quando o instalador estiver anexado a uma Release, baixe
+`MathStudyStudio_Setup.exe` na [página de Releases](https://github.com/bottleguy22/mathstudy/releases/latest),
+execute-o e siga **Avançar → Instalar**. A instalação padrão é por usuário e
+não exige Python, Git nem permissão de administrador. A opção de instalar para
+todos os usuários pode exigir elevação.
 
-- Abre livros e anotações em PDF no próprio app.
-- Permite selecionar um trecho ou recortar uma região da página para usar como
-  contexto da sessão de estudo.
-- Oferece navegação por página e controles de zoom.
+O instalador ainda precisa ser publicado em uma Release para que o download
+esteja disponível. Se o instalador não tiver assinatura digital, o Windows
+SmartScreen pode exibir um alerta na primeira execução; nesse caso, confira a
+origem do arquivo antes de escolher **Mais informações → Executar assim mesmo**.
+
+Na primeira abertura, o assistente ajuda a escolher entre Conta Web, API ou IA
+Local. Edge ou Chrome permitem abrir o app em uma janela dedicada; se não forem
+encontrados, o app abre no navegador padrão e mostra uma explicação.
+
+### Opções de IA
+
+- **Conta Web:** use Gemini, ChatGPT ou Claude no navegador, sem chave de API.
+- **Conta via API:** informe e teste uma chave do Gemini no assistente; as
+  configurações completas também oferecem OpenAI e Anthropic.
+- **IA Local:** conecte ao Ollama, LM Studio ou outro servidor local compatível.
+  Se o Ollama estiver instalado, o assistente pode baixar o modelo recomendado
+  `qwen2.5vl:7b` e mostrar o progresso. O download inicial requer internet,
+  espaço em disco e recursos de hardware adequados.
+
+Disponibilidade, custos e limites dependem do provedor escolhido. Ao usar uma
+API ou serviço Web, o trecho enviado fica sujeito às regras desse serviço.
+
+## Principais recursos
+
+### Livro e caderno lado a lado
+
+- Leia o PDF na página esquerda e escreva no caderno da página direita.
+- Use os controles de página e zoom para navegar pelo livro.
+- Abra em uma janela dedicada de navegador quando Edge ou Chrome estiver
+  disponível; o navegador padrão é usado como alternativa.
+- Ative o **Modo Foco** com `F` para ocultar as barras durante a leitura.
+- Use **☀ Scan** para clarear fundos cinza ou amarelados de páginas digitalizadas.
+
+### Captura híbrida: texto e imagem
+
+- **Auto:** detecta se a página contém texto selecionável ou se é uma imagem
+  digitalizada.
+- **Selecionar Texto:** arraste sobre o texto do PDF para selecioná-lo ou
+  enviá-lo como contexto.
+- **Recortar Foto:** selecione uma região para capturar gráficos, diagramas e
+  fórmulas complexas.
 
 ### Estudo em etapas
 
-1. **Explicar:** produz uma explicação passo a passo com fórmulas em LaTeX.
-2. **Formalizar e analisar limites:** organiza hipóteses, domínio e condições
-   de validade do resultado.
+1. **Explicar:** apresenta uma explicação didática com fórmulas em LaTeX.
+2. **Formalizar & Limites:** organiza hipóteses e validade e analisa casos-limite.
 3. **Provar em Lean 4:** gera uma tentativa de prova e permite verificá-la com
-   Lean 4 local, quando configurado, ou abrir o código no Lean Web.
+   Lean 4 local ou abrir o código no Lean Web.
 
-Também é possível fazer perguntas de acompanhamento sobre o trecho estudado.
-As respostas podem ser organizadas e editadas no caderno.
+Use também a barra de dúvidas abaixo do caderno para fazer perguntas sobre o
+trecho estudado. As respostas podem ser organizadas e editadas no próprio
+caderno.
 
-### IA configurável
+### Caderno interativo e exportação
 
-- **Modelos locais:** Ollama, LM Studio e servidores compatíveis com a API
-  OpenAI local.
-- **APIs próprias (BYOK):** Gemini, OpenAI e Anthropic.
-- **Conta Web:** fluxo para abrir Gemini, ChatGPT ou Claude no navegador e
-  trazer a resposta para o caderno, sem configurar uma chave de API no app.
-
-Disponibilidade, custos e limites dependem do provedor escolhido. Ao usar uma
-API ou serviço Web, o conteúdo enviado ao provedor fica sujeito às regras desse
-serviço.
-
-### Caderno e exportação
-
-- Organize explicações, fórmulas e notas em páginas de caderno.
-- Use caneta, marca-texto, borracha e notas digitadas.
-- Ajuste o tema, a tipografia e o zoom da página.
+- Caneta, marca-texto e borracha vetoriais em SVG, sem pixelização no zoom.
+- Adicione notas editáveis, mova áreas do caderno e desfaça ações com `Ctrl+Z`.
+- Escolha entre seis temas de página e cinco fontes.
+- O salvamento automático por livro guarda notas, traços e a última página lida
+  no IndexedDB do navegador.
 - Exporte o caderno para PDF ou para um arquivo `.tex` editável.
 
-## Instalação no Windows
+## Atalhos de teclado
 
-Quando uma versão estiver publicada, baixe `MathStudyStudio_Setup.exe` na
-[página de Releases](https://github.com/bottleguy22/mathstudy/releases/latest),
-execute o instalador e siga **Avançar → Instalar**. O instalador oferece um
-atalho na Área de Trabalho e não exige Python, Git nem janela de terminal.
-Na primeira abertura, o assistente ajuda a escolher Conta Web, API ou IA
-Local. Um instalador sem assinatura digital pode exibir o aviso do Windows
-SmartScreen na primeira execução.
+| Atalho | Ação |
+| :--- | :--- |
+| `F` | Alternar o Modo Foco |
+| `Esc` | Sair do Modo Foco ou fechar configurações abertas |
+| `←` / `→` | Página anterior / próxima do PDF |
+| `Alt + 1` | Executar **Explicar** |
+| `Alt + 2` | Executar **Formalizar & Limites** |
+| `Alt + 3` | Executar **Provar em Lean 4** |
+| `Ctrl + Scroll` | Ajustar o zoom do PDF ou do caderno |
+| `Ctrl + Z` | Desfazer o último traço ou movimento no caderno |
+| `F11` | Alternar a tela cheia do navegador |
 
-O instalador ainda precisa ser anexado a uma Release para que o download esteja
-disponível. Para executar o código-fonte enquanto isso:
+## Para desenvolvedores
 
-1. Instale Python 3.10 ou superior.
-2. Baixe ou clone este repositório e extraia/mantenha a pasta inteira.
-   Não separe `main.py` das pastas `core` e `web`.
-3. Dê dois cliques em `abrir_app.bat`. Na primeira execução, ele cria um
-   ambiente virtual `.venv` e instala as dependências.
-4. Use o assistente inicial ou abra **Configurações** para escolher o provedor.
-5. Abra um PDF, selecione uma passagem e escolha a etapa de estudo.
+### Requisitos
 
-Na execução pelo código-fonte, mantenha a janela do terminal aberta enquanto
-estiver usando o app. Feche-a ou pressione Ctrl+C para encerrar o servidor.
+- Python 3.10 ou superior.
+- Microsoft Edge ou Google Chrome é recomendado; o app pode usar o navegador
+  padrão como alternativa.
+- **Opcional:** Inno Setup 6 para compilar o instalador.
+- **Opcional:** Ollama, LM Studio e/ou Lean 4/Mathlib, conforme o fluxo de estudo.
 
-### Instalação manual
-
-No PowerShell:
+### Executar pelo código-fonte
 
 ```powershell
 git clone https://github.com/bottleguy22/mathstudy.git
@@ -87,68 +113,75 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-Se `py -3` não estiver disponível, use `python -m venv .venv`.
-O endereço local do app será exibido no terminal.
+Se `py -3` não estiver disponível, crie o ambiente com `python -m venv .venv`.
+Também é possível iniciar pelo `abrir_app.bat`, que prepara o ambiente virtual
+e instala as dependências na primeira execução. Ao rodar pelo código-fonte,
+mantenha o terminal aberto enquanto usar o app.
 
-## Configuração inicial
+### Gerar o executável e o instalador
 
-Na primeira abertura, o assistente oferece três opções:
-
-- **Conta Web:** use Gemini, ChatGPT ou Claude no navegador, sem chave de API.
-- **Conta via API:** informe e teste uma chave do Gemini; o modelo recomendado
-  já vem selecionado.
-- **IA Local:** o app verifica o Ollama e pode instalar automaticamente o
-  modelo `qwen2.5vl:7b`, exibindo o progresso.
-
-As opções avançadas — URL base, modelo manual e configuração do Lean 4 —
-continuam disponíveis em **Configurações Avançadas** e nas configurações
-completas.
-
-Lean 4/Mathlib é opcional. Para verificação local de provas, instale e
-configure um workspace Lean; o projeto inclui `configurar_lean_mathlib.bat`
-como auxílio. Sem Lean local, você ainda pode usar o fluxo Lean Web.
-
-## Privacidade e arquivos locais
-
-- O servidor local escuta em `127.0.0.1`.
-- As configurações e os logs ficam na pasta de dados do usuário:
-  `%LOCALAPPDATA%\MathStudyStudio` no Windows. Uma configuração antiga na raiz
-  do projeto é migrada automaticamente na primeira execução.
-- O `.gitignore` exclui `config.json`, logs, `.venv` e arquivos de build.
-- Modelos locais podem processar os dados na sua máquina; APIs e contas Web
-  podem enviar os trechos selecionados ao serviço escolhido.
-
-## Gerar um executável Windows
-
-Para criar `dist\MathStudyStudio_Setup.exe`, prepare o ambiente de dependências
-do projeto e instale o Inno Setup 6. Depois, execute:
+Com o ambiente `.venv` preparado, instale o Inno Setup 6 e execute:
 
 ```bat
 build\gerar_instalador.bat
 ```
 
 O script instala PyInstaller no `.venv` se necessário, gera a pasta portátil
-`dist\MathStudyStudio` em modo sem console e compila o instalador Inno Setup.
-Se o Inno Setup 6 não estiver instalado, a pasta portátil ainda será gerada.
-O instalador não inclui Lean 4/Mathlib.
+`dist\MathStudyStudio` sem janela de console e, quando o Inno Setup 6 está
+disponível, compila `dist\MathStudyStudio_Setup.exe`. Se o compilador Inno não
+estiver instalado, a pasta portátil ainda será criada. Lean 4/Mathlib não está
+incluído no instalador.
 
-## Estrutura do projeto
+## Arquitetura do projeto
 
 ```text
-main.py                 Servidor local e rotas do aplicativo
-core/                   Configuração, IA, Lean e exportação LaTeX
-web/                    Interface, ícones e recursos web
-requirements.txt        Dependências Python
-config.example.json     Exemplo de configuração sem chaves pessoais
-abrir_app.bat           Inicialização no Windows
-build/                  Receita PyInstaller, script Inno Setup e gerador
+MathStudyStudio/
+├── main.py                     # Servidor HTTP local e inicialização do app
+├── config.example.json         # Exemplo de configuração sem chaves pessoais
+├── requirements.txt            # Dependências Python
+├── build/
+│   ├── mathstudy.spec          # Receita PyInstaller (--onedir, sem console)
+│   ├── installer.iss           # Instalador Inno Setup 6 em português
+│   └── gerar_instalador.bat    # Geração automatizada do Setup.exe
+├── core/
+│   ├── paths.py                # Recursos empacotados e caminhos graváveis
+│   ├── config.py               # Leitura e persistência atômica da configuração
+│   ├── latex_renderer.py       # Conversão Markdown/LaTeX para HTML
+│   ├── lean_runner.py          # Execução e validação de provas Lean 4
+│   ├── llm_service.py          # Integração com provedores Local, API e Web
+│   ├── pdf_exporter.py         # Exportação de PDF via navegador headless
+│   └── tex_exporter.py         # Geração de documentos LaTeX
+├── tests/
+│   ├── test_config_paths.py    # Caminhos, migração e gravação da configuração
+│   └── test_ollama_pull.py     # Progresso do download do modelo Ollama
+└── web/
+    ├── index.html              # Interface e orquestração do app
+    ├── css/
+    │   ├── studio.css          # Tema, barras, modais e notificações
+    │   └── book.css            # Livro, mesa, Modo Foco e clareamento
+    └── js/
+        ├── inkEngine.js        # Caneta e marca-texto em SVG
+        ├── sessionStore.js     # Salvamento e restauração via IndexedDB
+        ├── providers.js        # Configuração dos provedores e Ponte Conta Web
+        └── uiFeedback.js       # Notificações e diálogos de confirmação
 ```
+
+## Armazenamento, segurança e privacidade
+
+- O servidor escuta exclusivamente em `127.0.0.1` e valida os cabeçalhos de
+  origem das requisições locais.
+- Configuração (`config.json`), logs (`app.log`), cache e perfil do navegador
+  ficam em `%LOCALAPPDATA%\MathStudyStudio` no Windows. Uma configuração antiga
+  na raiz do projeto é migrada automaticamente.
+- Chaves de API são armazenadas localmente no arquivo de configuração e
+  ocultadas nas mensagens de erro exibidas pela interface.
+- O HTML recebido de provedores é sanitizado antes de ser inserido no caderno.
+- Modelos locais processam os dados na máquina. APIs e contas Web podem receber
+  os trechos enviados, de acordo com o provedor escolhido.
 
 ## Licença
 
-Este projeto está sob a licença MIT. Consulte [LICENSE](LICENSE).
+Este projeto é distribuído sob a licença MIT. Consulte [LICENSE](LICENSE).
 
-## Contribuições
-
-Sugestões, relatos de bugs e contribuições são bem-vindos. Abra uma issue ou
-envie um pull request neste repositório.
+Contribuições e relatos de problemas são bem-vindos; abra uma issue ou envie
+um pull request neste repositório.
