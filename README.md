@@ -133,6 +133,14 @@ O script instala PyInstaller no `.venv` se necessário, gera a pasta portátil
 disponível, compila `dist\Vellum_Setup.exe`. Se o compilador Inno não
 estiver instalado, a pasta portátil ainda será criada. Lean 4/Mathlib não está
 incluído no instalador.
+O emblema vetorial da interface e do favicon fica em
+`assets\vellum-icon.svg`. Para gerar os ícones PNG e ICO do Windows, instale
+Pillow no ambiente virtual e execute:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install Pillow
+.\.venv\Scripts\python.exe build\make_icon.py
+```
 
 ## Arquitetura do projeto
 
@@ -141,7 +149,11 @@ Vellum/
 ├── main.py                     # Servidor HTTP local e inicialização do app
 ├── config.example.json         # Exemplo de configuração sem chaves pessoais
 ├── requirements.txt            # Dependências Python
+├── assets/
+│   ├── vellum-icon.svg         # Emblema vetorial oficial
+│   └── vellum.ico              # Ícone do executável, gerado pelo script
 ├── build/
+│   ├── make_icon.py            # Geração dos ícones PNG/ICO do Windows
 │   ├── vellum.spec             # Receita PyInstaller (--onedir, sem console)
 │   ├── installer.iss           # Instalador Inno Setup 6 bilíngue
 │   └── gerar_instalador.bat    # Geração automatizada do Setup.exe

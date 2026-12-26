@@ -22,7 +22,7 @@ DefaultLanguage=english
 ShowLanguageDialog=auto
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExeName}
-SetupIconFile=..\web\icon.ico
+SetupIconFile=..\assets\vellum.ico
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"

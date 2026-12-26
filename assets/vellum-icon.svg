@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768">
+  <title>Vellum</title>
+  <desc>Livro aberto em marfim com marcador bordô sobre fundo azul-marinho e moldura champanhe.</desc>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D8C5A3"/>
+      <stop offset="1" stop-color="#A58A61"/>
+    </linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#344B66"/>
+      <stop offset="1" stop-color="#1B2B40"/>
+    </linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7B4050"/>
+      <stop offset="1" stop-color="#592C38"/>
+    </linearGradient>
+    <linearGradient id="bookmark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8A495A"/>
+      <stop offset="1" stop-color="#713B49"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="13" y="13" width="742" height="742" rx="154" fill="url(#frame)"/>
+  <rect x="35" y="35" width="698" height="698" rx="136" fill="url(#field)"/>
+  <rect x="74" y="74" width="620" height="620" rx="112" fill="none" stroke="#827D6F" stroke-width="7" opacity=".78"/>
+
+  <path d="M181 198h154c23 0 40 11 49 32 9-21 26-32 49-32h154c28 0 45 21 45 49v280c0 29-19 50-47 50H431c-22 0-37 8-47 24-10-16-25-24-47-24H183c-28 0-47-21-47-50V247c0-28 17-49 45-49Z" fill="url(#cover)" stroke="#A58A61" stroke-width="11" stroke-linejoin="round"/>
+
+  <path d="M180 223h165c21 0 34 13 34 33v272c-5-5-10-7-16-7H180Z" fill="#F3EDE2"/>
+  <path d="M389 256c0-20 13-33 34-33h165v298H405c-6 0-11 2-16 7Z" fill="#F3EDE2"/>
+  <path d="M379 242c2-2 4-3 5-3s3 1 5 3v288c-2-3-4-4-5-4s-3 1-5 4Z" fill="#A8AFB1"/>
+
+  <g fill="none" stroke-linecap="round" stroke-width="12">
+    <path d="M216 298h118M216 347h105M216 397h118M216 446h87" stroke="#B8B9B7"/>
+    <path d="M435 298h117M435 347h117M435 397h117M435 446h88" stroke="#CFBFA4"/>
+  </g>
+
+  <path d="M462 220h61v172l-30.5-31L462 392Z" fill="#A58A61"/>
+  <path d="M468 226h49v151l-24.5-25-24.5 25Z" fill="url(#bookmark)"/>
+</svg>

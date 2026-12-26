@@ -22,6 +22,7 @@ from core.paths import (
     get_config_path,
     get_log_path,
     get_profile_dir,
+    get_resource_root,
     get_web_dir,
 )
 from core.pdf_exporter import (
@@ -50,10 +51,12 @@ STATIC_MIME_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".svg": "image/svg+xml; charset=utf-8",
     ".png": "image/png",
+    ".ico": "image/x-icon",
 }
 WEB_INDEX = os.path.join(WEB_DIR, "index.html")
 ICON_ICO = os.path.join(WEB_DIR, "icon.ico")
 ICON_PNG = os.path.join(WEB_DIR, "icon-256.png")
+ICON_SVG = os.path.join(get_resource_root(), "assets", "vellum-icon.svg")
 CACHE_DIR = str(get_cache_dir())
 VENDOR_CACHE_DIR = CACHE_DIR
 OLLAMA_WELCOME_MODEL = "qwen2.5vl:7b"
@@ -64,20 +67,6 @@ PDF_WORKER_URLS = [
     "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
 ]
 
-APP_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#263B55"/>
-      <stop offset="100%" stop-color="#1B2B40"/>
-    </linearGradient>
-  </defs>
-  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#bg)" stroke="#A58A61" stroke-width="2.6" stroke-opacity="0.82"/>
-  <text x="32" y="34" text-anchor="middle" dominant-baseline="central"
-        font-family="Cambria, Georgia, 'Times New Roman', serif"
-        font-size="40" font-weight="700" fill="#D8C5A3">V</text>
-</svg>
-""".encode("utf-8")
-
 APP_MANIFEST = json.dumps(
     {
         "name": "Vellum",
@@ -87,8 +76,8 @@ APP_MANIFEST = json.dumps(
         "background_color": "#1B2B40",
         "theme_color": "#263B55",
         "icons": [
-            {"src": "/icon-256.png", "sizes": "256x256", "type": "image/png"},
-            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
+            {"src": "/assets/vellum-icon-256.png", "sizes": "256x256", "type": "image/png"},
+            {"src": "/assets/vellum-icon.svg", "sizes": "any", "type": "image/svg+xml"},
         ],
     },
     ensure_ascii=False,
@@ -301,16 +290,20 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_bytes(data, "text/html; charset=utf-8")
                 return
 
-            if route.startswith(("/js/", "/css/")):
-                web_root = os.path.realpath(WEB_DIR)
-                rel = route.lstrip("/").replace("/", os.sep)
-                target = os.path.realpath(os.path.join(web_root, rel))
+            if route.startswith(("/js/", "/css/", "/assets/")):
+                if route.startswith("/assets/"):
+                    static_root = os.path.realpath(os.path.join(get_resource_root(), "assets"))
+                    rel = route[len("/assets/"):].replace("/", os.sep)
+                else:
+                    static_root = os.path.realpath(WEB_DIR)
+                    rel = route.lstrip("/").replace("/", os.sep)
+                target = os.path.realpath(os.path.join(static_root, rel))
                 ext = os.path.splitext(target)[1].lower()
                 try:
-                    is_within_web_root = os.path.commonpath([web_root, target]) == web_root
+                    is_within_static_root = os.path.commonpath([static_root, target]) == static_root
                 except ValueError:
-                    is_within_web_root = False
-                if is_within_web_root and ext in STATIC_MIME_TYPES and os.path.isfile(target):
+                    is_within_static_root = False
+                if is_within_static_root and ext in STATIC_MIME_TYPES and os.path.isfile(target):
                     with open(target, "rb") as f:
                         self._send_bytes(f.read(), STATIC_MIME_TYPES[ext])
                     return
@@ -337,7 +330,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return
 
             if route == "/icon.svg":
-                self._send_bytes(APP_ICON_SVG, "image/svg+xml; charset=utf-8")
+                if os.path.isfile(ICON_SVG):
+                    with open(ICON_SVG, "rb") as f:
+                        self._send_bytes(f.read(), "image/svg+xml; charset=utf-8")
+                    return
+                self.send_response(404)
+                self.end_headers()
                 return
 
             if route == "/manifest.json":
