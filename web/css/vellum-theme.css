@@ -1,83 +1,106 @@
+/* ==========================================================================
+   VELLUM — TEMA ATELIER CLÁSSICO (DEFINITIVO)
+   Paleta oficial:
+   - Azul-Marinho: #263B55 / #1B2B40
+   - Champanhe:    #D8C5A3
+   - Bordô:        #713B49 / #592C38
+   - Marfim:       #F3EDE2 / #F7F2E8
+   - Ouro Antigo:  #A58A61 / #856D49
+   ========================================================================== */
+
 :root {
   --vellum-navy: #263B55;
   --vellum-navy-deep: #1B2B40;
   --vellum-navy-soft: #354F6E;
   --vellum-champagne: #D8C5A3;
-  --vellum-champagne-soft: rgba(216, 197, 163, 0.32);
+  --vellum-champagne-soft: rgba(216, 197, 163, 0.30);
   --vellum-champagne-light: #ECE2D0;
   --vellum-burgundy: #713B49;
   --vellum-burgundy-deep: #592C38;
-  --vellum-burgundy-soft: rgba(113, 59, 73, 0.12);
+  --vellum-burgundy-soft: rgba(113, 59, 73, 0.11);
   --vellum-ivory: #F3EDE2;
   --vellum-ivory-paper: #F7F2E8;
+  --vellum-ivory-bright: #FAF6EE;
   --vellum-ivory-border: #D8C5A3;
   --vellum-gold: #A58A61;
   --vellum-gold-deep: #856D49;
   --vellum-gold-soft: rgba(165, 138, 97, 0.22);
 
+  --vellum-serif: "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
+  --vellum-body-serif: "EB Garamond", "STIX Two Text", Georgia, serif;
+  --vellum-sans: "Inter", "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+
   --lyon-blue: var(--vellum-navy);
   --lyon-blue-hover: var(--vellum-navy-deep);
-  --khaki-soft: var(--vellum-champagne-soft);
-  --ivory-bg: var(--vellum-ivory);
-  --ivory-border: var(--vellum-champagne);
-  --accent-gold: var(--vellum-gold);
-  --accent-burgundy: var(--vellum-burgundy);
   --lyon-deep: var(--vellum-navy-deep);
   --lyon-mid: var(--vellum-navy-soft);
   --lyon-soft: #405D7B;
-  --lyon-border: rgba(216, 197, 163, 0.18);
+  --lyon-border: rgba(216, 197, 163, 0.24);
   --blue-violet: var(--vellum-burgundy);
   --blue-violet-dark: var(--vellum-burgundy-deep);
   --blue-violet-soft: var(--vellum-burgundy-soft);
-  --blue-violet-line: rgba(113, 59, 73, 0.28);
+  --blue-violet-line: rgba(113, 59, 73, 0.30);
   --blue-violet-light: var(--vellum-champagne);
-  --ivory-bright: var(--vellum-ivory-paper);
+  --ivory-bg: var(--vellum-ivory);
+  --ivory-bright: var(--vellum-ivory-bright);
   --ivory-buff: var(--vellum-ivory);
   --ivory-warm: #ECE2D0;
-  --ivory-desk: #E8DFD0;
+  --ivory-desk: #E7DDCC;
   --ivory-desk-edge: var(--vellum-champagne);
+  --ivory-border: var(--vellum-champagne);
   --khaki: var(--vellum-gold);
   --khaki-rich: var(--vellum-gold-deep);
   --khaki-dark: var(--vellum-navy-deep);
   --khaki-light: var(--vellum-champagne);
+  --khaki-soft: var(--vellum-champagne-soft);
   --khaki-border: var(--vellum-champagne);
-  --ink: #1F2D3D;
-  --ink-muted: #414B57;
-  --paper-rule: rgba(38, 59, 85, 0.12);
-  --paper-margin-line: rgba(113, 59, 73, 0.28);
-  --sage-bg: #E6ECE1;
-  --sage-ink: #2C4A2E;
-  --sage-line: #B8C7AE;
+  --accent-gold: var(--vellum-gold);
+  --accent-burgundy: var(--vellum-burgundy);
   --umber-btn: var(--vellum-burgundy);
   --umber-btn-hover: var(--vellum-burgundy-deep);
-  --paper-font: "EB Garamond", "STIX Two Text", Georgia, serif;
-  --paper-heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
+  --ink: #222B36;
+  --ink-muted: #5A5349;
+  --paper-rule: rgba(165, 138, 97, 0.24);
+  --paper-margin-line: rgba(113, 59, 73, 0.24);
+  --sage-bg: #E7ECE2;
+  --sage-ink: #2D4A31;
+  --sage-line: #B8C7AE;
+  --heading-font: var(--vellum-serif);
+  --paper-heading-font: var(--vellum-serif);
+  --paper-font: var(--vellum-body-serif);
+  --ui-font: var(--vellum-sans);
+  --mono-font: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
   --paper-weight: 400;
   --paper-size: 17.5px;
   --caderno-line: 32px;
   --caderno-rule-y: 25px;
   --caderno-rule-h: 1px;
   --caderno-bg-svg: none;
-  --heading-font: "EB Garamond", "STIX Two Text", Georgia, serif;
-  --ui-font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono-font: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
 }
 
+html,
 body {
-  background-color: var(--vellum-navy-deep);
-  color: var(--ivory-buff);
+  background-color: #211610;
+  color: var(--vellum-ivory);
+  font-family: var(--vellum-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
+/* 1. Barra superior */
 .topbar {
-  background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%);
+  min-height: 48px;
+  padding: 6px 16px;
+  gap: 8px;
+  background: linear-gradient(180deg, #2B425E 0%, var(--vellum-navy) 55%, var(--vellum-navy-deep) 100%);
   color: var(--vellum-ivory);
-  border-bottom: 1px solid rgba(165, 138, 97, 0.55);
+  border-bottom: 1.5px solid rgba(165, 138, 97, 0.65);
+  box-shadow: 0 3px 14px rgba(10, 14, 22, 0.42);
 }
 
 .vellum-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   margin-right: 10px;
   user-select: none;
 }
@@ -87,7 +110,7 @@ body {
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
-  filter: drop-shadow(0 2px 4px rgba(10, 16, 26, 0.35));
+  filter: drop-shadow(0 2px 4px rgba(10, 16, 26, 0.4));
 }
 
 .vellum-brand-text {
@@ -97,129 +120,780 @@ body {
 }
 
 .vellum-wordmark {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-family: var(--vellum-serif);
+  font-size: 21px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.16em;
   line-height: 1;
-  color: var(--vellum-ivory);
+  color: var(--vellum-ivory-bright);
 }
 
 .vellum-tagline {
+  margin-top: 2px;
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
-  font-size: 10px;
+  font-family: var(--vellum-body-serif);
+  font-size: 11px;
+  font-style: italic;
   letter-spacing: 0.03em;
   text-transform: none;
   color: var(--vellum-champagne);
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
-.welcome-head {
-  display: flex;
+.topbar button {
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.08s ease;
+}
+
+.topbar button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.topbar .btn-ivory {
+  background: var(--vellum-ivory);
+  color: var(--vellum-navy-deep);
+  border-color: var(--vellum-gold);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(8, 12, 20, 0.3);
+}
+
+.topbar .btn-ivory:hover:not(:disabled) {
+  background: var(--vellum-ivory-bright);
+  border-color: var(--vellum-champagne);
+}
+
+.topbar .btn-lyon {
+  background: rgba(243, 237, 226, 0.07);
+  color: var(--vellum-ivory);
+  border: 1px solid rgba(216, 197, 163, 0.28);
+}
+
+.topbar .btn-lyon:hover:not(:disabled) {
+  background: rgba(243, 237, 226, 0.15);
+  border-color: var(--vellum-gold);
+}
+
+.topbar .btn-export {
+  background: rgba(113, 59, 73, 0.85);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(216, 197, 163, 0.42);
+}
+
+.topbar .btn-export:hover:not(:disabled) {
+  background: var(--vellum-burgundy);
+  border-color: var(--vellum-champagne);
+}
+
+.topbar .btn-export-pdf {
+  background: rgba(165, 138, 97, 0.16);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(165, 138, 97, 0.65);
+}
+
+.topbar .btn-export-pdf:hover:not(:disabled) {
+  background: rgba(165, 138, 97, 0.30);
+  border-color: var(--vellum-champagne);
+}
+
+.provider-badge {
+  background: rgba(165, 138, 97, 0.14);
+  color: var(--vellum-ivory);
+  border: 1px solid rgba(165, 138, 97, 0.55);
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.provider-badge:hover:not(:disabled) {
+  background: rgba(165, 138, 97, 0.26);
+  border-color: var(--vellum-champagne);
+}
+
+.lang-toggle {
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(165, 138, 97, 0.55);
+  border-radius: 999px;
+  background: rgba(16, 26, 40, 0.55);
 }
 
-.welcome-emblem {
-  display: block;
-  flex: 0 0 auto;
-  width: 72px;
-  height: 72px;
-}
-
-.welcome-head > div {
-  min-width: 0;
-}
-
-@media (max-width: 520px) {
-  .welcome-emblem {
-    width: 52px;
-    height: 52px;
-  }
-}
-
-/* =========================================================
-   VELLUM — REFINAMENTO ATELIER CLÁSSICO
-   ========================================================= */
-
-:root {
-  --vellum-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --vellum-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-}
-
-body {
-  font-family: var(--vellum-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-.topbar {
-  min-height: 46px;
-  gap: 8px;
-  border-bottom: 1px solid rgba(165, 138, 97, 0.62);
-}
-
-.vellum-wordmark {
-  font-family: var(--vellum-serif);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1;
-}
-
-.vellum-tagline {
-  font-size: 10.5px;
-  font-style: italic;
-  letter-spacing: 0.02em;
+.lang-toggle-btn {
+  padding: 2px 7px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent;
   color: var(--vellum-champagne);
-  opacity: 0.92;
+  font: 600 10.5px var(--vellum-sans);
+  letter-spacing: 0.06em;
+  cursor: pointer;
 }
 
+.lang-toggle-btn:hover {
+  color: var(--vellum-ivory-bright);
+}
+
+.lang-toggle-btn.active {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory-bright);
+}
+
+/* 2. Barra de controles */
 .controls-dock {
   background: linear-gradient(180deg, #F6F1E7 0%, var(--vellum-ivory) 100%);
-  border-bottom: 1px solid var(--vellum-champagne);
-  box-shadow: 0 1px 0 rgba(165, 138, 97, 0.22);
+  border-bottom: 1px solid rgba(165, 138, 97, 0.58);
+  box-shadow: 0 4px 16px rgba(14, 9, 6, 0.32);
+  color: var(--vellum-navy);
+}
+
+.controls-dock .stage-bar {
+  background: transparent;
+  border-bottom: 1px solid rgba(165, 138, 97, 0.28);
+  box-shadow: none;
+  padding: 6px 14px;
+  gap: 6px;
+}
+
+.dock-split-bar {
+  background: rgba(236, 226, 208, 0.52);
+  border-bottom: none;
+  padding: 4px 14px;
+  color: var(--vellum-navy);
 }
 
 .ctrl-sep {
-  background: rgba(165, 138, 97, 0.45) !important;
+  background: rgba(165, 138, 97, 0.42) !important;
 }
 
+.controls-dock button {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.controls-dock .btn-primary-lyon {
+  background: var(--vellum-navy);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid var(--vellum-navy-deep);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(27, 43, 64, 0.22);
+}
+
+.controls-dock .btn-primary-lyon:hover:not(:disabled) {
+  background: var(--vellum-navy-deep);
+  border-color: var(--vellum-gold);
+}
+
+.controls-dock .btn-violet,
+.controls-dock .btn-khaki {
+  background: var(--vellum-ivory-bright);
+  color: var(--vellum-navy);
+  border: 1px solid rgba(165, 138, 97, 0.52);
+  box-shadow: none;
+}
+
+.controls-dock .btn-violet:hover:not(:disabled),
+.controls-dock .btn-khaki:hover:not(:disabled) {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory-bright);
+  border-color: var(--vellum-burgundy-deep);
+}
+
+.controls-dock .btn-soft-paper,
+.controls-dock .btn-ghost-paper,
+.controls-dock .btn-lyon {
+  background: var(--vellum-ivory-bright);
+  color: var(--vellum-navy);
+  border: 1px solid rgba(165, 138, 97, 0.42);
+  box-shadow: none;
+}
+
+.controls-dock .btn-soft-paper:hover:not(:disabled),
+.controls-dock .btn-ghost-paper:hover:not(:disabled),
+.controls-dock .btn-lyon:hover:not(:disabled) {
+  background: var(--vellum-champagne-light);
+  border-color: var(--vellum-gold);
+}
+
+.controls-dock .btn-danger {
+  background: transparent;
+  color: var(--vellum-burgundy);
+  border: 1px solid rgba(113, 59, 73, 0.35);
+}
+
+.controls-dock .btn-danger:hover:not(:disabled) {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory-bright);
+  border-color: var(--vellum-burgundy-deep);
+}
+
+.typography-controls,
+.tool-group {
+  background: rgba(250, 246, 238, 0.92);
+  border: 1px solid rgba(165, 138, 97, 0.40);
+  border-radius: 6px;
+}
+
+#sel-pdf-mode {
+  background: var(--vellum-ivory-bright) !important;
+  color: var(--vellum-navy) !important;
+  border: 1px solid rgba(165, 138, 97, 0.45) !important;
+  border-radius: 6px !important;
+  font-family: var(--vellum-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.dock-split-bar .pdf-toolbar input[type="number"] {
+  background: var(--vellum-ivory-bright);
+  color: var(--vellum-navy);
+  border: 1px solid rgba(165, 138, 97, 0.48);
+}
+
+.btn-scan-clean.active,
+#btn-focus-mode.active,
+.tool-btn.active {
+  background: var(--vellum-burgundy) !important;
+  color: var(--vellum-ivory-bright) !important;
+  border-color: var(--vellum-burgundy-deep) !important;
+}
+
+/* 3. Mesa de madeira e livro encadernado */
 .workspace.book-desk {
-  background-color: #3B2B22;
+  padding: 16px 26px 12px;
+  background-color: #2B1D15;
   background-image:
-    radial-gradient(ellipse at 50% 38%, rgba(216, 197, 163, 0.22) 0%, rgba(24, 17, 13, 0.72) 84%),
+    radial-gradient(ellipse 68% 60% at 22% 8%, rgba(236, 198, 138, 0.26) 0%, rgba(165, 118, 68, 0.10) 44%, rgba(16, 10, 7, 0.72) 88%),
     repeating-linear-gradient(
       90deg,
-      rgba(243, 237, 226, 0.03) 0px,
-      rgba(243, 237, 226, 0.03) 3px,
-      rgba(20, 12, 8, 0.085) 3px,
-      rgba(20, 12, 8, 0.085) 13px
+      rgba(243, 237, 226, 0.022) 0px,
+      rgba(243, 237, 226, 0.022) 2px,
+      rgba(16, 9, 5, 0.075) 2px,
+      rgba(16, 9, 5, 0.075) 14px
     ),
-    linear-gradient(180deg, #4B362A 0%, #37261D 55%, #271A13 100%);
+    linear-gradient(160deg, #4B3527 0%, #36241B 52%, #221610 100%);
 }
 
 .book-cover {
-  border: 2px solid #35171F;
+  padding: 11px 14px 13px;
+  border-radius: 8px;
+  border: 2px solid #35161E;
+  background: linear-gradient(
+    90deg,
+    #4F2530 0%,
+    #713B49 8%,
+    #663340 47.5%,
+    #3A1821 50%,
+    #663340 52.5%,
+    #713B49 92%,
+    #4F2530 100%
+  );
   box-shadow:
-    0 30px 58px rgba(10, 6, 4, 0.70),
-    0 12px 24px rgba(10, 6, 4, 0.46),
-    inset 0 0 0 1px rgba(165, 138, 97, 0.55),
+    0 28px 56px rgba(8, 4, 2, 0.72),
+    0 10px 22px rgba(8, 4, 2, 0.48),
+    inset 0 0 0 1px rgba(165, 138, 97, 0.58),
     inset 0 0 0 5px rgba(113, 59, 73, 0.85),
-    inset 0 0 0 6px rgba(165, 138, 97, 0.26);
+    inset 0 0 0 6px rgba(165, 138, 97, 0.28);
+}
+
+.book-cover::before {
+  inset: 5px;
+  border: 1px solid rgba(216, 197, 163, 0.34);
+  border-radius: 5px;
+}
+
+.book-cover::after {
+  width: 15px;
+  height: 46px;
+  top: -1px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #8B485A 0%, var(--vellum-burgundy) 68%, var(--vellum-burgundy-deep) 100%);
+  box-shadow: inset 1px 0 0 rgba(216, 197, 163, 0.35), inset -1px 0 0 rgba(216, 197, 163, 0.35);
+  filter: drop-shadow(0 3px 4px rgba(12, 6, 4, 0.42));
+}
+
+.book-page-left,
+.book-page-right {
+  margin: 0;
+  background-color: var(--vellum-ivory-paper) !important;
+  color: var(--ink);
+  border: none;
+}
+
+.book-page-left {
+  border-radius: 3px 0 0 3px;
+  background-image: linear-gradient(180deg, #FAF6EE 0%, #F5EFE3 62%, #EFE7D6 100%);
+  border-top: 1px solid rgba(255, 253, 248, 0.9);
+  border-bottom: 1px solid #CFC1A7;
+  box-shadow:
+    -3px 0 0 #EDE4D2,
+    -5px 0 0 #D8C9AE,
+    -7px 0 0 #E7DEC9,
+    0 3px 0 #E8DEC9,
+    0 5px 0 #CFC1A7,
+    inset -18px 0 26px -14px rgba(42, 26, 14, 0.24);
+}
+
+.book-page-left::before {
+  width: 8px;
+  background:
+    linear-gradient(to right, rgba(64, 46, 26, 0.16) 0%, rgba(255, 250, 238, 0.14) 45%, transparent 100%),
+    repeating-linear-gradient(to right, #DFD3BC 0px, #F3EBDC 1px, #D3C5AA 2px);
+  border-right: 1px solid rgba(165, 138, 97, 0.25);
+}
+
+.book-page-left::after {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    transparent 90%,
+    rgba(64, 44, 24, 0.06) 95%,
+    rgba(32, 20, 12, 0.22) 100%
+  );
+}
+
+.book-page-right {
+  border-radius: 0 3px 3px 0;
+  background-image: linear-gradient(180deg, #FAF6EE 0%, #F6F0E4 62%, #F0E8D7 100%);
+  border-top: 1px solid rgba(255, 253, 248, 0.9);
+  border-bottom: 1px solid #CFC1A7;
+  border-left: none;
+  box-shadow:
+    3px 0 0 #EDE4D2,
+    5px 0 0 #D8C9AE,
+    7px 0 0 #E7DEC9,
+    0 3px 0 #E8DEC9,
+    0 5px 0 #CFC1A7,
+    inset 18px 0 26px -14px rgba(42, 26, 14, 0.22);
+}
+
+.book-page-right::before {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+}
+
+.book-page-right::after {
+  display: block !important;
+  content: "" !important;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 8px;
+  pointer-events: none;
+  z-index: 15;
+  background:
+    linear-gradient(to left, rgba(64, 46, 26, 0.16) 0%, rgba(255, 250, 238, 0.14) 45%, transparent 100%),
+    repeating-linear-gradient(to left, #DFD3BC 0px, #F3EBDC 1px, #D3C5AA 2px);
+  border-left: 1px solid rgba(165, 138, 97, 0.25);
+}
+
+.resizer.book-spine {
+  width: 8px;
+  margin: 0;
+  background: linear-gradient(
+    to right,
+    rgba(36, 20, 12, 0.24) 0%,
+    rgba(24, 12, 8, 0.42) 50%,
+    rgba(36, 20, 12, 0.22) 100%
+  );
+  border-left: 1px solid rgba(58, 36, 20, 0.16);
+  border-right: 1px solid rgba(58, 36, 20, 0.16);
+}
+
+.resizer.book-spine:hover {
+  background: linear-gradient(
+    to right,
+    rgba(165, 138, 97, 0.22) 0%,
+    rgba(165, 138, 97, 0.48) 50%,
+    rgba(165, 138, 97, 0.22) 100%
+  );
+}
+
+.book-folio {
+  font-family: var(--vellum-serif);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--vellum-gold-deep);
+  border-top: 1px solid rgba(165, 138, 97, 0.28);
+  padding: 5px 22px 6px;
+}
+
+.book-folio-right {
+  padding-left: 22px;
+  color: var(--vellum-gold-deep);
+}
+
+/* 4. Interior editorial do caderno */
+.book-page-right .paper:not(.paper-caderno) {
+  padding-left: 44px;
+  padding-right: 44px;
+}
+
+.book-page-right .paper.paper-caderno {
+  padding: 0 38px 48px 58px;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 40px,
+      rgba(113, 59, 73, 0.24) 40px,
+      rgba(113, 59, 73, 0.24) 41px,
+      transparent 41px
+    ),
+    var(--caderno-bg-svg);
+  background-size: 100% 100%, 16px var(--caderno-line);
+}
+
+.book-page-right .paper.paper-caderno .doc-header {
+  background: transparent;
+  margin: 0 -38px 0 -18px;
+  padding: 22px 38px 15px 18px;
+  border-bottom: 1.5px solid var(--vellum-gold);
 }
 
 .paper .doc-header {
   border-bottom: 1.5px solid var(--vellum-gold);
 }
 
+.paper .doc-header::after {
+  background: rgba(165, 138, 97, 0.35);
+}
+
+.paper .doc-kicker {
+  color: var(--vellum-gold-deep) !important;
+  letter-spacing: 0.22em;
+}
+
 .paper .doc-header h1,
 .paper h1,
-.paper h2 {
+.paper h2,
+.paper.paper-caderno .entry-body > h2,
+.paper.paper-caderno .empty-state h2 {
   font-family: var(--vellum-serif);
-  letter-spacing: 0.01em;
+  color: var(--vellum-navy) !important;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+.paper.paper-caderno .entry-body > h2 {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent var(--caderno-rule-y),
+    rgba(165, 138, 97, 0.55) var(--caderno-rule-y),
+    rgba(165, 138, 97, 0.55) calc(var(--caderno-rule-y) + var(--caderno-rule-h)),
+    transparent calc(var(--caderno-rule-y) + var(--caderno-rule-h))
+  );
+}
+
+.paper h3,
+.paper.paper-caderno .entry-body > h3,
+.paper.paper-caderno .entry-body > h4 {
+  font-family: var(--vellum-serif);
+  color: var(--vellum-burgundy) !important;
+}
+
+.paper.paper-caderno .doc-header .subtitle,
+.paper.paper-caderno .empty-lead {
+  color: var(--vellum-burgundy) !important;
+}
+
+.paper.paper-caderno .empty-ornament {
+  color: var(--vellum-gold) !important;
+}
+
+.paper.paper-caderno .step-list {
+  background: rgba(216, 197, 163, 0.22) !important;
+  border: 1px solid rgba(165, 138, 97, 0.42) !important;
+  border-left: 3px solid var(--vellum-burgundy) !important;
+  color: var(--ink) !important;
+}
+
+.paper blockquote,
+.paper.paper-caderno .entry-body > blockquote {
+  background: rgba(216, 197, 163, 0.20) !important;
+  border-left: 3.5px solid var(--vellum-burgundy) !important;
+  box-shadow: inset 0 0 0 1px rgba(165, 138, 97, 0.30) !important;
+  color: var(--ink) !important;
+}
+
+.paper.paper-caderno th {
+  background: rgba(216, 197, 163, 0.34) !important;
+  color: var(--vellum-navy) !important;
+  border-top-color: var(--vellum-navy) !important;
+  border-bottom-color: var(--vellum-gold) !important;
+}
+
+.paper.paper-caderno td {
+  border-bottom-color: rgba(165, 138, 97, 0.28) !important;
+}
+
+.paper.paper-caderno code {
+  background: rgba(216, 197, 163, 0.32) !important;
+  color: var(--vellum-navy-deep) !important;
+  border-color: rgba(165, 138, 97, 0.36) !important;
+}
+
+.paper.paper-caderno hr {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent var(--caderno-rule-y),
+    rgba(165, 138, 97, 0.50) var(--caderno-rule-y),
+    rgba(165, 138, 97, 0.50) calc(var(--caderno-rule-y) + var(--caderno-rule-h)),
+    transparent calc(var(--caderno-rule-y) + var(--caderno-rule-h))
+  );
+}
+
+.book-page-left .pdf-empty {
+  background: rgba(250, 246, 238, 0.68);
+  border: 1px dashed rgba(165, 138, 97, 0.65);
+  color: var(--ink-muted);
+}
+
+.book-page-left .pdf-empty h3 {
+  font-family: var(--vellum-serif);
+  font-size: 26px;
+  color: var(--vellum-navy);
+}
+
+.book-page-left .pdf-empty-icon {
+  background: rgba(113, 59, 73, 0.08);
+  border: 1px solid rgba(165, 138, 97, 0.45);
+  color: var(--vellum-burgundy);
+}
+
+.book-page-right .paper.paper-noturno {
+  background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%) !important;
+  color: var(--vellum-ivory) !important;
+}
+
+.book-page-right .paper.paper-noturno .doc-header h1,
+.book-page-right .paper.paper-noturno h1,
+.book-page-right .paper.paper-noturno h2,
+.book-page-right .paper.paper-noturno .empty-state h2 {
+  color: var(--vellum-ivory-bright) !important;
+}
+
+.book-page-right .paper.paper-noturno h3 {
+  color: var(--vellum-champagne) !important;
+}
+
+/* 5. Barra de perguntas e rodapé */
+.book-ask-row {
+  margin-top: 8px;
+  padding-right: 4px;
+}
+
+.book-ask-row .ask-bar {
+  background: rgba(247, 242, 232, 0.96);
+  border: 1px solid rgba(165, 138, 97, 0.68);
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(8, 4, 2, 0.52);
+}
+
+.book-ask-row input,
+.book-ask-row textarea {
+  background: var(--vellum-ivory-bright);
+  border-color: var(--vellum-champagne);
+  color: var(--ink);
+  font-family: var(--vellum-sans);
+}
+
+.book-ask-row input:focus,
+.book-ask-row textarea:focus {
+  border-color: var(--vellum-gold);
+  box-shadow: 0 0 0 2px var(--vellum-gold-soft);
+}
+
+.statusbar {
+  background: var(--vellum-navy-deep);
+  color: var(--vellum-champagne);
+  border-top: 1px solid rgba(165, 138, 97, 0.42);
+  font-size: 11.5px;
+}
+
+/* 6. Assistente de boas-vindas e modais */
+.welcome-backdrop {
+  background: rgba(14, 10, 8, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.welcome-modal {
+  padding: 0;
+  overflow: hidden;
+  background: var(--vellum-ivory);
+  border: 1.5px solid rgba(165, 138, 97, 0.65);
+  border-radius: 14px;
+  box-shadow: 0 32px 84px rgba(6, 4, 2, 0.65);
+}
+
+.welcome-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 22px 28px;
+  background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%);
+  border-bottom: 2px solid var(--vellum-gold);
+}
+
+.welcome-emblem {
+  display: block;
+  flex: 0 0 auto;
+  width: 66px;
+  height: 66px;
+  filter: drop-shadow(0 4px 10px rgba(8, 12, 20, 0.45));
+}
+
+.welcome-head > div {
+  min-width: 0;
+}
+
+.welcome-eyebrow {
+  color: var(--vellum-champagne);
+  letter-spacing: 0.18em;
+}
+
+.welcome-head h2 {
+  font-family: var(--vellum-serif);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--vellum-ivory-bright);
+  letter-spacing: 0.02em;
+}
+
+.welcome-head p:last-child {
+  color: rgba(243, 237, 226, 0.84);
+  font-size: 14px;
+}
+
+.welcome-cards {
+  padding: 22px 26px 8px;
+  gap: 14px;
+}
+
+.welcome-card {
+  background: var(--vellum-ivory-bright);
+  border: 1px solid var(--vellum-champagne);
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 2px 10px rgba(38, 59, 85, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.welcome-card:hover {
+  border-color: var(--vellum-gold);
+  box-shadow: 0 8px 22px rgba(38, 59, 85, 0.11);
+}
+
+.welcome-card h3 {
+  font-family: var(--vellum-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--vellum-navy);
+}
+
+.welcome-card input,
+.welcome-card select {
+  background: #FFFDF9;
+  border: 1px solid var(--vellum-champagne);
+}
+
+.welcome-card input:focus,
+.welcome-card select:focus {
+  outline: none;
+  border-color: var(--vellum-gold);
+  box-shadow: 0 0 0 2px var(--vellum-gold-soft);
+}
+
+.welcome-primary {
+  background: var(--vellum-navy);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid var(--vellum-gold) !important;
+}
+
+.welcome-primary:hover:not(:disabled) {
+  background: var(--vellum-navy-deep);
+}
+
+.welcome-secondary {
+  background: var(--vellum-champagne-light);
+  color: var(--vellum-navy);
+  border: 1px solid var(--vellum-champagne) !important;
+}
+
+.welcome-secondary:hover:not(:disabled) {
+  background: var(--vellum-champagne);
+}
+
+.welcome-footer {
+  padding: 14px 26px 20px;
+  margin-top: 8px;
+  border-top: 1px solid rgba(165, 138, 97, 0.30);
+  background: rgba(236, 226, 208, 0.45);
+}
+
+.modal {
+  background: var(--vellum-ivory);
+  border: 1.5px solid rgba(165, 138, 97, 0.65);
+}
+
+.modal-head {
+  background: linear-gradient(180deg, var(--vellum-navy) 0%, var(--vellum-navy-deep) 100%);
+  border-bottom: 2px solid var(--vellum-gold);
+}
+
+.modal-head h2 {
+  font-family: var(--vellum-serif);
+  font-size: 24px;
+}
+
+.studio-toast,
+.studio-confirm-box,
+.prov-quick-menu {
+  background: var(--vellum-ivory-bright);
+  border-color: var(--vellum-champagne);
+  color: var(--vellum-navy);
+}
+
+.studio-toast {
+  border-left-color: var(--vellum-navy);
+}
+
+.studio-toast-warn {
+  border-left-color: var(--vellum-gold);
+}
+
+.studio-toast-warn .studio-toast-icon {
+  color: var(--vellum-gold-deep);
+}
+
+.studio-toast-error {
+  border-left-color: var(--vellum-burgundy);
+}
+
+.studio-toast-error .studio-toast-icon {
+  color: var(--vellum-burgundy);
+}
+
+.prov-quick-item.active {
+  background: var(--vellum-navy);
+  color: var(--vellum-ivory-bright);
+}
+
+.focus-exit-pill {
+  background: rgba(113, 59, 73, 0.92);
+  border-color: var(--vellum-gold);
+  color: var(--vellum-ivory-bright);
 }
 
 .topbar button,
@@ -233,211 +907,27 @@ body {
   transform: translateY(1px);
 }
 
-.lang-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid rgba(165, 138, 97, 0.55);
-  border-radius: 999px;
-  background: rgba(27, 43, 64, 0.65);
-}
+@media (max-width: 520px) {
+  .welcome-emblem {
+    width: 52px;
+    height: 52px;
+  }
 
-.lang-toggle-btn {
-  padding: 2px 7px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--vellum-champagne);
-  font: 700 11px var(--ui-font);
-  letter-spacing: 0.05em;
-  cursor: pointer;
-}
+  .welcome-head {
+    padding: 16px 18px;
+  }
 
-.lang-toggle-btn:hover { color: var(--vellum-ivory); }
-.lang-toggle-btn.active {
-  background: var(--vellum-burgundy);
-  color: var(--vellum-ivory);
-}
+  .welcome-cards {
+    padding: 16px 16px 8px;
+  }
 
-.controls-dock,
-.controls-dock .stage-bar,
-.dock-split-bar {
-  background: var(--vellum-ivory);
-  border-color: var(--vellum-champagne);
-  color: var(--vellum-navy);
-}
-
-.btn-primary-lyon {
-  background: var(--vellum-navy);
-  color: var(--vellum-ivory);
-  border: 1px solid var(--vellum-gold);
-}
-.btn-primary-lyon:hover { background: var(--vellum-navy-deep); }
-
-.btn-lyon {
-  background: rgba(243, 237, 226, 0.08);
-  color: var(--vellum-ivory);
-  border: 1px solid rgba(216, 197, 163, 0.35);
-}
-.btn-lyon:hover { border-color: var(--vellum-gold); }
-
-.controls-dock .btn-lyon,
-.book-page .btn-lyon {
-  background: var(--vellum-ivory-paper);
-  color: var(--vellum-navy);
-  border: 1px solid var(--vellum-champagne);
-}
-.controls-dock .btn-lyon:hover,
-.book-page .btn-lyon:hover {
-  background: var(--vellum-champagne-light);
-  border-color: var(--vellum-gold);
-}
-
-.btn-soft-paper {
-  background: var(--vellum-ivory);
-  color: var(--vellum-navy);
-  border: 1px solid var(--vellum-champagne);
-}
-.btn-soft-paper:hover {
-  background: var(--vellum-champagne-light);
-  border-color: var(--vellum-gold);
-}
-
-.btn-danger {
-  background: var(--vellum-burgundy);
-  color: var(--vellum-ivory);
-  border: 1px solid rgba(216, 197, 163, 0.35);
-}
-.btn-danger:hover {
-  background: var(--vellum-burgundy-deep);
-  border-color: var(--vellum-gold);
-}
-
-.btn-export {
-  background: var(--vellum-burgundy);
-  color: var(--vellum-ivory);
-  border-color: rgba(216, 197, 163, 0.35);
-}
-.btn-export:hover:not(:disabled) {
-  background: var(--vellum-burgundy-deep);
-  border-color: var(--vellum-champagne);
-}
-
-.btn-export-pdf {
-  background: var(--vellum-navy-soft);
-  color: var(--vellum-ivory);
-  border-color: var(--vellum-gold);
-}
-.btn-export-pdf:hover:not(:disabled) {
-  background: var(--vellum-navy-deep);
-  border-color: var(--vellum-champagne);
-}
-
-.btn-scan-clean.active,
-#btn-focus-mode.active {
-  background: var(--vellum-burgundy) !important;
-  color: var(--vellum-ivory) !important;
-  border-color: var(--vellum-gold) !important;
-}
-
-.provider-badge {
-  background: rgba(165, 138, 97, 0.20);
-  color: var(--vellum-ivory);
-  border-color: rgba(165, 138, 97, 0.65);
-}
-
-.workspace.book-desk {
-  background-color: #213247;
-  background-image:
-    radial-gradient(ellipse at 50% 42%, rgba(216, 197, 163, 0.14) 0%, rgba(16, 25, 38, 0.72) 86%),
-    linear-gradient(180deg, #2B415C 0%, #203248 54%, #172536 100%);
-}
-
-.book-cover {
-  border: 2px solid #3A1A22;
-  background: linear-gradient(90deg, #4C242F 0%, #713B49 10%, #63323F 47%, #3B1B23 50%, #63323F 53%, #713B49 90%, #4C242F 100%);
-  box-shadow:
-    0 28px 54px rgba(8, 13, 22, 0.68),
-    0 10px 22px rgba(8, 13, 22, 0.44),
-    inset 0 0 0 1px rgba(165, 138, 97, 0.42),
-    inset 0 2px 0 rgba(243, 237, 226, 0.16),
-    inset 0 -3px 8px rgba(24, 9, 13, 0.58);
-}
-
-.book-cover::before {
-  border-color: rgba(165, 138, 97, 0.45);
-}
-
-.book-cover::after {
-  background: linear-gradient(180deg, #8A495A 0%, var(--vellum-burgundy) 65%, var(--vellum-burgundy-deep) 100%);
-}
-
-.book-page,
-.book-page-right .paper {
-  background-color: var(--vellum-ivory);
-}
-
-.paper.paper-caderno {
-  --rule-color: rgba(38, 59, 85, 0.13);
-  --margin-color: rgba(113, 59, 73, 0.30);
-}
-
-.paper h1,
-.paper h2,
-.paper h3,
-.doc-header h1 {
-  color: var(--vellum-navy);
-}
-
-.paper blockquote {
-  border-left-color: var(--vellum-gold);
-  background: var(--vellum-champagne-soft);
-  color: var(--ink);
-}
-
-.book-ask-row input,
-.book-ask-row textarea {
-  background: var(--vellum-ivory-paper);
-  border-color: var(--vellum-champagne);
-  color: var(--ink);
-}
-.book-ask-row input:focus,
-.book-ask-row textarea:focus {
-  border-color: var(--vellum-gold);
-  box-shadow: 0 0 0 2px var(--vellum-gold-soft);
-}
-
-.statusbar {
-  background: var(--vellum-navy-deep);
-  color: var(--vellum-champagne);
-  border-top: 1px solid rgba(165, 138, 97, 0.35);
-}
-
-.studio-toast,
-.studio-confirm-box,
-.prov-quick-menu {
-  background: var(--vellum-ivory);
-  border-color: var(--vellum-champagne);
-  color: var(--vellum-navy);
-}
-.studio-toast { border-left-color: var(--vellum-navy); }
-.studio-toast-warn { border-left-color: var(--vellum-gold); }
-.studio-toast-warn .studio-toast-icon { color: var(--vellum-gold-deep); }
-.studio-toast-error { border-left-color: var(--vellum-burgundy); }
-.studio-toast-error .studio-toast-icon { color: var(--vellum-burgundy); }
-
-.prov-quick-item.active {
-  background: var(--vellum-navy);
-  color: var(--vellum-ivory);
-}
-
-.focus-exit-pill {
-  background: rgba(38, 59, 85, 0.90);
-  border-color: var(--vellum-gold);
-  color: var(--vellum-ivory);
+  .welcome-footer {
+    padding: 12px 16px 16px;
+  }
 }
 
 @media print {
-  .lang-toggle { display: none !important; }
+  .lang-toggle {
+    display: none !important;
+  }
 }
