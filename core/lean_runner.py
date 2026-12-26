@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import urllib.parse
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
+
+_SORRY_RE = re.compile(r"(?<![A-Za-z0-9_'])sorry(?![A-Za-z0-9_'])")
 
 
 @dataclass
@@ -18,6 +23,75 @@ class LeanCheckResult:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def _strip_lean_comments_and_strings(lean_code: str) -> str:
+    """Remove comentários (-- e /- ... -/ aninhados) e literais de string em Lean 4."""
+    out: list[str] = []
+    i = 0
+    n = len(lean_code)
+    block_depth = 0
+    in_line_comment = False
+    in_string = False
+
+    while i < n:
+        ch = lean_code[i]
+        nxt = lean_code[i + 1] if i + 1 < n else ""
+
+        if in_line_comment:
+            if ch == "\n":
+                in_line_comment = False
+                out.append("\n")
+            i += 1
+            continue
+
+        if in_string:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+                out.append(" ")
+            i += 1
+            continue
+
+        if block_depth > 0:
+            if ch == "/" and nxt == "-":
+                block_depth += 1
+                i += 2
+            elif ch == "-" and nxt == "/":
+                block_depth -= 1
+                out.append(" ")
+                i += 2
+            else:
+                if ch == "\n":
+                    out.append("\n")
+                i += 1
+            continue
+
+        if ch == "-" and nxt == "-":
+            in_line_comment = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "-":
+            block_depth = 1
+            i += 2
+            continue
+        if ch == '"':
+            in_string = True
+            out.append(" ")
+            i += 1
+            continue
+
+        out.append(ch)
+        i += 1
+
+    return "".join(out)
+
+
+def contains_lean_sorry(lean_code: str) -> bool:
+    cleaned = _strip_lean_comments_and_strings(lean_code or "")
+    return bool(_SORRY_RE.search(cleaned))
 
 
 def find_lean_executables() -> tuple[str | None, str | None]:
@@ -61,9 +135,13 @@ def get_lean_status_summary(workspace_dir: str = "") -> str:
     return "Lean 4 local nao instalado (o app gera o codigo e abre no Lean 4 Web em 1 clique)."
 
 
-def check_lean_code(lean_code: str, workspace_dir: str = "", timeout_sec: int = 90) -> LeanCheckResult:
+def check_lean_code(
+    lean_code: str,
+    workspace_dir: str = "",
+    timeout_sec: int = 90,
+) -> LeanCheckResult:
     lake_exe, lean_exe = find_lean_executables()
-    has_sorry = "sorry" in lean_code
+    has_sorry = contains_lean_sorry(lean_code)
 
     if not lean_exe and not lake_exe:
         return LeanCheckResult(
@@ -74,54 +152,50 @@ def check_lean_code(lean_code: str, workspace_dir: str = "", timeout_sec: int = 
             stdout="",
             stderr="",
             message=(
-                "Lean 4 local nao foi detectado neste Windows. "
+                "Lean 4 local nao foi detectado neste computador. "
                 "Codigo gerado abaixo — clique em 'Abrir no Lean 4 Web' para verificar online com Mathlib."
             ),
         )
 
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     use_workspace = workspace_has_lakefile(workspace_dir) and bool(lake_exe)
+    tmp_path: str | None = None
 
     try:
+        tmp_kwargs: dict = {
+            "mode": "w",
+            "prefix": "ScratchStudy_",
+            "suffix": ".lean",
+            "delete": False,
+            "encoding": "utf-8",
+        }
         if use_workspace:
-            scratch_path = os.path.join(workspace_dir, "ScratchStudy.lean")
-            with open(scratch_path, "w", encoding="utf-8") as f:
-                f.write(lean_code)
-            cmd = [lake_exe, "env", "lean", scratch_path]
-            proc = subprocess.run(
-                cmd,
-                cwd=workspace_dir,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout_sec,
-                creationflags=creationflags,
-            )
-            has_mathlib = True
+            tmp_kwargs["dir"] = workspace_dir
+
+        with tempfile.NamedTemporaryFile(**tmp_kwargs) as tmp:
+            tmp.write(lean_code)
+            tmp_path = tmp.name
+
+        if use_workspace:
+            cmd = [lake_exe, "env", "lean", tmp_path]
+            cwd = workspace_dir
+        elif lean_exe:
+            cmd = [lean_exe, tmp_path]
+            cwd = None
         else:
-            with tempfile.NamedTemporaryFile(
-                mode="w", suffix=".lean", delete=False, encoding="utf-8"
-            ) as tmp:
-                tmp.write(lean_code)
-                tmp_path = tmp.name
-            try:
-                cmd = [lean_exe or lake_exe, tmp_path]
-                proc = subprocess.run(
-                    cmd,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=timeout_sec,
-                    creationflags=creationflags,
-                )
-            finally:
-                try:
-                    os.remove(tmp_path)
-                except OSError:
-                    pass
-            has_mathlib = False
+            cmd = [lake_exe, "env", "lean", tmp_path]
+            cwd = None
+
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_sec,
+            creationflags=creationflags,
+        )
 
         ok = proc.returncode == 0
         if ok and not has_sorry:
@@ -133,7 +207,7 @@ def check_lean_code(lean_code: str, workspace_dir: str = "", timeout_sec: int = 
 
         return LeanCheckResult(
             lean_installed=True,
-            has_mathlib=has_mathlib,
+            has_mathlib=use_workspace,
             success=ok,
             has_sorry=has_sorry,
             stdout=proc.stdout.strip(),
@@ -161,3 +235,9 @@ def check_lean_code(lean_code: str, workspace_dir: str = "", timeout_sec: int = 
             stderr=str(exc),
             message=f"Erro ao executar Lean 4: {exc}",
         )
+    finally:
+        if tmp_path:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass

@@ -1857,6 +1857,595 @@
     .paper-zoom-stage { width: auto !important; height: auto !important; }
     .paper-zoom-stage > .paper { transform: none !important; width: 100% !important; }
   }
+
+  /* Blend de tinta do PDF e seleção sobre a página impressa */
+  .workspace .pdf-scroll,
+  .workspace .canvas-stage,
+  .workspace .pdf-toolbar,
+  .workspace .pdf-hint {
+    background: transparent;
+  }
+
+  .workspace .pdf-scroll {
+    position: relative;
+    z-index: 1;
+  }
+
+  .workspace .pdf-scroll canvas,
+  .workspace .pdf-scroll img {
+    mix-blend-mode: multiply;
+    filter: contrast(1.04);
+  }
+
+  .workspace #selection-overlay,
+  .workspace #selection-box {
+    mix-blend-mode: normal;
+  }
+
+  .workspace .ai-book-surface {
+    color: #261e16;
+  }
+
+  .workspace .ai-book-surface .stage-bar,
+  .workspace .ai-book-surface .notebook-tools-bar {
+    background: rgba(250, 246, 238, 0.62);
+    border-color: rgba(94, 72, 46, 0.18);
+  }
+
+  .workspace .ai-book-surface .overleaf-scroll {
+    background: transparent;
+  }
+
+  .workspace .ai-book-surface .overleaf-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .workspace .ai-book-surface .ask-bar {
+    background: rgba(247, 241, 227, 0.82);
+    border-top-color: rgba(94, 72, 46, 0.18);
+  }
+
+  .workspace .ai-book-surface .paper {
+    box-shadow: 0 8px 26px rgba(68, 48, 24, 0.16);
+  }
+
+  .workspace .ai-book-surface pre,
+  .workspace .ai-book-surface code {
+    background: rgba(74, 54, 32, 0.08) !important;
+    color: #2b1d12 !important;
+    border-color: rgba(94, 72, 46, 0.18) !important;
+  }
+
+  .workspace .ai-book-surface .katex {
+    color: #1b130c !important;
+  }
+
+  .workspace .ai-book-surface textarea,
+  .workspace .ai-book-surface input[type="text"] {
+    background: rgba(255, 253, 247, 0.72) !important;
+    color: #261e16 !important;
+    border-color: rgba(94, 72, 46, 0.28) !important;
+  }
+
+  @media (max-width: 900px) {
+    .workspace.book-desk { padding: 8px; }
+    .book-spread { flex-direction: column; padding: 0; }
+    .book-spread::before,
+    .book-spread::after,
+    .workspace .book-spine { display: none; }
+    .workspace .book-page-left,
+    .workspace .book-page-right {
+      flex: 1 1 50%;
+      width: 100% !important;
+      border-radius: 6px;
+    }
+    .workspace .book-page::after { background: none; }
+  }
+
+  /* =========================================================
+     MESA COM ABAJUR | LIVRO REAL (ESQ.) + CADERNO ESCOLAR (DIR.)
+     ========================================================= */
+
+  .topbar {
+    padding: 6px 14px;
+  }
+
+  .controls-dock {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 9;
+    box-shadow: 0 3px 12px rgba(8, 12, 20, 0.34);
+  }
+
+  .controls-dock .stage-bar {
+    padding: 5px 14px;
+    border-bottom: 1px solid rgba(166, 146, 90, 0.28);
+  }
+
+  .dock-split-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 12px;
+    background: #EFE8D8;
+    border-bottom: 1px solid var(--ivory-border);
+    flex-wrap: wrap;
+  }
+
+  .dock-split-bar .pdf-toolbar {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--lyon-blue);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .dock-split-bar .pdf-toolbar .btn-lyon {
+    background: rgba(250, 246, 238, 0.9);
+    color: var(--lyon-blue);
+    border-color: var(--ivory-border);
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .dock-split-bar .pdf-toolbar .btn-lyon:hover:not(:disabled) {
+    background: var(--khaki-soft);
+    border-color: var(--khaki);
+  }
+
+  .dock-split-bar .pdf-toolbar input[type="number"] {
+    width: 52px;
+    padding: 3px 5px;
+    background: #FFFFFF;
+    color: var(--lyon-blue);
+    border-color: var(--ivory-border);
+    font-size: 12.5px;
+  }
+
+  .dock-split-bar .notebook-tools-bar {
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+
+  /* Mesa de madeira natural iluminada por abajur no canto superior esquerdo */
+  .workspace.book-desk {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 18px 8px;
+    background-color: #2A1B12;
+    background-image:
+      radial-gradient(ellipse 68% 62% at 24% 6%, rgba(255, 206, 134, 0.36) 0%, rgba(196, 130, 66, 0.16) 42%, rgba(20, 12, 7, 0.72) 88%),
+      radial-gradient(ellipse 55% 48% at 72% 24%, rgba(255, 214, 152, 0.14) 0%, transparent 72%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.15' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0.28'/%3E%3C/filter%3E%3Crect width='360' height='360' filter='url(%23w)' opacity='0.14'/%3E%3C/svg%3E"),
+      linear-gradient(155deg, #4B3120 0%, #382316 48%, #21140C 100%);
+    overflow: hidden;
+  }
+
+  .workspace.book-desk::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background:
+      radial-gradient(circle 420px at 12% -10%, rgba(255, 224, 166, 0.32) 0%, rgba(255, 198, 118, 0.10) 45%, transparent 74%),
+      radial-gradient(ellipse 115% 110% at 50% 48%, transparent 58%, rgba(8, 4, 2, 0.52) 100%);
+  }
+
+  .workspace.book-desk::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+    background:
+      radial-gradient(ellipse 64% 58% at 18% 0%, rgba(255, 232, 182, 0.11) 0%, rgba(255, 214, 146, 0.04) 48%, transparent 78%);
+    mix-blend-mode: screen;
+  }
+
+  .book-stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Container transparente para separar fisicamente o Livro e o Caderno */
+  .book-cover {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+    padding: 2px 4px 6px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .book-cover::before,
+  .book-cover::after {
+    display: none;
+  }
+
+  .book-spread {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    position: relative;
+    overflow: visible;
+  }
+
+  /* Páginas físicas (textura + volume de folhas empilhadas nas laterais e na base) */
+  .book-page {
+    position: relative;
+    min-width: 240px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--ink);
+  }
+
+  .book-page-left {
+    width: 50%;
+    flex: 0 0 auto;
+    margin: 2px 0 4px 4px;
+    border-radius: 3px 2px 2px 3px;
+    background-color: #F5EFE2;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23p)' opacity='0.036'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 85% 70% at 22% 8%, rgba(255, 250, 236, 0.65) 0%, transparent 70%),
+      linear-gradient(180deg, #F8F3E8 0%, #F4EDE0 60%, #EEE5D4 100%);
+    border-top: 1px solid rgba(255, 252, 244, 0.85);
+    border-right: 1px solid rgba(92, 70, 44, 0.24);
+    border-bottom: 1px solid #CFC2AA;
+    box-shadow:
+      0 2px 0 #ECE3D0,
+      0 3px 0 #D5C8B0,
+      0 5px 0 #E5DAC3,
+      -4px 0 0 #332117,
+      -4px 7px 0 #261810,
+      0 7px 0 #261810,
+      -4px -3px 0 #3A261B,
+      0 -3px 0 #3A261B,
+      10px 18px 34px rgba(10, 5, 2, 0.56),
+      3px 8px 14px rgba(10, 5, 2, 0.36);
+  }
+
+  .book-page-left::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 11px;
+    pointer-events: none;
+    z-index: 14;
+    background:
+      linear-gradient(to right, rgba(64, 46, 26, 0.22) 0%, rgba(255, 250, 238, 0.15) 35%, rgba(92, 70, 44, 0.10) 100%),
+      repeating-linear-gradient(to right, #DFD3BC 0px, #F3EBDC 1px, #D1C3A8 1.6px, #EDE4D2 2.6px);
+    border-right: 1px solid rgba(112, 90, 62, 0.22);
+  }
+
+  .book-page-left::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    background: linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 87%,
+      rgba(255, 252, 244, 0.22) 91%,
+      rgba(74, 54, 32, 0.08) 95.5%,
+      rgba(36, 22, 10, 0.20) 100%
+    );
+  }
+
+  /* Separador arrastável entre o livro impresso e o caderno */
+  .resizer.book-spine {
+    width: 12px;
+    margin: 4px 0 8px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    z-index: 16;
+  }
+  .resizer.book-spine::after {
+    opacity: 0;
+    width: 3px;
+    height: 48px;
+    border-radius: 999px;
+    background: rgba(235, 206, 154, 0.65);
+  }
+  .resizer.book-spine:hover {
+    background: rgba(255, 224, 170, 0.08);
+  }
+  .resizer.book-spine:hover::after {
+    opacity: 1;
+  }
+
+  .book-page-right {
+    flex: 1 1 auto;
+    margin: 2px 4px 4px 0;
+    border-radius: 2px 6px 6px 2px;
+    background-color: #FCFBF7;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23s)' opacity='0.024'/%3E%3C/svg%3E");
+    border: 1px solid #D8D4C8;
+    border-left: 1px solid #CBC5B6;
+    box-shadow:
+      2px 2px 0 #F1EFE7,
+      3px 3px 0 #CFCBC0,
+      5px 4px 0 #EAE7DE,
+      6px 6px 0 #1C2E4A,
+      6px -2px 0 #1C2E4A,
+      0 6px 0 #1C2E4A,
+      12px 18px 34px rgba(10, 5, 2, 0.56),
+      4px 8px 14px rgba(10, 5, 2, 0.34);
+  }
+
+  .book-page-right::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 30px;
+    pointer-events: none;
+    z-index: 16;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='28' viewBox='0 0 30 28'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%233A424E'/%3E%3Cstop offset='32%25' stop-color='%23E8EDF3'/%3E%3Cstop offset='56%25' stop-color='%238893A2'/%3E%3Cstop offset='100%25' stop-color='%23232932'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='20' cy='14' r='4.3' fill='%232B1E15'/%3E%3Ccircle cx='20.5' cy='14.6' r='3.6' fill='%234A3423' opacity='0.55'/%3E%3Cpath d='M 0 16.8 C 6.5 14.8, 13.5 14.4, 20.5 16.4' stroke='rgba(20,12,6,0.24)' stroke-width='3.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M -1 12.6 C 6 9.6, 14 9.6, 20.8 13.2' stroke='url(%23w)' stroke-width='3.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M 0 11.7 C 6.5 9.1, 13.5 9.2, 19.6 12.1' stroke='rgba(255,255,255,0.68)' stroke-width='0.85' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+    background-repeat: repeat-y;
+    background-position: 0 8px;
+  }
+
+  .book-page-right::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* Rodapé discreto nas duas folhas */
+  .book-folio {
+    flex: 0 0 auto;
+    padding: 4px 18px 6px;
+    font-family: var(--heading-font);
+    font-size: 11px;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    color: rgba(74, 58, 38, 0.68);
+    border-top: 1px solid rgba(130, 106, 74, 0.14);
+    user-select: none;
+    z-index: 2;
+  }
+  .book-folio-left { padding-left: 24px; }
+  .book-folio-right {
+    text-align: right;
+    padding-left: 40px;
+    color: rgba(54, 78, 114, 0.72);
+    border-top-color: rgba(68, 134, 214, 0.16);
+  }
+
+  /* Lado esquerdo: PDF fundido diretamente ao papel da página */
+  .book-page-left .pdf-scroll {
+    background: transparent;
+    padding: 10px 14px 10px 20px;
+    overflow-y: auto;
+    overflow-x: auto;
+    scrollbar-gutter: stable;
+  }
+  .book-page-left .pdf-scroll::-webkit-scrollbar-track { background: transparent; }
+  .book-page-left .pdf-scroll::-webkit-scrollbar-thumb {
+    background: rgba(120, 98, 72, 0.34);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .book-page-left .canvas-stage {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .book-page-left #pdf-canvas {
+    mix-blend-mode: multiply;
+    filter: contrast(1.03);
+  }
+  .book-page-left .pdf-empty {
+    background: rgba(255, 252, 245, 0.58);
+    color: #4A3E30;
+    border: 1.5px dashed rgba(138, 114, 80, 0.45);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .book-page-left .pdf-empty h3 { color: var(--lyon-blue); }
+  .book-page-left .pdf-empty p { color: #5C5042; }
+  .book-page-left .pdf-empty-icon {
+    background: rgba(94, 107, 156, 0.12);
+    border-color: rgba(94, 107, 156, 0.28);
+    color: var(--lyon-blue);
+  }
+
+  /* Lado direito: Caderno IA integrado diretamente à página direita */
+  .book-page-right .overleaf-scroll {
+    background: transparent;
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+  }
+  .book-page-right .overleaf-scroll::-webkit-scrollbar-track { background: transparent; }
+  .book-page-right .overleaf-scroll::-webkit-scrollbar-thumb {
+    background: rgba(110, 102, 88, 0.32);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .book-page-right .paper-zoom-stage {
+    margin: 0 auto;
+    overflow: hidden;
+  }
+
+  .book-page-right .paper {
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .book-page-right .paper:not(.paper-caderno) {
+    padding-left: 56px;
+  }
+  .book-page-right .paper.paper-ivory,
+  .book-page-right .paper.paper-a4-liso {
+    background-image: none !important;
+  }
+  .book-page-right .paper.paper-caderno {
+    padding: 0 32px 48px 74px;
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 52px,
+        rgba(218, 86, 102, 0.50) 52px,
+        rgba(218, 86, 102, 0.50) 53.4px,
+        transparent 53.4px,
+        transparent 56px,
+        rgba(218, 86, 102, 0.22) 56px,
+        rgba(218, 86, 102, 0.22) 57px,
+        transparent 57px
+      ),
+      var(--caderno-bg-svg);
+    background-size: 100% 100%, 16px var(--caderno-line);
+    background-repeat: no-repeat, repeat;
+  }
+  .book-page-right .paper.paper-caderno .doc-header {
+    background: #FCFBF7;
+    margin: 0 -32px 0 -18px;
+    padding: 20px 32px 14px 18px;
+    border-bottom: 1.5px solid rgba(68, 134, 214, 0.52);
+  }
+  .book-page-right .paper.paper-quadriculado .doc-header {
+    background: transparent;
+  }
+  .book-page-right .paper.paper-noturno {
+    background: linear-gradient(180deg, #1B2C46 0%, #16243A 100%) !important;
+    border-radius: 0 !important;
+  }
+
+  /* Barra de dúvida e resposta fininha, abaixo da página direita sobre a mesa */
+  .book-ask-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+    padding-right: 6px;
+    flex-shrink: 0;
+  }
+  .book-ask-row .ask-bar {
+    width: calc(50% - 10px);
+    min-width: 300px;
+    padding: 5px 8px;
+    gap: 7px;
+    border-radius: 9px;
+    background: rgba(250, 246, 236, 0.94);
+    border: 1px solid rgba(196, 178, 125, 0.56);
+    box-shadow: 0 8px 20px rgba(10, 5, 2, 0.44);
+  }
+  .book-ask-row .ask-bar input {
+    padding: 5px 10px;
+    font-size: 13px;
+    border-radius: 6px;
+    background: rgba(255, 254, 250, 0.98);
+  }
+  .book-ask-row .ask-bar button {
+    padding: 5px 12px;
+    font-size: 12.5px;
+    border-radius: 6px;
+  }
+
+  .statusbar {
+    padding: 4px 14px;
+  }
+
+  @media print {
+    .controls-dock,
+    .book-folio,
+    .book-ask-row {
+      display: none !important;
+    }
+    .book-desk,
+    .book-stage,
+    .book-cover,
+    .book-spread,
+    .book-page-right {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      max-width: none !important;
+      max-height: none !important;
+    }
+    .workspace.book-desk::before,
+    .workspace.book-desk::after,
+    .book-page-left::before,
+    .book-page-left::after,
+    .book-page-right::before,
+    .book-page-right::after {
+      display: none !important;
+    }
+  }
+
+  /* Camada de texto selecionável do PDF.js */
+  .textLayer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    line-height: 1;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    z-index: 4;
+    pointer-events: none;
+    user-select: none;
+  }
+  .textLayer span,
+  .textLayer br {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+  }
+  .textLayer ::selection {
+    background: rgba(94, 107, 156, 0.34);
+    color: transparent;
+  }
+
+  /* Alternância automática entre Modo Texto e Modo Recorte de Foto */
+  .canvas-stage.mode-text .textLayer {
+    pointer-events: auto;
+    user-select: text;
+    z-index: 6;
+  }
+  .canvas-stage.mode-text #selection-overlay {
+    pointer-events: none;
+  }
+  .canvas-stage.mode-image #selection-overlay {
+    pointer-events: auto;
+    z-index: 6;
+  }
 </style>
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png" />
@@ -1886,85 +2475,64 @@
     <button class="btn-danger" id="btn-clear">Limpar</button>
   </div>
 
-  <div class="workspace">
-    <div class="left-pane" id="left-pane">
+  <!-- Faixa superior compacta com controles atuais (mantendo as canetas como estão) -->
+  <div class="controls-dock">
+    <div class="stage-bar">
+      <button class="btn-primary-lyon" id="btn-explain">1. Explicar</button>
+      <button class="btn-violet" id="btn-formalize">2. Formalizar &amp; Limites</button>
+      <button class="btn-khaki" id="btn-lean">3. Provar em Lean 4</button>
+      <button class="btn-soft-paper" id="btn-lean-web" disabled title="Abrir prova no Lean 4 Web">Lean Web</button>
+      <button class="btn-ghost-paper" id="btn-copy-lean" disabled title="Copiar código Lean 4">Copiar Lean</button>
+
+      <div class="typography-controls" title="Personalize o papel, a fonte e o zoom da folha">
+        <select id="sel-paper-theme" aria-label="Papel de fundo" title="Escolher papel de fundo">
+          <option value="caderno">Caderno A4 (Linhas Azuis)</option>
+          <option value="ivory">Ivory Buff (Monografia)</option>
+          <option value="a4-liso">A4 Branco Liso</option>
+          <option value="quadriculado">A4 Quadriculado</option>
+          <option value="pontilhado">A4 Pontilhado</option>
+          <option value="noturno">Noturno (Deep Lyon)</option>
+        </select>
+        <span class="ctrl-sep"></span>
+        <select id="sel-paper-font" aria-label="Fonte do caderno" title="Escolher fonte do caderno">
+          <option value="garamond">EB Garamond</option>
+          <option value="stix">STIX Two</option>
+          <option value="cormorant">Cormorant Garamond</option>
+          <option value="baskerville">Baskerville</option>
+          <option value="sans">Source Sans 3</option>
+        </select>
+        <button type="button" class="font-btn" id="btn-font-dec" title="Diminuir letra">A−</button>
+        <span class="zoom-readout" id="font-size-label" style="min-width:34px;">17px</span>
+        <button type="button" class="font-btn" id="btn-font-inc" title="Aumentar letra">A+</button>
+        <span class="ctrl-sep"></span>
+        <button type="button" class="font-btn" id="btn-paper-zoom-out" title="Reduzir zoom da folha">−</button>
+        <span class="zoom-readout" id="paper-zoom-label">100%</span>
+        <button type="button" class="font-btn" id="btn-paper-zoom-in" title="Aumentar zoom da folha">+</button>
+        <button type="button" class="font-btn" id="btn-paper-zoom-fit" title="Ajustar folha A4 à largura do painel">Ajustar</button>
+      </div>
+    </div>
+
+    <div class="dock-split-bar">
       <div class="pdf-toolbar">
         <button class="btn-lyon btn-icon" id="btn-prev" disabled title="Página anterior">◀</button>
         <span>Pág.</span>
         <input type="number" id="page-input" min="1" value="1" disabled />
         <span id="page-total">/ 0</span>
         <button class="btn-lyon btn-icon" id="btn-next" disabled title="Próxima página">▶</button>
-        <div class="spacer"></div>
-        <span>Zoom</span>
+        <span class="ctrl-sep"></span>
+        <span>PDF</span>
         <button class="btn-lyon btn-icon" id="btn-zoom-out" disabled title="Diminuir zoom">−</button>
         <span id="zoom-label" style="min-width:42px; text-align:center; font-weight:600;">100%</span>
         <button class="btn-lyon btn-icon" id="btn-zoom-in" disabled title="Aumentar zoom">+</button>
         <button class="btn-lyon btn-icon" id="btn-pdf-fit" disabled title="Ajustar página à largura do painel">Ajustar</button>
-      </div>
-      <div class="pdf-hint">
-        Clique e arraste um retângulo sobre a fórmula ou teorema no livro abaixo para enviar ao caderno (Ctrl + scroll para dar zoom).
-      </div>
-      <div class="pdf-scroll" id="pdf-dropzone">
-        <div class="pdf-empty" id="pdf-empty">
-          <div class="pdf-empty-icon">∂</div>
-          <h3>Abra seu livro de Cálculo ou Física</h3>
-          <p>Escolha um arquivo pelo botão abaixo ou <b>arraste o PDF</b> diretamente para esta mesa.</p>
-          <button class="btn-violet" id="btn-open-pdf-2">Escolher Livro PDF</button>
-        </div>
-        <div class="canvas-stage" id="canvas-stage">
-          <canvas id="pdf-canvas"></canvas>
-          <div id="selection-overlay">
-            <div id="selection-box"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="resizer" id="resizer" title="Arraste para redimensionar os painéis"></div>
-
-    <div class="right-pane">
-      <div class="stage-bar">
-        <button class="btn-primary-lyon" id="btn-explain">1. Explicar</button>
-        <button class="btn-violet" id="btn-formalize">2. Formalizar &amp; Limites</button>
-        <button class="btn-khaki" id="btn-lean">3. Provar em Lean 4</button>
-        <button class="btn-soft-paper" id="btn-lean-web" disabled title="Abrir prova no Lean 4 Web">Lean Web</button>
-        <button class="btn-ghost-paper" id="btn-copy-lean" disabled title="Copiar código Lean 4">Copiar Lean</button>
-
-        <div class="typography-controls" title="Personalize o papel, a fonte e o zoom da folha">
-          <select id="sel-paper-theme" aria-label="Papel de fundo" title="Escolher papel de fundo">
-            <option value="caderno">Caderno A4 (Linhas Azuis)</option>
-            <option value="ivory">Ivory Buff (Monografia)</option>
-            <option value="a4-liso">A4 Branco Liso</option>
-            <option value="quadriculado">A4 Quadriculado</option>
-            <option value="pontilhado">A4 Pontilhado</option>
-            <option value="noturno">Noturno (Deep Lyon)</option>
-          </select>
-          <span class="ctrl-sep"></span>
-          <select id="sel-paper-font" aria-label="Fonte do caderno" title="Escolher fonte do caderno">
-            <option value="garamond">EB Garamond</option>
-            <option value="stix">STIX Two</option>
-            <option value="cormorant">Cormorant Garamond</option>
-            <option value="baskerville">Baskerville</option>
-            <option value="sans">Source Sans 3</option>
-          </select>
-          <button type="button" class="font-btn" id="btn-font-dec" title="Diminuir letra">A−</button>
-          <span class="zoom-readout" id="font-size-label" style="min-width:34px;">17px</span>
-          <button type="button" class="font-btn" id="btn-font-inc" title="Aumentar letra">A+</button>
-          <span class="ctrl-sep"></span>
-          <button type="button" class="font-btn" id="btn-paper-zoom-out" title="Reduzir zoom da folha">−</button>
-          <span class="zoom-readout" id="paper-zoom-label">100%</span>
-          <button type="button" class="font-btn" id="btn-paper-zoom-in" title="Aumentar zoom da folha">+</button>
-          <button type="button" class="font-btn" id="btn-paper-zoom-fit" title="Ajustar folha A4 à largura do painel">Ajustar</button>
-        </div>
+        <span class="ctrl-sep"></span>
+        <select id="sel-pdf-mode" title="Modo de captura no PDF" style="border:1px solid var(--ivory-border);border-radius:6px;padding:3px 6px;font-size:12px;font-weight:600;color:var(--lyon-blue);background:#fff;cursor:pointer;">
+          <option value="auto">✨ Auto (Texto/Foto)</option>
+          <option value="text">🔤 Selecionar Texto</option>
+          <option value="image">✂️ Recortar Foto</option>
+        </select>
       </div>
 
-      <!-- Melhoria 2: Cabeçalho exclusivo da versão Conta Web (só aparece quando selecionada nas Configurações) -->
-      <div class="web-mode-banner" id="web-mode-banner">
-        <span id="web-mode-banner-text">Modo Conta Web (Sem API) ativo — recorte o PDF para gerar o cartão de cópia/cola.</span>
-        <button type="button" id="btn-exit-web-mode">Trocar motor</button>
-      </div>
-
-      <!-- Melhorias 4 e 5: Canetas (mouse), escrita digitada e reorganização de área -->
       <div class="notebook-tools-bar" id="notebook-tools-bar">
         <div class="tool-group" title="Ferramenta ativa no caderno">
           <button type="button" class="tool-btn active" id="tool-cursor" data-nb-tool="cursor">🖱 Cursor</button>
@@ -1990,39 +2558,85 @@
           <button type="button" class="tool-btn" id="btn-ink-clear" title="Apagar todos os rabiscos de caneta">🗑 Traços</button>
         </div>
       </div>
+    </div>
 
-      <div class="overleaf-scroll" id="overleaf-scroll">
-        <div class="paper-zoom-stage" id="paper-zoom-stage">
-          <div class="paper paper-caderno" id="paper-sheet">
-            <div class="doc-header">
-              <div class="doc-kicker">Caderno de Estudos</div>
-              <h1>Notas de Cálculo, Física &amp; Demonstrações</h1>
-              <div class="subtitle">Explicação Intuitiva &middot; Formalização &amp; Limites do Argumento &middot; Verificação em Lean 4</div>
-            </div>
-            <div id="notebook-content">
-              <div class="empty-state">
-                <div class="empty-ornament">❦</div>
-                <h2>Pronto para iniciar sua leitura</h2>
-                <p class="empty-lead">Selecione qualquer teorema, dedução ou passagem do livro à esquerda para compor sua página de estudo em LaTeX.</p>
-                <ol class="step-list">
-                  <li>Clique em <b>⚙ Configurações</b> no topo para escolher entre IA Local, Conta via API ou Conta Web.</li>
-                  <li>Abra seu livro em PDF no painel da esquerda.</li>
-                  <li><b>Clique e arraste</b> um retângulo sobre a fórmula ou teorema que deseja estudar.</li>
-                  <li>Use as <b>canetas</b>, o modo <b>T Digitar</b> ou <b>⬚ Mover Área</b> para anotar e reorganizar seu caderno.</li>
-                </ol>
+    <div class="web-mode-banner" id="web-mode-banner">
+      <span id="web-mode-banner-text">Modo Conta Web (Sem API) ativo — recorte o PDF para gerar o cartão de cópia/cola.</span>
+      <button type="button" id="btn-exit-web-mode">Trocar motor</button>
+    </div>
+  </div>
+
+  <!-- Mesa de madeira com o livro aberto -->
+  <div class="workspace book-desk">
+    <div class="book-stage">
+      <div class="book-cover">
+        <div class="book-spread">
+
+          <!-- Página esquerda: Livro em PDF -->
+          <div class="left-pane book-page book-page-left" id="left-pane">
+            <div class="pdf-scroll" id="pdf-dropzone">
+              <div class="pdf-empty" id="pdf-empty">
+                <div class="pdf-empty-icon">∂</div>
+                <h3>Abra seu livro de Cálculo ou Física</h3>
+                <p>Escolha um arquivo pelo botão abaixo ou <b>arraste o PDF</b> diretamente para esta página.</p>
+                <button class="btn-violet" id="btn-open-pdf-2">Escolher Livro PDF</button>
+              </div>
+              <div class="canvas-stage" id="canvas-stage">
+                <canvas id="pdf-canvas"></canvas>
+                <div id="pdf-text-layer" class="textLayer"></div>
+                <div id="selection-overlay">
+                  <div id="selection-box"></div>
+                </div>
               </div>
             </div>
-            <canvas id="ink-layer" class="ink-layer"></canvas>
-            <div id="paper-area-overlay" class="paper-area-overlay">
-              <div id="paper-area-box" class="paper-area-box"></div>
-            </div>
+            <div class="book-folio book-folio-left">Livro · PDF — arraste um retângulo sobre a fórmula (Ctrl + scroll para zoom)</div>
           </div>
+
+          <!-- Vinco central (continua arrastável) -->
+          <div class="resizer book-spine" id="resizer" title="Arraste para ajustar a proporção das páginas"></div>
+
+          <!-- Página direita: Caderno de IA -->
+          <div class="right-pane book-page book-page-right">
+            <div class="overleaf-scroll" id="overleaf-scroll">
+              <div class="paper-zoom-stage" id="paper-zoom-stage">
+                <div class="paper paper-caderno" id="paper-sheet">
+                  <div class="doc-header">
+                    <div class="doc-kicker">Caderno de Estudos</div>
+                    <h1>Notas de Cálculo, Física &amp; Demonstrações</h1>
+                    <div class="subtitle">Explicação Intuitiva &middot; Formalização &amp; Limites do Argumento &middot; Verificação em Lean 4</div>
+                  </div>
+                  <div id="notebook-content">
+                    <div class="empty-state">
+                      <div class="empty-ornament">❦</div>
+                      <h2>Pronto para iniciar sua leitura</h2>
+                      <p class="empty-lead">Selecione qualquer teorema, dedução ou passagem do livro à esquerda para compor sua página de estudo em LaTeX.</p>
+                      <ol class="step-list">
+                        <li>Clique em <b>⚙ Configurações</b> no topo para escolher entre IA Local, Conta via API ou Conta Web.</li>
+                        <li>Abra seu livro em PDF na página da esquerda.</li>
+                        <li><b>Clique e arraste</b> um retângulo sobre a fórmula ou teorema que deseja estudar.</li>
+                        <li>Use as <b>canetas</b>, o modo <b>T Digitar</b> ou <b>⬚ Mover Área</b> para anotar e reorganizar seu caderno.</li>
+                      </ol>
+                    </div>
+                  </div>
+                  <canvas id="ink-layer" class="ink-layer"></canvas>
+                  <div id="paper-area-overlay" class="paper-area-overlay">
+                    <div id="paper-area-box" class="paper-area-box"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="book-folio book-folio-right">Caderno de Estudos · IA</div>
+          </div>
+
         </div>
       </div>
 
-      <div class="ask-bar">
-        <input type="text" id="txt-question" placeholder="Dúvida específica sobre o trecho selecionado? Digite aqui e aperte Enter..." />
-        <button class="btn-violet" id="btn-ask">Perguntar</button>
+      <!-- Barra de dúvida e resposta fininha, abaixo da página direita -->
+      <div class="book-ask-row">
+        <div class="ask-bar">
+          <input type="text" id="txt-question" placeholder="Dúvida específica sobre o trecho selecionado? Digite aqui e aperte Enter..." />
+          <button class="btn-violet" id="btn-ask">Perguntar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2404,6 +3018,9 @@
     zoom: 1.0,
     pdfRenderTask: null,
     lastCropDataUrl: null,
+    lastSelectedText: "",
+    pdfMode: "auto",      // "auto" | "text" | "image"
+    pageHasText: false,
     lastCropPage: 1,
     lastExplanationMd: "",
     lastFormalizationMd: "",
@@ -2415,6 +3032,8 @@
     paperFontKey: "garamond",
     paperBaseFontSize: 17,
     paperZoom: 1.0,
+    paperZoomAuto: true,
+    pdfZoomAuto: true,
     cadernoLine: 32,
     nbTool: "cursor",
     penColor: "#1B4B9C",
@@ -2440,11 +3059,13 @@
     btnZoomOut: document.getElementById("btn-zoom-out"),
     btnZoomIn: document.getElementById("btn-zoom-in"),
     btnPdfFit: document.getElementById("btn-pdf-fit"),
+    selPdfMode: document.getElementById("sel-pdf-mode"),
     zoomLabel: document.getElementById("zoom-label"),
     pdfDropzone: document.getElementById("pdf-dropzone"),
     pdfEmpty: document.getElementById("pdf-empty"),
     canvasStage: document.getElementById("canvas-stage"),
     pdfCanvas: document.getElementById("pdf-canvas"),
+    pdfTextLayer: document.getElementById("pdf-text-layer"),
     selectionOverlay: document.getElementById("selection-overlay"),
     selectionBox: document.getElementById("selection-box"),
     btnExplain: document.getElementById("btn-explain"),
@@ -2578,15 +3199,22 @@
   }
 
   function setPaperZoom(newZoom, save = true) {
-    state.paperZoom = Math.max(0.5, Math.min(2.0, Math.round(newZoom * 100) / 100));
+    state.paperZoom = Math.max(0.45, Math.min(2.2, Math.round(newZoom * 100) / 100));
     if (save) localStorage.setItem("mathstudy_paper_zoom_v1", String(state.paperZoom));
     syncPaperZoomStage();
   }
 
-  function fitPaperToPane(save = true) {
-    const avail = Math.max(320, els.overleafScroll.clientWidth - 44);
-    const fit = Math.min(1.15, Math.max(0.55, avail / A4_BASE_WIDTH));
-    setPaperZoom(fit, save);
+  function getInnerContentWidth(el) {
+    const cs = getComputedStyle(el);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    return Math.max(260, el.clientWidth - padX);
+  }
+
+  function fitPaperToPane(save = false) {
+    const avail = getInnerContentWidth(els.overleafScroll) - 2;
+    const fit = Math.min(2.2, Math.max(0.45, Math.floor((avail / A4_BASE_WIDTH) * 1000) / 1000));
+    state.paperZoomAuto = true;
+    setPaperZoom(fit, save, false);
   }
 
   function measureFontBaseline(lineHeightPx) {
@@ -4042,28 +4670,35 @@
      ========================================================= */
 
   function buildFallbackWebPrompt(action, extra = {}) {
+    const selectedTextContext = extra.selected_text
+      ? `\nTrecho selecionado do PDF:\n${extra.selected_text}`
+      : "";
     if (action === "explain") {
       return [
-        "Analise a imagem recortada do livro de matemática/física e escreva uma explicação clara em português.",
+        "Analise o trecho selecionado ou a imagem recortada do livro de matemática/física e escreva uma explicação clara em português.",
         "Use Markdown com fórmulas LaTeX ($...$ e $$...$$).",
         "Inclua: (1) Enunciado/fórmula transcrita, (2) Intuição física/geométrica, (3) Significado de cada termo e (4) Passo a passo da dedução.",
+        selectedTextContext,
       ].join("\n");
     }
     if (action === "formalize") {
       return [
         "Apresente uma formalização matemática rigorosa em português (Markdown + LaTeX) explicitando hipóteses, domínio de validade e limites/contraexemplos.",
+        selectedTextContext,
         extra.previous_explanation ? `\nContexto anterior:\n${extra.previous_explanation}` : "",
       ].filter(Boolean).join("\n");
     }
     if (action === "lean") {
       return [
         "Escreva uma formalização completa em Lean 4 (evitando sorry) para o resultado abaixo, em bloco ```lean4 ... ```.",
+        selectedTextContext,
         extra.formalization_text ? `\nFormalização de referência:\n${extra.formalization_text}` : "",
       ].filter(Boolean).join("\n");
     }
     return [
-      "Responda em português com rigor (Markdown + LaTeX) à dúvida sobre a imagem recortada.",
+      "Responda em português com rigor (Markdown + LaTeX) à dúvida sobre o trecho ou a imagem recortada.",
       `Dúvida: ${extra.question || ""}`,
+      selectedTextContext,
       extra.history_text ? `\nContexto já estudado:\n${extra.history_text}` : "",
     ].filter(Boolean).join("\n");
   }
@@ -4092,14 +4727,19 @@
     const safeHtml = sanitizeRenderedHtml(data.html);
     if (action === "explain") {
       state.lastExplanationMd = data.markdown || "";
+      const previewHtml = state.lastCropDataUrl
+        ? `<div class="crop-preview">
+            <img src="${state.lastCropDataUrl}" alt="Recorte" />
+            <div class="crop-caption">Recorte capturado da página ${state.lastCropPage}</div>
+          </div>`
+        : (state.lastSelectedText
+            ? `<blockquote><b>Trecho selecionado (Página ${state.lastCropPage}):</b><br>${escapeHtml(state.lastSelectedText).replace(/\n/g, "<br>")}</blockquote>`
+            : "");
       return {
         title: `Explicacao (Pagina ${state.lastCropPage})`,
         html: `
           <span class="entry-badge badge-explain">1. Explicação &bull; Página ${state.lastCropPage}</span>
-          <div class="crop-preview">
-            <img src="${state.lastCropDataUrl}" alt="Recorte" />
-            <div class="crop-caption">Recorte capturado da página ${state.lastCropPage}</div>
-          </div>
+          ${previewHtml}
           ${safeHtml}
         `,
         statusMsg: "Explicação concluída. Você já pode clicar em '2. Formalizar & Limites'.",
@@ -4285,10 +4925,11 @@
 
   async function fitPdfToWidth() {
     if (!state.pdfDoc) return;
+    state.pdfZoomAuto = true;
     const page = await state.pdfDoc.getPage(state.currentPage);
     const unscaled = page.getViewport({ scale: 1.0 });
-    const availW = Math.max(260, els.pdfDropzone.clientWidth - 40);
-    state.zoom = Math.max(0.5, Math.min(2.6, +(availW / unscaled.width).toFixed(2)));
+    const availW = getInnerContentWidth(els.pdfDropzone) - 4;
+    state.zoom = Math.max(0.4, Math.min(2.6, Math.floor((availW / unscaled.width) * 1000) / 1000));
     await renderPdfPage();
   }
 
@@ -4352,12 +4993,78 @@
     state.pdfRenderTask = task;
     try {
       await task.promise;
+      await renderPdfTextLayer(page, viewport);
     } catch (err) {
       if (err?.name !== "RenderingCancelledException") throw err;
     } finally {
       if (state.pdfRenderTask === task) state.pdfRenderTask = null;
     }
   }
+
+  function applyPdfSelectionMode() {
+    const useText = state.pdfMode === "text" || (state.pdfMode === "auto" && state.pageHasText);
+    els.canvasStage.classList.toggle("mode-text", useText);
+    els.canvasStage.classList.toggle("mode-image", !useText);
+    if (useText) els.selectionBox.style.display = "none";
+
+    if (state.pdfMode === "auto" && state.pdfDoc) {
+      setStatus(
+        state.pageHasText
+          ? `Página ${state.currentPage}: texto selecionável detectado (arraste o mouse para copiar/explicar ou troque para ✂️ Foto).`
+          : `Página ${state.currentPage}: página escaneada (só imagem) — recorte por foto ativado automaticamente.`
+      );
+    }
+  }
+
+  async function renderPdfTextLayer(page, viewport) {
+    els.pdfTextLayer.innerHTML = "";
+    els.pdfTextLayer.style.setProperty("--scale-factor", String(viewport.scale));
+    try {
+      const textContent = await page.getTextContent();
+      const plain = (textContent.items || []).map(it => it.str || "").join("").trim();
+      state.pageHasText = plain.length >= 20;
+      if (state.pageHasText && typeof pdfjsLib.renderTextLayer === "function") {
+        const tl = pdfjsLib.renderTextLayer({
+          textContentSource: textContent,
+          container: els.pdfTextLayer,
+          viewport,
+          textDivs: [],
+        });
+        if (tl && tl.promise) await tl.promise;
+      }
+    } catch (err) {
+      console.warn("Não foi possível renderizar a camada de texto do PDF:", err);
+      state.pageHasText = false;
+    }
+    applyPdfSelectionMode();
+  }
+
+  els.selPdfMode.addEventListener("change", () => {
+    state.pdfMode = els.selPdfMode.value;
+    applyPdfSelectionMode();
+  });
+
+  // Captura seleção de texto ao soltar o mouse sobre o PDF
+  els.pdfTextLayer.addEventListener("mouseup", () => {
+    const sel = window.getSelection();
+    const txt = (sel ? sel.toString() : "").replace(/[ \t]+\n/g, "\n").trim();
+    if (txt.length < 4) return;
+    state.lastSelectedText = txt;
+    state.lastCropDataUrl = null;
+    state.lastCropPage = state.currentPage;
+    state.lastExplanationMd = "";
+    state.lastFormalizationMd = "";
+    setStatus(`Texto selecionado da página ${state.currentPage} (${txt.length} caracteres).`);
+
+    if (state.config.auto_explain_on_select) {
+      if (isProviderConfigured()) {
+        runExplain();
+      } else {
+        const { meta } = getActiveProviderInfo();
+        openSettings(meta.mode);
+      }
+    }
+  });
 
   async function captureHighResCrop(cssX, cssY, cssW, cssH) {
     try {
@@ -4414,6 +5121,7 @@
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.12 : -0.12;
     state.zoom = Math.max(0.5, Math.min(3.0, +(state.zoom + delta).toFixed(2)));
+    state.pdfZoomAuto = false;
     renderPdfPage();
   }, { passive: false });
 
@@ -4432,10 +5140,12 @@
   });
   els.btnZoomIn.addEventListener("click", () => {
     state.zoom = Math.min(3.0, +(state.zoom + 0.15).toFixed(2));
+    state.pdfZoomAuto = false;
     renderPdfPage();
   });
   els.btnZoomOut.addEventListener("click", () => {
     state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
+    state.pdfZoomAuto = false;
     renderPdfPage();
   });
   els.btnPdfFit.addEventListener("click", () => fitPdfToWidth());
@@ -4485,6 +5195,7 @@
     }
 
     state.lastCropDataUrl = await captureHighResCrop(x, y, w, h);
+    state.lastSelectedText = "";
     state.lastCropPage = state.currentPage;
     state.lastExplanationMd = "";
     state.lastFormalizationMd = "";
@@ -4505,15 +5216,15 @@
      CHAMADAS DE IA (LOCAL, API E PONTE WEB)
      ========================================================= */
 
-  function ensureReady() {
+  function ensureReady(allowDirectText = false) {
     if (!isProviderConfigured()) {
       const { meta } = getActiveProviderInfo();
       alert(`Configure sua chave de API para ${meta.label} nas Configurações ou escolha IA Local / Conta Web.`);
       openSettings(meta.mode);
       return false;
     }
-    if (!state.lastCropDataUrl) {
-      alert("Primeiro abra um PDF à esquerda e arraste um retângulo sobre a fórmula ou teorema.");
+    if (!allowDirectText && !state.lastCropDataUrl && !state.lastSelectedText) {
+      alert("Selecione um texto ou recorte uma área no PDF à esquerda (ou cole o trecho na barra abaixo).");
       return false;
     }
     return true;
@@ -4544,7 +5255,14 @@
       const res = await fetch("/api/web_prompt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, provider: activeId, service: activeId, ...extra }),
+        body: JSON.stringify({
+          action,
+          provider: activeId,
+          service: activeId,
+          image_data_url: state.lastCropDataUrl || "",
+          selected_text: state.lastSelectedText || "",
+          ...extra,
+        }),
       });
       if (res.ok) {
         const parsed = await res.json();
@@ -4558,13 +5276,14 @@
     if (!ensureReady()) return;
     const { meta, cfg } = getActiveProviderInfo();
     if (meta.mode === "web") {
-      await triggerWebBridge("explain", { page: state.lastCropPage });
+      await triggerWebBridge("explain", { page: state.lastCropPage, selected_text: state.lastSelectedText || "" });
       return;
     }
     try {
       setStatus(`Gerando explicação no Caderno de Estudos (${meta.label}${cfg.model ? " · " + cfg.model : ""})...`, true);
       const data = await postJson("/api/explain", {
-        image_data_url: state.lastCropDataUrl,
+        image_data_url: state.lastCropDataUrl || "",
+        selected_text: state.lastSelectedText || "",
         page: state.lastCropPage,
       });
       const rendered = buildRenderedBlock("explain", data);
@@ -4580,13 +5299,14 @@
     if (!ensureReady()) return;
     const { meta } = getActiveProviderInfo();
     if (meta.mode === "web") {
-      await triggerWebBridge("formalize", { previous_explanation: state.lastExplanationMd });
+      await triggerWebBridge("formalize", { previous_explanation: state.lastExplanationMd, selected_text: state.lastSelectedText || "" });
       return;
     }
     try {
       setStatus("Formalizando demonstração e analisando os limites do argumento...", true);
       const data = await postJson("/api/formalize", {
-        image_data_url: state.lastCropDataUrl,
+        image_data_url: state.lastCropDataUrl || "",
+        selected_text: state.lastSelectedText || "",
         previous_explanation: state.lastExplanationMd,
       });
       const rendered = buildRenderedBlock("formalize", data);
@@ -4602,13 +5322,14 @@
     if (!ensureReady()) return;
     const { meta } = getActiveProviderInfo();
     if (meta.mode === "web") {
-      await triggerWebBridge("lean", { formalization_text: state.lastFormalizationMd || state.lastExplanationMd });
+      await triggerWebBridge("lean", { formalization_text: state.lastFormalizationMd || state.lastExplanationMd, selected_text: state.lastSelectedText || "" });
       return;
     }
     try {
       setStatus("Formalizando demonstração em Lean 4 (pode levar alguns segundos)...", true);
       const data = await postJson("/api/lean", {
-        image_data_url: state.lastCropDataUrl,
+        image_data_url: state.lastCropDataUrl || "",
+        selected_text: state.lastSelectedText || "",
         formalization_text: state.lastFormalizationMd || state.lastExplanationMd,
       });
       const rendered = buildRenderedBlock("lean", data);
@@ -4623,18 +5344,19 @@
   async function runFollowup() {
     const q = els.txtQuestion.value.trim();
     if (!q) return;
-    if (!ensureReady()) return;
+    if (!ensureReady(true)) return;
     els.txtQuestion.value = "";
     const { meta } = getActiveProviderInfo();
     const history_text = (state.lastExplanationMd + "\n\n" + state.lastFormalizationMd).trim();
     if (meta.mode === "web") {
-      await triggerWebBridge("followup", { question: q, history_text });
+      await triggerWebBridge("followup", { question: q, history_text, selected_text: state.lastSelectedText || "" });
       return;
     }
     try {
       setStatus("Respondendo sua dúvida...", true);
       const data = await postJson("/api/followup", {
-        image_data_url: state.lastCropDataUrl,
+        image_data_url: state.lastCropDataUrl || "",
+        selected_text: state.lastSelectedText || "",
         question: q,
         history_text,
       });
@@ -4880,8 +5602,10 @@ ${mainStyle}
   els.resizer.addEventListener("mousedown", () => { resizing = true; document.body.style.cursor = "col-resize"; });
   window.addEventListener("mousemove", e => {
     if (!resizing) return;
-    const pct = Math.max(25, Math.min(72, (e.clientX / window.innerWidth) * 100));
+    const spreadRect = els.leftPane.parentElement.getBoundingClientRect();
+    const pct = Math.max(28, Math.min(72, ((e.clientX - spreadRect.left) / spreadRect.width) * 100));
     els.leftPane.style.width = pct + "%";
+    els.leftPane.style.flexBasis = pct + "%";
     scheduleCadernoAlign();
   });
   window.addEventListener("mouseup", () => {
@@ -4902,6 +5626,22 @@ ${mainStyle}
       }
     });
     ro.observe(els.paperSheet);
+  }
+
+  if (typeof ResizeObserver === "function") {
+    let pdfFitTimer = 0;
+    const paneObserver = new ResizeObserver(() => {
+      if (state.paperZoomAuto) {
+        fitPaperToPane(false);
+        scheduleCadernoAlign();
+      }
+      if (state.pdfDoc && state.pdfZoomAuto) {
+        clearTimeout(pdfFitTimer);
+        pdfFitTimer = setTimeout(() => fitPdfToWidth(), 120);
+      }
+    });
+    paneObserver.observe(els.overleafScroll);
+    paneObserver.observe(els.pdfDropzone);
   }
 
   if (document.fonts) {

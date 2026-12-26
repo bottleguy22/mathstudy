@@ -17,7 +17,7 @@ if getattr(sys, "frozen", False):
 else:
     CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_MODEL = "gemini-2.5-flash"
 DEFAULT_PROVIDER = "ollama"
 
 VALID_PROVIDERS = (
@@ -30,17 +30,23 @@ VALID_PROVIDERS = (
     "web_account",
 )
 
+WEB_SERVICE_LABELS = {
+    "gemini_web": "Gemini",
+    "chatgpt_web": "ChatGPT",
+    "claude_web": "Claude",
+}
+
 DEFAULT_PROVIDERS: dict[str, dict[str, Any]] = {
     "ollama": {
-        "base_url": "http://localhost:11434",
+        "base_url": "http://127.0.0.1:11434",
         "model_name": "",
     },
     "lmstudio": {
-        "base_url": "http://localhost:1234/v1",
+        "base_url": "http://127.0.0.1:1234/v1",
         "model_name": "",
     },
     "local_openai": {
-        "base_url": "http://localhost:8080/v1",
+        "base_url": "http://127.0.0.1:8080/v1",
         "api_key": "",
         "model_name": "",
     },
@@ -73,11 +79,13 @@ PROVIDER_LABELS = {
     "web_account": "Conta Web",
 }
 
-WEB_SERVICE_LABELS = {
-    "gemini_web": "Gemini",
-    "chatgpt_web": "ChatGPT",
-    "claude_web": "Claude",
-}
+
+def _extract_provider_field(incoming: dict[str, Any], field_name: str) -> str | None:
+    if field_name in incoming and incoming[field_name] is not None:
+        return str(incoming[field_name]).strip()
+    if field_name == "model_name" and "model" in incoming and incoming["model"] is not None:
+        return str(incoming["model"]).strip()
+    return None
 
 
 def _merge_providers(raw: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
@@ -88,8 +96,9 @@ def _merge_providers(raw: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
         incoming = raw.get(key)
         if isinstance(incoming, dict):
             for field_name in defaults:
-                if field_name in incoming and incoming[field_name] is not None:
-                    merged[key][field_name] = str(incoming[field_name]).strip()
+                val = _extract_provider_field(incoming, field_name)
+                if val is not None:
+                    merged[key][field_name] = val
     return merged
 
 
@@ -106,9 +115,13 @@ class AppConfig:
     lean_max_retries: int = 4
 
     def __post_init__(self) -> None:
-        if self.provider not in VALID_PROVIDERS:
-            self.provider = DEFAULT_PROVIDER
         self.providers = _merge_providers(self.providers)
+
+        if self.provider in WEB_SERVICE_LABELS:
+            self.providers["web_account"]["service"] = self.provider
+            self.provider = "web_account"
+        elif self.provider not in VALID_PROVIDERS:
+            self.provider = DEFAULT_PROVIDER
 
         gemini_cfg = self.providers["gemini_api"]
         if self.api_key and not gemini_cfg.get("api_key"):
@@ -120,6 +133,9 @@ class AppConfig:
         self.model_name = gemini_cfg.get("model_name", DEFAULT_MODEL) or DEFAULT_MODEL
         gemini_cfg["model_name"] = self.model_name
 
+        if self.providers["web_account"].get("service") not in WEB_SERVICE_LABELS:
+            self.providers["web_account"]["service"] = "gemini_web"
+
         try:
             retries = int(self.lean_max_retries)
         except (TypeError, ValueError):
@@ -130,6 +146,10 @@ class AppConfig:
 
     def get_provider_config(self, provider_name: str | None = None) -> dict[str, Any]:
         target = provider_name or self.provider
+        if target in WEB_SERVICE_LABELS:
+            cfg = copy.deepcopy(self.providers["web_account"])
+            cfg["service"] = target
+            return cfg
         if target not in self.providers:
             target = DEFAULT_PROVIDER
         return copy.deepcopy(self.providers[target])
@@ -169,32 +189,37 @@ class AppConfig:
         )
 
         incoming_providers = data.get("providers")
-        if isinstance(incoming_providers, dict):
+        has_providers_map = isinstance(incoming_providers, dict)
+        if has_providers_map:
             for key in DEFAULT_PROVIDERS:
-                if isinstance(incoming_providers.get(key), dict):
+                incoming_item = incoming_providers.get(key)
+                if isinstance(incoming_item, dict):
                     for f_name in DEFAULT_PROVIDERS[key]:
-                        if f_name in incoming_providers[key] and incoming_providers[key][f_name] is not None:
-                            base_providers[key][f_name] = str(incoming_providers[key][f_name]).strip()
+                        val = _extract_provider_field(incoming_item, f_name)
+                        if val is not None:
+                            base_providers[key][f_name] = val
 
-        # Migração/compatibilidade com config.json legado (apenas api_key e model_name na raiz)
-        if "api_key" in data and not (
-            isinstance(incoming_providers, dict)
-            and isinstance(incoming_providers.get("gemini_api"), dict)
-            and "api_key" in incoming_providers["gemini_api"]
-        ):
-            base_providers["gemini_api"]["api_key"] = str(data.get("api_key") or "").strip()
+        # Migração apenas para config.json legado (sem o mapa "providers")
+        if not has_providers_map:
+            if "api_key" in data:
+                base_providers["gemini_api"]["api_key"] = str(data.get("api_key") or "").strip()
+            if "model_name" in data:
+                raw_model = str(data.get("model_name") or "").strip()
+                if raw_model:
+                    base_providers["gemini_api"]["model_name"] = raw_model
 
-        if "model_name" in data and not (
-            isinstance(incoming_providers, dict)
-            and isinstance(incoming_providers.get("gemini_api"), dict)
-            and "model_name" in incoming_providers["gemini_api"]
-        ):
-            raw_model = str(data.get("model_name") or "").strip()
-            if raw_model:
-                base_providers["gemini_api"]["model_name"] = raw_model
+        raw_provider = str(
+            data.get("provider")
+            or data.get("active_provider")
+            or (base.provider if base else DEFAULT_PROVIDER)
+        ).strip()
 
-        provider = str(data.get("provider") or (base.provider if base else DEFAULT_PROVIDER)).strip()
-        if provider not in VALID_PROVIDERS:
+        if raw_provider in WEB_SERVICE_LABELS:
+            provider = "web_account"
+            base_providers["web_account"]["service"] = raw_provider
+        elif raw_provider in VALID_PROVIDERS:
+            provider = raw_provider
+        else:
             provider = DEFAULT_PROVIDER
 
         lean_ws = (

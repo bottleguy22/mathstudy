@@ -429,6 +429,12 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/web_prompt":
                 cfg = AppConfig.load()
                 action = (payload.get("action") or "explain").strip()
+                raw_img = payload.get("image_data_url") or ""
+                selected_text = (payload.get("selected_text") or "").strip()
+                question = payload.get("question", "")
+                if not raw_img and not selected_text and not (action == "followup" and str(question).strip()):
+                    self._send_json({"error": "Selecione um texto ou recorte uma imagem do PDF primeiro."}, status=400)
+                    return
                 req_provider = (payload.get("provider") or "").strip()
                 configured_service = cfg.get_provider_config("web_account").get("service", "gemini_web")
                 service_key = (
@@ -444,6 +450,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                     history_text=payload.get("history_text", ""),
                     previous_explanation=payload.get("previous_explanation", ""),
                     formalization_text=payload.get("formalization_text", ""),
+                    selected_text=selected_text,
                 )
                 svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
                 self._send_json({
@@ -499,20 +506,22 @@ class StudioHandler(BaseHTTPRequestHandler):
                 raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
+                raw_img = payload.get("image_data_url") or ""
+                selected_text = (payload.get("selected_text") or "").strip()
+                if not raw_img and not selected_text:
+                    self._send_json({"error": "Selecione um texto ou recorte uma imagem do PDF primeiro."}, status=400)
+                    return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
                         cfg,
                         "explain",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
+                        selected_text=selected_text,
                     ))
                     return
-                raw_img = payload.get("image_data_url") or ""
-                if not raw_img:
-                    self._send_json({"error": "Selecione um recorte do PDF primeiro."}, status=400)
-                    return
-                img_bytes = _decode_data_url(raw_img)
+                img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
-                md = svc.explain_crop(img_bytes)
+                md = svc.explain_crop(img_bytes, selected_text=selected_text)
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
@@ -522,21 +531,23 @@ class StudioHandler(BaseHTTPRequestHandler):
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 prev = payload.get("previous_explanation", "")
+                raw_img = payload.get("image_data_url") or ""
+                selected_text = (payload.get("selected_text") or "").strip()
+                if not raw_img and not selected_text:
+                    self._send_json({"error": "Selecione um texto ou recorte uma imagem do PDF primeiro."}, status=400)
+                    return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
                         cfg,
                         "formalize",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
                         previous_explanation=prev,
+                        selected_text=selected_text,
                     ))
                     return
-                raw_img = payload.get("image_data_url") or ""
-                if not raw_img:
-                    self._send_json({"error": "Selecione um recorte do PDF primeiro."}, status=400)
-                    return
-                img_bytes = _decode_data_url(raw_img)
+                img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
-                md = svc.formalize_and_limits(img_bytes, previous_explanation=prev)
+                md = svc.formalize_and_limits(img_bytes, previous_explanation=prev, selected_text=selected_text)
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
 
@@ -546,25 +557,28 @@ class StudioHandler(BaseHTTPRequestHandler):
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 form_txt = payload.get("formalization_text", "")
+                raw_img = payload.get("image_data_url") or ""
+                selected_text = (payload.get("selected_text") or "").strip()
+                if not raw_img and not selected_text:
+                    self._send_json({"error": "Selecione um texto ou recorte uma imagem do PDF primeiro."}, status=400)
+                    return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
                         cfg,
                         "lean",
                         service_override=raw_ov if raw_ov in WEB_SERVICES else None,
                         formalization_text=form_txt,
+                        selected_text=selected_text,
                     ))
                     return
-                raw_img = payload.get("image_data_url") or ""
-                if not raw_img:
-                    self._send_json({"error": "Selecione um recorte do PDF primeiro."}, status=400)
-                    return
-                img_bytes = _decode_data_url(raw_img)
+                img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
                 full_md, lean_code, check = svc.prove_in_lean4(
                     img_bytes,
                     formalization_text=form_txt,
                     workspace_dir=cfg.lean_workspace,
                     max_retries=cfg.lean_max_retries,
+                    selected_text=selected_text,
                 )
                 check_data = check.to_dict()
                 check_data["has_sorry"] = contains_lean_sorry(lean_code)
@@ -583,7 +597,14 @@ class StudioHandler(BaseHTTPRequestHandler):
                 override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
                 active = override or cfg.provider
                 q = payload.get("question", "")
-                hist = payload.get("history_text", "")
+                hist = (payload.get("history_text") or "").strip()
+                raw_img = payload.get("image_data_url") or ""
+                selected_text = (payload.get("selected_text") or "").strip()
+                if selected_text:
+                    hist = f"{hist}\n\nTrecho selecionado do PDF:\n{selected_text}".strip()
+                if not raw_img and not selected_text and not str(q).strip():
+                    self._send_json({"error": "Digite uma pergunta ou selecione um texto ou recorte uma imagem do PDF."}, status=400)
+                    return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
                         cfg,
@@ -593,7 +614,6 @@ class StudioHandler(BaseHTTPRequestHandler):
                         history_text=hist,
                     ))
                     return
-                raw_img = payload.get("image_data_url") or ""
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
                 svc = LLMService.from_config(cfg, override_provider=override)
                 md = svc.ask_followup(img_bytes, q, history_text=hist)
@@ -630,6 +650,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(pdf_bytes)
+                return
+
+            if route == "/api/shutdown":
+                self._send_json({"ok": True})
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
 
             self._send_json({"error": "Rota nao encontrada."}, status=404)
@@ -751,7 +776,7 @@ def _open_desktop_window(url: str):
             subprocess.Popen([
                 exe,
                 f"--app={url}",
-                "--window-size=1400,860",
+                "--start-fullscreen",
                 f"--user-data-dir={profile_dir}",
                 "--no-first-run",
                 "--no-default-browser-check",

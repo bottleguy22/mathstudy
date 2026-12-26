@@ -593,45 +593,71 @@ def build_web_prompt(
     history_text: str = "",
     previous_explanation: str = "",
     formalization_text: str = "",
+    selected_text: str = "",
 ) -> str:
     action = (action or "explain").strip().lower()
+    selected_text = (selected_text or "").strip()
+    selected_text_context = (
+        "\n\nTrecho selecionado do PDF:\n"
+        "```text\n"
+        f"{selected_text}\n"
+        "```"
+        if selected_text
+        else ""
+    )
     if action == "explain":
         return (
-            "Analise a imagem do recorte do livro matemático/físico anexada e faça uma explicação clara e intuitiva:\n"
-            "1. Transcreva fielmente a passagem/fórmula em LaTeX.\n"
-            "2. Explique o significado intuitivo e geométrico/físico de cada símbolo e termo.\n"
-            "3. Detalhe passo a passo as passagens algébricas implícitas.\n"
-            "4. Dê um exemplo simples ou caso particular para consolidar a intuição.\n"
-            "Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
+            (
+                "Analise o trecho selecionado do livro matemático/físico e faça uma explicação clara e intuitiva:\n"
+                if selected_text
+                else "Analise a imagem do recorte do livro matemático/físico anexada e faça uma explicação clara e intuitiva:\n"
+            )
+            + "1. Transcreva fielmente a passagem/fórmula em LaTeX.\n"
+            + "2. Explique o significado intuitivo e geométrico/físico de cada símbolo e termo.\n"
+            + "3. Detalhe passo a passo as passagens algébricas implícitas.\n"
+            + "4. Dê um exemplo simples ou caso particular para consolidar a intuição.\n"
+            + "Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
+            + selected_text_context
         )
     if action == "formalize":
         ctx = f"\n\nContexto da explicação anterior:\n{previous_explanation.strip()[:3500]}" if previous_explanation.strip() else ""
         return (
-            "Com base na imagem do recorte anexada, faça uma análise rigorosa:\n"
-            "1. Enuncie o resultado de forma matematicamente formal (hipóteses, quantificadores, domínios e tese).\n"
-            "2. Esboce ou complete a demonstração rigorosa, justificando cada passo.\n"
-            "3. Aponte os **limites do argumento**, hipóteses escondidas, casos de borda e contraexemplos se alguma hipótese cair.\n"
-            "Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
+            (
+                "Com base no trecho selecionado do PDF, faça uma análise rigorosa:\n"
+                if selected_text
+                else "Com base na imagem do recorte anexada, faça uma análise rigorosa:\n"
+            )
+            + "1. Enuncie o resultado de forma matematicamente formal (hipóteses, quantificadores, domínios e tese).\n"
+            + "2. Esboce ou complete a demonstração rigorosa, justificando cada passo.\n"
+            + "3. Aponte os **limites do argumento**, hipóteses escondidas, casos de borda e contraexemplos se alguma hipótese cair.\n"
+            + "Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
             + ctx
+            + selected_text_context
         )
     if action == "lean":
         ctx = f"\n\nFormalização anterior:\n{formalization_text.strip()[:3500]}" if formalization_text.strip() else ""
         return (
-            "Formalize e prove em **Lean 4** (preferencialmente compatível com Mathlib4) o enunciado mostrado na imagem anexada.\n"
-            "- Explique brevemente a estratégia de prova.\n"
-            "- Ao final, entregue o arquivo completo e compilável dentro de um único bloco ````lean ... ````.\n"
-            "- Evite `sorry`; se alguma etapa exigir hipótese extra ou lema auxiliar, explicite claramente.\n"
-            "Responda em português do Brasil."
+            (
+                "Formalize e prove em **Lean 4** (preferencialmente compatível com Mathlib4) o enunciado do trecho selecionado.\n"
+                if selected_text
+                else "Formalize e prove em **Lean 4** (preferencialmente compatível com Mathlib4) o enunciado mostrado na imagem anexada.\n"
+            )
+            + "- Explique brevemente a estratégia de prova.\n"
+            + "- Ao final, entregue o arquivo completo e compilável dentro de um único bloco ````lean ... ````.\n"
+            + "- Evite `sorry`; se alguma etapa exigir hipótese extra ou lema auxiliar, explicite claramente.\n"
+            + "Responda em português do Brasil."
             + ctx
+            + selected_text_context
         )
     # followup
     q = (question or "").strip() or "Explique este trecho em mais detalhes."
     hist = f"\n\nHistórico recente desta dúvida:\n{history_text.strip()[:3000]}" if history_text.strip() else ""
     return (
-        f"Com base na imagem do recorte anexada, responda à seguinte dúvida de estudo:\n\n"
+        f"Com base no material de estudo fornecido, responda à seguinte dúvida de estudo:\n\n"
         f"**Pergunta:** {q}\n\n"
         "Seja rigoroso, direto e didático. Responda em português do Brasil usando Markdown e LaTeX ($...$ e $$...$$)."
         + hist
+        + selected_text_context
     )
 
 
@@ -938,23 +964,37 @@ class LLMService:
             )
         raise RuntimeError(f"Provedor não suportado: {self.provider}")
 
-    def explain_crop(self, image_bytes: bytes) -> str:
-        prompt = build_web_prompt("explain")
+    def explain_crop(self, image_bytes: bytes, selected_text: str = "") -> str:
+        prompt = build_web_prompt("explain", selected_text=selected_text)
         return self._generate(prompt, image_bytes=image_bytes)
 
-    def formalize_and_limits(self, image_bytes: bytes, previous_explanation: str = "") -> str:
-        prompt = build_web_prompt("formalize", previous_explanation=previous_explanation)
+    def formalize_and_limits(
+        self,
+        image_bytes: bytes,
+        previous_explanation: str = "",
+        selected_text: str = "",
+    ) -> str:
+        prompt = build_web_prompt(
+            "formalize",
+            previous_explanation=previous_explanation,
+            selected_text=selected_text,
+        )
         return self._generate(prompt, image_bytes=image_bytes)
 
     def prove_in_lean4(
         self,
-        image_bytes: bytes,
+        image_bytes: bytes | None,
         formalization_text: str = "",
         workspace_dir: str = "",
         max_retries: int = 4,
+        selected_text: str = "",
     ) -> tuple[str, str, LeanCheckResult]:
         attempts = max(1, min(8, int(max_retries or 1)))
-        base_prompt = build_web_prompt("lean", formalization_text=formalization_text)
+        base_prompt = build_web_prompt(
+            "lean",
+            formalization_text=formalization_text,
+            selected_text=selected_text,
+        )
 
         last_md = ""
         last_code = ""
@@ -1002,6 +1042,12 @@ class LLMService:
         image_bytes: bytes | None,
         question: str,
         history_text: str = "",
+        selected_text: str = "",
     ) -> str:
-        prompt = build_web_prompt("followup", question=question, history_text=history_text)
+        prompt = build_web_prompt(
+            "followup",
+            question=question,
+            history_text=history_text,
+            selected_text=selected_text,
+        )
         return self._generate(prompt, image_bytes=image_bytes or None)
