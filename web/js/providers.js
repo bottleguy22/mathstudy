@@ -169,6 +169,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     providers: { ...createDefaultProviders(), ...(state.config?.providers || {}) },
   };
   state.draftProviders = JSON.parse(JSON.stringify(state.config.providers));
+  state.welcomeOllamaModels = [];
+
+  let welcomeShown = false;
+  let ollamaProbeTimer = 0;
 
   function normalizeConfig(rawCfg = {}, forcedProvider = null) {
     const providers = createDefaultProviders();
@@ -392,6 +396,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   function setActiveCfgTab(tabName) {
     els.cfgTabs.forEach(btn => btn.classList.toggle("active", btn.dataset.cfgTab === tabName));
     els.cfgPanes.forEach(pane => pane.classList.toggle("active", pane.dataset.cfgPane === tabName));
+    els.advancedPanes.forEach(pane => { pane.hidden = pane.dataset.advancedPane !== tabName; });
   }
 
   function setTestBox(boxEl, kind, text) {
@@ -471,6 +476,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     els.cfgAuto.checked = !!state.config.auto_explain_on_select;
     els.cfgLeanWs.value = state.config.lean_workspace || "";
     els.cfgRetries.value = state.config.lean_max_retries || 4;
+    els.advancedDetails.open = false;
     setActiveCfgTab(targetTab);
   }
 
@@ -478,9 +484,11 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     try {
       const res = await fetch("/api/config");
       const data = await res.json();
+      if (!res.ok || data.error) throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
       state.config = normalizeConfig(data.config || {});
       els.cfgLeanDiag.textContent = data.lean_diag || "";
       updateProviderBadge();
+      if (data.first_run && !welcomeShown) openWelcomeWizard();
       const { meta } = getActiveProviderInfo();
       if (meta.needsKey && !isProviderConfigured()) {
         setStatus(`Configure sua chave em '${meta.label}' ou clique no selo do topo para alternar de motor.`);
@@ -584,6 +592,28 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     }
   }
 
+  async function requestProviderConnectionTest(provider, apiKey, baseUrl, model) {
+    let res = await fetch("/api/test_provider", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl, model, model_name: model }),
+    });
+    if (res.status === 404) {
+      res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
+      });
+    }
+    const data = await res.json();
+    if (!res.ok || data.error || data.ok === false) {
+      throw new Error(redactSecrets(data.error || data.message || `Erro HTTP ${res.status}`));
+    }
+    return data.message || (Array.isArray(data.models)
+      ? `Conexão OK! ${data.models.length} modelos acessíveis.`
+      : "Conexão estabelecida!");
+  }
+
   async function testProviderConnection(kind) {
     const isLocal = kind === "local";
     const provider = isLocal ? els.cfgLocalType.value : els.cfgApiType.value;
@@ -595,34 +625,233 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
     if (!isLocal && !apiKey) {
       setTestBox(box, "err", "Cole sua API Key antes de testar a conexão.");
-      return;
+      return false;
     }
     try {
       btn.disabled = true;
       setTestBox(box, "wait", "Testando conexão...");
-      let res = await fetch("/api/test_provider", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl, model, model_name: model }),
-      });
-      if (res.status === 404) {
-        res = await fetch("/api/models", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
-        });
-      }
-      const data = await res.json();
-      if (!res.ok || data.error || data.ok === false) {
-        throw new Error(redactSecrets(data.error || data.message || `Erro HTTP ${res.status}`));
-      }
-      setTestBox(box, "ok", data.message || (Array.isArray(data.models) ? `Conexão OK! ${data.models.length} modelos acessíveis.` : "Conexão estabelecida!"));
+      const message = await requestProviderConnectionTest(provider, apiKey, baseUrl, model);
+      setTestBox(box, "ok", message);
+      return true;
     } catch (err) {
       setTestBox(box, "err", "Falha no teste: " + redactSecrets(err.message));
+      return false;
     } finally {
       btn.disabled = false;
     }
   }
+
+  function setWelcomeStatus(element, message, kind = "") {
+    element.textContent = redactSecrets(message);
+    element.classList.toggle("is-error", kind === "error");
+    element.classList.toggle("is-success", kind === "success");
+  }
+
+  function closeWelcomeWizard() {
+    els.welcomeModal.hidden = true;
+    if (ollamaProbeTimer) {
+      clearInterval(ollamaProbeTimer);
+      ollamaProbeTimer = 0;
+    }
+  }
+
+  function openWelcomeWizard() {
+    welcomeShown = true;
+    els.welcomeModal.hidden = false;
+    setWelcomeStatus(els.welcomeLocalStatus, "Verificando Ollama...");
+    void checkWelcomeOllama();
+    if (ollamaProbeTimer) clearInterval(ollamaProbeTimer);
+    ollamaProbeTimer = window.setInterval(() => {
+      if (!els.welcomeModal.hidden && !state.welcomeOllamaReachable && !state.welcomeOllamaChecking) {
+        void checkWelcomeOllama();
+      }
+    }, 5000);
+  }
+
+  async function checkWelcomeOllama() {
+    if (state.welcomeOllamaChecking) return;
+    state.welcomeOllamaChecking = true;
+    els.btnWelcomeLocalRetry.disabled = true;
+    setWelcomeStatus(els.welcomeLocalStatus, "Verificando se o Ollama está disponível...");
+    try {
+      const provider = "ollama";
+      const baseUrl = PROVIDER_META.ollama.defaultUrl;
+      const res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, base_url: baseUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `Erro HTTP ${res.status}`);
+      }
+      const models = Array.isArray(data.models) ? data.models : [];
+      const visionModel = (data.details || []).find(item => item.vision)?.id || "";
+      const hasRecommendedModel = models.includes("qwen2.5vl:7b");
+      state.welcomeOllamaReachable = true;
+      state.welcomeOllamaModels = models;
+      els.welcomeOllamaDownload.hidden = true;
+      els.btnWelcomeInstallModel.hidden = hasRecommendedModel;
+      els.btnWelcomeUseLocal.hidden = models.length === 0;
+
+      if (hasRecommendedModel) {
+        setWelcomeStatus(els.welcomeLocalStatus, "Ollama encontrado e o cérebro recomendado já está instalado.", "success");
+      } else if (models.length > 0) {
+        const note = visionModel
+          ? `Modelo com visão encontrado: ${visionModel}.`
+          : "Ollama encontrado, mas ainda não há modelo com visão instalado.";
+        setWelcomeStatus(els.welcomeLocalStatus, `${note} Você pode usar um modelo instalado ou instalar o recomendado.`, "success");
+      } else {
+        setWelcomeStatus(els.welcomeLocalStatus, "Ollama encontrado. Instale o cérebro de estudos recomendado para começar.", "success");
+      }
+    } catch (err) {
+      state.welcomeOllamaReachable = false;
+      state.welcomeOllamaModels = [];
+      els.welcomeOllamaDownload.hidden = false;
+      els.btnWelcomeInstallModel.hidden = true;
+      els.btnWelcomeUseLocal.hidden = true;
+      setWelcomeStatus(
+        els.welcomeLocalStatus,
+        "Ollama ainda não foi encontrado. Baixe-o e instale; o aplicativo verificará novamente automaticamente.",
+        "error",
+      );
+      console.info("Ollama ainda indisponível durante a configuração inicial:", redactSecrets(err.message));
+    } finally {
+      state.welcomeOllamaChecking = false;
+      els.btnWelcomeLocalRetry.disabled = false;
+    }
+  }
+
+  async function saveWelcomeProvider(provider, providers) {
+    await persistProviderConfig(provider, providers);
+    closeWelcomeWizard();
+    const { meta, cfg } = getActiveProviderInfo();
+    setStatus(`Configuração inicial concluída: ${meta.label} (${meta.mode === "web" ? "sem chave" : (cfg.model || "auto")}).`);
+    showToast("Tudo pronto. Bons estudos!", "success", 3200);
+  }
+
+  async function useWelcomeLocalProvider() {
+    const models = state.welcomeOllamaModels || [];
+    const selectedModel = models.includes("qwen2.5vl:7b")
+      ? "qwen2.5vl:7b"
+      : ((models.find(model => /vl|vision|gemma3|llava|minicpm|pixtral/i.test(model))) || models[0] || "");
+    const providers = {
+      ...state.config.providers,
+      ollama: {
+        ...(state.config.providers.ollama || {}),
+        model: selectedModel,
+      },
+    };
+    await saveWelcomeProvider("ollama", providers);
+  }
+
+  async function installWelcomeModel() {
+    const button = els.btnWelcomeInstallModel;
+    button.disabled = true;
+    els.welcomePullProgress.hidden = false;
+    els.welcomePullProgress.value = 0;
+    setWelcomeStatus(els.welcomeLocalStatus, "Iniciando a instalação automática do modelo...");
+    try {
+      const startRes = await fetch("/api/ollama/pull", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const startData = await startRes.json();
+      if (!startRes.ok || !startData.job_id) {
+        throw new Error(startData.error || `Erro HTTP ${startRes.status}`);
+      }
+
+      while (true) {
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
+        const statusRes = await fetch(`/api/ollama/pull_status?job_id=${encodeURIComponent(startData.job_id)}`, {
+          cache: "no-store",
+        });
+        const job = await statusRes.json();
+        if (!statusRes.ok || job.error) throw new Error(job.error || `Erro HTTP ${statusRes.status}`);
+        els.welcomePullProgress.value = Number(job.progress) || 0;
+        setWelcomeStatus(
+          els.welcomeLocalStatus,
+          job.progress ? `${job.message} (${job.progress}%)` : job.message || "Instalando...",
+          job.status === "complete" ? "success" : "",
+        );
+        if (job.status === "error") throw new Error(job.message || "A instalação do modelo falhou.");
+        if (job.status === "complete") {
+          if (!state.welcomeOllamaModels.includes("qwen2.5vl:7b")) {
+            state.welcomeOllamaModels.push("qwen2.5vl:7b");
+          }
+          state.welcomeOllamaReachable = true;
+          button.hidden = true;
+          els.btnWelcomeUseLocal.hidden = false;
+          return;
+        }
+      }
+    } catch (err) {
+      setWelcomeStatus(els.welcomeLocalStatus, redactSecrets(err.message), "error");
+      showToast("Não foi possível instalar o modelo: " + redactSecrets(err.message), "error", 5000);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  els.btnWelcomeWeb.addEventListener("click", async () => {
+    els.btnWelcomeWeb.disabled = true;
+    try {
+      await saveWelcomeProvider(els.welcomeWebService.value, state.config.providers);
+    } catch (err) {
+      setWelcomeStatus(els.welcomeWebStatus, redactSecrets(err.message), "error");
+      showToast("Não foi possível salvar a configuração: " + redactSecrets(err.message), "error", 4800);
+    } finally {
+      els.btnWelcomeWeb.disabled = false;
+    }
+  });
+
+  els.btnWelcomeApi.addEventListener("click", async () => {
+    const apiKey = els.welcomeApiKey.value.trim();
+    if (!apiKey) {
+      setWelcomeStatus(els.welcomeApiStatus, "Cole sua chave do Google AI Studio antes de continuar.", "error");
+      return;
+    }
+    els.btnWelcomeApi.disabled = true;
+    setWelcomeStatus(els.welcomeApiStatus, "Testando sua chave...");
+    try {
+      const model = PROVIDER_META.gemini_api.defaultModel || "gemini-2.5-flash";
+      const message = await requestProviderConnectionTest("gemini_api", apiKey, "", model);
+      const providers = {
+        ...state.config.providers,
+        gemini_api: {
+          ...(state.config.providers.gemini_api || {}),
+          api_key: apiKey,
+          model,
+        },
+      };
+      await saveWelcomeProvider("gemini_api", providers);
+      setWelcomeStatus(els.welcomeApiStatus, message, "success");
+    } catch (err) {
+      setWelcomeStatus(els.welcomeApiStatus, redactSecrets(err.message), "error");
+    } finally {
+      els.btnWelcomeApi.disabled = false;
+    }
+  });
+
+  els.btnWelcomeLocalRetry.addEventListener("click", () => { void checkWelcomeOllama(); });
+  els.btnWelcomeInstallModel.addEventListener("click", () => { void installWelcomeModel(); });
+  els.btnWelcomeUseLocal.addEventListener("click", async () => {
+    els.btnWelcomeUseLocal.disabled = true;
+    try {
+      await useWelcomeLocalProvider();
+    } catch (err) {
+      setWelcomeStatus(els.welcomeLocalStatus, redactSecrets(err.message), "error");
+      showToast("Não foi possível salvar a configuração local: " + redactSecrets(err.message), "error", 4800);
+    } finally {
+      els.btnWelcomeUseLocal.disabled = false;
+    }
+  });
+  els.btnWelcomeAdvanced.addEventListener("click", async () => {
+    closeWelcomeWizard();
+    await openSettings();
+  });
+  els.btnWelcomeLater.addEventListener("click", closeWelcomeWizard);
 
   els.btnFetchLocal.addEventListener("click", () => fetchModelsForProvider("local"));
   els.btnFetchApi.addEventListener("click", () => fetchModelsForProvider("api"));

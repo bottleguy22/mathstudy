@@ -1,19 +1,29 @@
 import base64
 import json
+import logging
 import os
 import socket
 import subprocess
 import sys
 import threading
 import time
-import traceback
 import urllib.request
 import webbrowser
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from logging.handlers import RotatingFileHandler
+from urllib.parse import parse_qs, urlsplit
 
 from core.config import AppConfig
 from core.latex_renderer import markdown_latex_to_html
 from core.lean_runner import build_lean_web_url, contains_lean_sorry, get_lean_status_summary
+from core.paths import (
+    get_cache_dir,
+    get_config_path,
+    get_log_path,
+    get_profile_dir,
+    get_web_dir,
+)
 from core.pdf_exporter import (
     find_chromium_executable,
     get_print_job,
@@ -33,8 +43,7 @@ from core.llm_service import (
 )
 from core.tex_exporter import export_session_to_tex
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-WEB_DIR = os.path.join(BASE_DIR, "web")
+WEB_DIR = str(get_web_dir())
 STATIC_MIME_TYPES = {
     ".js": "application/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -44,7 +53,11 @@ STATIC_MIME_TYPES = {
 WEB_INDEX = os.path.join(WEB_DIR, "index.html")
 ICON_ICO = os.path.join(WEB_DIR, "icon.ico")
 ICON_PNG = os.path.join(WEB_DIR, "icon-256.png")
-VENDOR_CACHE_DIR = os.path.join(WEB_DIR, "cache")
+CACHE_DIR = str(get_cache_dir())
+VENDOR_CACHE_DIR = CACHE_DIR
+OLLAMA_WELCOME_MODEL = "qwen2.5vl:7b"
+_OLLAMA_PULL_LOCK = threading.Lock()
+_OLLAMA_PULL_JOBS: dict[str, dict] = {}
 PDF_WORKER_URLS = [
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
     "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
@@ -111,6 +124,83 @@ def _get_pdf_worker_bytes() -> bytes:
     raise RuntimeError(f"Nao foi possivel baixar pdf.worker.min.js: {last_err}")
 
 
+def _update_ollama_pull_job(job_id: str, **updates) -> None:
+    with _OLLAMA_PULL_LOCK:
+        job = _OLLAMA_PULL_JOBS.get(job_id)
+        if job is not None:
+            job.update(updates)
+            job["updated_at"] = time.time()
+
+
+def _run_ollama_model_pull(job_id: str) -> None:
+    _update_ollama_pull_job(job_id, status="pulling", message="Conectando ao Ollama...")
+    request = urllib.request.Request(
+        "http://127.0.0.1:11434/api/pull",
+        data=json.dumps({"name": OLLAMA_WELCOME_MODEL, "stream": True}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    progress = 0
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:
+            for line in response:
+                if not line.strip():
+                    continue
+                item = json.loads(line.decode("utf-8"))
+                if item.get("error"):
+                    raise RuntimeError(str(item["error"]))
+                total = item.get("total")
+                completed = item.get("completed")
+                if isinstance(total, (int, float)) and total > 0 and isinstance(completed, (int, float)):
+                    progress = max(progress, min(99, int(completed * 100 / total)))
+                _update_ollama_pull_job(
+                    job_id,
+                    status="pulling",
+                    progress=progress,
+                    message=str(item.get("status") or "Baixando modelo..."),
+                )
+        _update_ollama_pull_job(
+            job_id,
+            status="complete",
+            progress=100,
+            message=f"{OLLAMA_WELCOME_MODEL} instalado e pronto para uso.",
+        )
+    except Exception as exc:
+        logging.exception("Falha ao instalar o modelo Ollama recomendado")
+        _update_ollama_pull_job(
+            job_id,
+            status="error",
+            message=f"Não foi possível instalar o modelo: {exc}",
+        )
+
+
+def _new_ollama_pull_job() -> tuple[dict, bool]:
+    now = time.time()
+    with _OLLAMA_PULL_LOCK:
+        expired = [
+            job_id
+            for job_id, job in _OLLAMA_PULL_JOBS.items()
+            if job.get("status") in ("complete", "error") and now - job.get("updated_at", now) > 3600
+        ]
+        for job_id in expired:
+            _OLLAMA_PULL_JOBS.pop(job_id, None)
+
+        for job_id, job in _OLLAMA_PULL_JOBS.items():
+            if job.get("status") in ("starting", "pulling"):
+                return {"job_id": job_id, "model": OLLAMA_WELCOME_MODEL}, False
+
+        job_id = uuid.uuid4().hex
+        _OLLAMA_PULL_JOBS[job_id] = {
+            "job_id": job_id,
+            "model": OLLAMA_WELCOME_MODEL,
+            "status": "starting",
+            "progress": 0,
+            "message": "Preparando a instalação...",
+            "updated_at": now,
+        }
+        return {"job_id": job_id, "model": OLLAMA_WELCOME_MODEL}, True
+
+
 def _web_bridge_response(
     cfg: AppConfig,
     action: str,
@@ -150,7 +240,7 @@ def _web_bridge_response(
 
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
-        pass
+        logging.debug("HTTP %s - " + format, self.address_string(), *args)
 
     def _is_local_request(self, require_json: bool = False) -> bool:
         port = self.server.server_address[1]
@@ -274,17 +364,31 @@ class StudioHandler(BaseHTTPRequestHandler):
                 return
 
             if route == "/api/config":
-                cfg = AppConfig.load()
+                config_path = get_config_path()
+                first_run = not config_path.is_file()
+                cfg = AppConfig.load(config_path)
                 self._send_json({
                     "config": cfg.to_dict(),
                     "lean_diag": get_lean_status_summary(cfg.lean_workspace),
                     "web_services": WEB_SERVICES,
+                    "first_run": first_run,
                 })
+                return
+
+            if route == "/api/ollama/pull_status":
+                job_id = parse_qs(urlsplit(self.path).query).get("job_id", [""])[0]
+                with _OLLAMA_PULL_LOCK:
+                    job = dict(_OLLAMA_PULL_JOBS.get(job_id, {}))
+                if not job:
+                    self._send_json({"error": "Tarefa de instalação não encontrada."}, status=404)
+                    return
+                self._send_json(job)
                 return
 
             self.send_response(404)
             self.end_headers()
         except Exception as exc:
+            logging.exception("Falha ao atender requisição GET %s", self.path)
             self._send_json({"error": str(exc)}, status=500)
 
     def do_POST(self):
@@ -297,6 +401,17 @@ class StudioHandler(BaseHTTPRequestHandler):
                 payload = self._read_json()
             except (ValueError, UnicodeDecodeError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
+                return
+
+            if route == "/api/ollama/pull":
+                job, should_start = _new_ollama_pull_job()
+                if should_start:
+                    threading.Thread(
+                        target=_run_ollama_model_pull,
+                        args=(job["job_id"],),
+                        daemon=True,
+                    ).start()
+                self._send_json(job, status=202)
                 return
 
             if route == "/api/config":
@@ -574,6 +689,7 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             self._send_json({"error": "Rota nao encontrada."}, status=404)
         except Exception as exc:
+            logging.exception("Falha ao atender requisição POST %s", self.path)
             self._send_json({"error": str(exc)}, status=500)
 
 
@@ -680,11 +796,7 @@ def _apply_window_icon_windows(ico_path: str):
 
 
 def _open_desktop_window(url: str):
-    profile_dir = os.path.join(
-        os.environ.get("LOCALAPPDATA", BASE_DIR),
-        "MathStudyStudio_AppProfile",
-    )
-    os.makedirs(profile_dir, exist_ok=True)
+    profile_dir = str(get_profile_dir())
     exe = find_chromium_executable()
     if exe:
         try:
@@ -698,12 +810,50 @@ def _open_desktop_window(url: str):
             ])
             threading.Thread(target=_apply_window_icon_windows, args=(ICON_ICO,), daemon=True).start()
             return
-        except Exception:
-            pass
-    webbrowser.open(url)
+        except OSError:
+            logging.exception("Não foi possível iniciar Edge/Chrome em modo aplicativo")
+
+    fallback_url = f"{url}{'&' if '?' in url else '?'}browser_fallback=1"
+    try:
+        if webbrowser.open(fallback_url, new=2):
+            return
+        logging.error("O navegador padrão não conseguiu abrir %s", fallback_url)
+    except Exception:
+        logging.exception("Falha ao abrir o navegador padrão")
+
+    if os.name == "nt":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(
+            None,
+            f"Não foi possível abrir o MathStudy Studio no navegador. Consulte o log em:\n{get_log_path()}",
+            "MathStudy Studio",
+            0x10,
+        )
+
+
+def _setup_runtime_logging() -> None:
+    log_path = str(get_log_path())
+    handler = RotatingFileHandler(
+        log_path,
+        maxBytes=2 * 1024 * 1024,
+        backupCount=2,
+        encoding="utf-8",
+    )
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        handlers=[handler],
+        force=True,
+    )
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 
 def main():
+    _setup_runtime_logging()
     try:
         port = _find_free_port(8765)
         url = f"http://127.0.0.1:{port}/"
@@ -717,11 +867,17 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nEncerrando MathStudy Studio...")
-    except Exception:
-        tb = traceback.format_exc()
-        print(tb)
-        with open(os.path.join(BASE_DIR, "log_erro.txt"), "w", encoding="utf-8") as f:
-            f.write(tb)
+    except Exception as exc:
+        logging.exception("Erro fatal ao iniciar o MathStudy Studio")
+        if os.name == "nt":
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(
+                None,
+                f"O MathStudy Studio não conseguiu iniciar.\n\n{exc}\n\nConsulte o log em:\n{get_log_path()}",
+                "Erro ao iniciar MathStudy Studio",
+                0x10,
+            )
         sys.exit(1)
 
 

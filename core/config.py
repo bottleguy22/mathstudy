@@ -3,19 +3,11 @@ from __future__ import annotations
 import copy
 import json
 import os
-import sys
+import tempfile
 from dataclasses import dataclass, field
 from typing import Any
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if getattr(sys, "frozen", False):
-    APP_DATA_DIR = os.path.join(
-        os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
-        "MathStudyStudio",
-    )
-    CONFIG_PATH = os.path.join(APP_DATA_DIR, "config.json")
-else:
-    CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+from core.paths import get_config_path
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 DEFAULT_PROVIDER = "ollama"
@@ -78,6 +70,10 @@ PROVIDER_LABELS = {
     "anthropic_api": "Claude API",
     "web_account": "Conta Web",
 }
+
+
+def _config_file() -> str:
+    return str(get_config_path())
 
 
 def _extract_provider_field(incoming: dict[str, Any], field_name: str) -> str | None:
@@ -249,21 +245,37 @@ class AppConfig:
         )
 
     @classmethod
-    def load(cls, path: str = CONFIG_PATH) -> "AppConfig":
-        if not os.path.isfile(path):
+    def load(cls, path: str | os.PathLike[str] | None = None) -> "AppConfig":
+        config_path = os.fspath(path) if path is not None else _config_file()
+        if not os.path.isfile(config_path):
             return cls()
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(config_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             return cls.from_dict(data)
         except (OSError, json.JSONDecodeError, ValueError):
             return cls()
 
-    def save(self, path: str = CONFIG_PATH) -> None:
-        parent = os.path.dirname(path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            payload = self.to_dict()
-            payload.pop("active_label", None)
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+    def save(self, path: str | os.PathLike[str] | None = None) -> None:
+        config_path = os.path.abspath(os.fspath(path) if path is not None else _config_file())
+        parent = os.path.dirname(config_path)
+        os.makedirs(parent, exist_ok=True)
+        fd, temp_path = tempfile.mkstemp(
+            prefix=f".{os.path.basename(config_path)}.",
+            suffix=".tmp",
+            dir=parent,
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                payload = self.to_dict()
+                payload.pop("active_label", None)
+                json.dump(payload, f, indent=2, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temp_path, config_path)
+        except BaseException:
+            try:
+                os.unlink(temp_path)
+            except FileNotFoundError:
+                pass
+            raise

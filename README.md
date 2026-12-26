@@ -9,6 +9,8 @@ para PDF ou LaTeX.
 O aplicativo roda localmente no seu computador. Você escolhe entre um modelo
 local, sua própria chave de API ou uma conta Web compatível.
 
+[![Baixar instalador para Windows](https://img.shields.io/badge/Windows-Baixar%20instalador-1C2E4A?logo=windows)](https://github.com/bottleguy22/mathstudy/releases/latest)
+
 ## O que o software faz
 
 ### Leitura de PDFs
@@ -50,18 +52,27 @@ serviço.
 
 ## Instalação no Windows
 
-O executável ainda não está publicado. Enquanto isso, execute o código-fonte:
+Quando uma versão estiver publicada, baixe `MathStudyStudio_Setup.exe` na
+[página de Releases](https://github.com/bottleguy22/mathstudy/releases/latest),
+execute o instalador e siga **Avançar → Instalar**. O instalador oferece um
+atalho na Área de Trabalho e não exige Python, Git nem janela de terminal.
+Na primeira abertura, o assistente ajuda a escolher Conta Web, API ou IA
+Local. Um instalador sem assinatura digital pode exibir o aviso do Windows
+SmartScreen na primeira execução.
+
+O instalador ainda precisa ser anexado a uma Release para que o download esteja
+disponível. Para executar o código-fonte enquanto isso:
 
 1. Instale Python 3.10 ou superior.
 2. Baixe ou clone este repositório e extraia/mantenha a pasta inteira.
    Não separe `main.py` das pastas `core` e `web`.
 3. Dê dois cliques em `abrir_app.bat`. Na primeira execução, ele cria um
    ambiente virtual `.venv` e instala as dependências.
-4. No app, abra **Configurações** e configure o provedor de IA.
+4. Use o assistente inicial ou abra **Configurações** para escolher o provedor.
 5. Abra um PDF, selecione uma passagem e escolha a etapa de estudo.
 
-Mantenha a janela do terminal aberta enquanto estiver usando o app. Feche-a ou
-pressione Ctrl+C para encerrar o servidor local.
+Na execução pelo código-fonte, mantenha a janela do terminal aberta enquanto
+estiver usando o app. Feche-a ou pressione Ctrl+C para encerrar o servidor.
 
 ### Instalação manual
 
@@ -81,12 +92,17 @@ O endereço local do app será exibido no terminal.
 
 ## Configuração inicial
 
-Abra **Configurações** no app e escolha o provedor:
+Na primeira abertura, o assistente oferece três opções:
 
-- Para IA local, inicie Ollama, LM Studio ou seu servidor compatível e
-  selecione os modelos disponíveis.
-- Para uma API, escolha o provedor, informe sua chave e teste a conexão.
-- Para uma conta Web, escolha o serviço e siga o fluxo no navegador.
+- **Conta Web:** use Gemini, ChatGPT ou Claude no navegador, sem chave de API.
+- **Conta via API:** informe e teste uma chave do Gemini; o modelo recomendado
+  já vem selecionado.
+- **IA Local:** o app verifica o Ollama e pode instalar automaticamente o
+  modelo `qwen2.5vl:7b`, exibindo o progresso.
+
+As opções avançadas — URL base, modelo manual e configuração do Lean 4 —
+continuam disponíveis em **Configurações Avançadas** e nas configurações
+completas.
 
 Lean 4/Mathlib é opcional. Para verificação local de provas, instale e
 configure um workspace Lean; o projeto inclui `configurar_lean_mathlib.bat`
@@ -95,28 +111,26 @@ como auxílio. Sem Lean local, você ainda pode usar o fluxo Lean Web.
 ## Privacidade e arquivos locais
 
 - O servidor local escuta em `127.0.0.1`.
-- No modo de código-fonte, as configurações são gravadas em `config.json` na
-  pasta do projeto. Esse arquivo pode conter chaves pessoais e não deve ser
-  compartilhado.
+- As configurações e os logs ficam na pasta de dados do usuário:
+  `%LOCALAPPDATA%\MathStudyStudio` no Windows. Uma configuração antiga na raiz
+  do projeto é migrada automaticamente na primeira execução.
 - O `.gitignore` exclui `config.json`, logs, `.venv` e arquivos de build.
-- No executável empacotado, as configurações ficam em
-  `%LOCALAPPDATA%\MathStudyStudio\config.json`.
 - Modelos locais podem processar os dados na sua máquina; APIs e contas Web
   podem enviar os trechos selecionados ao serviço escolhido.
 
 ## Gerar um executável Windows
 
-O executável não está incluído nesta versão. Para criar um, no Windows:
+Para criar `dist\MathStudyStudio_Setup.exe`, prepare o ambiente de dependências
+do projeto e instale o Inno Setup 6. Depois, execute:
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m pip install pyinstaller
-python -m PyInstaller --onefile --name MathStudyStudio --icon web\icon.ico --add-data "web;web" main.py
+```bat
+build\gerar_instalador.bat
 ```
 
-O resultado será `dist\MathStudyStudio.exe`. Antes de distribuir, teste-o fora
-da pasta do projeto, incluindo a abertura de PDFs e a persistência das
-configurações. O executável não inclui Lean 4/Mathlib.
+O script instala PyInstaller no `.venv` se necessário, gera a pasta portátil
+`dist\MathStudyStudio` em modo sem console e compila o instalador Inno Setup.
+Se o Inno Setup 6 não estiver instalado, a pasta portátil ainda será gerada.
+O instalador não inclui Lean 4/Mathlib.
 
 ## Estrutura do projeto
 
@@ -127,6 +141,7 @@ web/                    Interface, ícones e recursos web
 requirements.txt        Dependências Python
 config.example.json     Exemplo de configuração sem chaves pessoais
 abrir_app.bat           Inicialização no Windows
+build/                  Receita PyInstaller, script Inno Setup e gerador
 ```
 
 ## Licença

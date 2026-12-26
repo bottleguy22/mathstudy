@@ -5,6 +5,13 @@ __pycache__/
 .venv/
 venv/
 build/
+!build/
+build/*
+!build/installer.iss
+!build/gerar_instalador.bat
+build/work/
 dist/
+*.exe
 *.spec
+!build/mathstudy.spec
 .DS_Store

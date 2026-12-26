@@ -218,6 +218,60 @@
   </div>
 </div>
 
+<div class="welcome-backdrop" id="welcome-modal" hidden>
+  <section class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <header class="welcome-head">
+      <div>
+        <p class="welcome-eyebrow">MATHSTUDY STUDIO</p>
+        <h2 id="welcome-title">Vamos preparar seu espaço de estudos</h2>
+        <p>Escolha como prefere usar a IA. Você pode mudar isso depois nas configurações.</p>
+      </div>
+    </header>
+    <div class="welcome-cards">
+      <article class="welcome-card">
+        <span class="welcome-card-icon">✨</span>
+        <h3>Começar grátis agora</h3>
+        <p>Use uma conta que já acessa no navegador, sem chave de API.</p>
+        <label for="welcome-web-service">Qual site você usa?</label>
+        <select id="welcome-web-service">
+          <option value="gemini_web">Gemini</option>
+          <option value="chatgpt_web">ChatGPT</option>
+          <option value="claude_web">Claude</option>
+        </select>
+        <button type="button" class="welcome-primary" id="btn-welcome-web">Começar sem chave</button>
+        <div class="welcome-status" id="welcome-web-status" aria-live="polite"></div>
+      </article>
+
+      <article class="welcome-card">
+        <span class="welcome-card-icon">🔑</span>
+        <h3>Conectar minha conta por API</h3>
+        <p>Requer uma chave da API. O modelo recomendado é configurado automaticamente.</p>
+        <label for="welcome-api-key">Chave Gemini API</label>
+        <input type="password" id="welcome-api-key" autocomplete="off" placeholder="Cole sua chave aqui" />
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Onde pegar minha chave gratuita (Google AI Studio)</a>
+        <button type="button" class="welcome-primary" id="btn-welcome-api">Testar e entrar</button>
+        <div class="welcome-status" id="welcome-api-status" aria-live="polite"></div>
+      </article>
+
+      <article class="welcome-card">
+        <span class="welcome-card-icon">💻</span>
+        <h3>Usar sem internet no meu PC</h3>
+        <p>A IA local roda no seu computador. O aplicativo verifica o Ollama automaticamente.</p>
+        <div class="welcome-status" id="welcome-local-status" aria-live="polite">Verificando Ollama...</div>
+        <a id="welcome-ollama-download" href="https://ollama.com/download" target="_blank" rel="noopener" hidden>Baixar Ollama para Windows</a>
+        <button type="button" class="welcome-secondary" id="btn-welcome-local-retry">Verificar Ollama novamente</button>
+        <button type="button" class="welcome-primary" id="btn-welcome-install-model" hidden>Instalar cérebro de estudos automaticamente</button>
+        <progress id="welcome-pull-progress" max="100" value="0" hidden></progress>
+        <button type="button" class="welcome-primary" id="btn-welcome-use-local" hidden>Usar esta IA local</button>
+      </article>
+    </div>
+    <div class="welcome-footer">
+      <button type="button" class="btn-ghost-paper" id="btn-welcome-advanced">Abrir configurações avançadas</button>
+      <button type="button" class="btn-ghost-paper" id="btn-welcome-later">Configurar depois</button>
+    </div>
+  </section>
+</div>
+
 <!-- Modal Configurações -->
 <div class="modal-backdrop" id="settings-modal">
   <div class="modal">
@@ -247,28 +301,6 @@
           Usar esta IA Local como motor ativo
         </label>
 
-        <div class="field">
-          <label for="cfg-local-url">URL do servidor local</label>
-          <input type="text" id="cfg-local-url" placeholder="http://localhost:11434" />
-        </div>
-
-        <div class="field" id="grp-local-key" style="display:none;">
-          <label for="cfg-local-key">Chave local (opcional)</label>
-          <input type="password" id="cfg-local-key" placeholder="Deixe vazio se o servidor não exigir" />
-        </div>
-
-        <div class="field">
-          <label for="cfg-local-model">Modelo instalado (deixe vazio para autodetectar modelo com visão)</label>
-          <div class="row-inline">
-            <input type="text" id="cfg-local-model" list="local-model-suggestions" placeholder="Ex: qwen2.5vl:7b ou gemma3:12b" />
-            <button type="button" class="btn-soft-paper" id="btn-fetch-local">Detectar modelos</button>
-          </div>
-          <datalist id="local-model-suggestions"></datalist>
-          <div class="field-hint" id="cfg-local-hint">
-            Para ler recortes de PDF localmente, prefira modelos com visão no Ollama (ex.: <code>qwen2.5vl:7b</code>, <code>gemma3:12b</code> ou <code>llama3.2-vision</code>).
-          </div>
-        </div>
-
         <button type="button" class="btn-soft-paper" id="btn-test-local">Testar conexão local</button>
         <div class="cfg-test-box" id="cfg-test-local"></div>
       </div>
@@ -296,21 +328,6 @@
             <button type="button" class="btn-ghost-paper" id="btn-toggle-key">Mostrar</button>
           </div>
           <div class="field-hint" id="cfg-api-key-hint"></div>
-        </div>
-
-        <div class="field" id="grp-api-url" style="display:none;">
-          <label for="cfg-api-url">Base URL (opcional)</label>
-          <input type="text" id="cfg-api-url" placeholder="https://api.openai.com/v1" />
-        </div>
-
-        <div class="field">
-          <label for="cfg-api-model">Modelo (editável)</label>
-          <div class="row-inline">
-            <input type="text" id="cfg-api-model" list="api-model-suggestions" />
-            <button type="button" class="btn-soft-paper" id="btn-fetch-api">Buscar modelos</button>
-          </div>
-          <datalist id="api-model-suggestions"></datalist>
-          <div class="field-hint" id="cfg-api-hint">As chaves ficam salvas apenas localmente no seu <code>config.json</code> (nunca no navegador).</div>
         </div>
 
         <button type="button" class="btn-soft-paper" id="btn-test-api">Testar chave e conexão</button>
@@ -347,15 +364,59 @@
           Explicar automaticamente assim que eu arrastar o retângulo no PDF
         </label>
       </div>
-      <div class="field">
-        <label for="cfg-lean-ws">Workspace Lean 4 Local (Opcional)</label>
-        <input type="text" id="cfg-lean-ws" placeholder="Ex: C:\MathStudyStudio\lean_workspace" />
-        <div class="field-hint" id="cfg-lean-diag">Verificando Lean 4...</div>
-      </div>
-      <div class="field">
-        <label for="cfg-retries">Tentativas de autocorreção Lean 4 local</label>
-        <input type="number" id="cfg-retries" min="1" max="8" value="4" />
-      </div>
+
+      <details class="cfg-advanced" id="cfg-advanced-details">
+        <summary>Configurações Avançadas</summary>
+        <div class="cfg-advanced-body">
+          <div data-advanced-pane="local" hidden>
+            <h3>Servidor local</h3>
+            <div class="field">
+              <label for="cfg-local-url">URL do servidor local</label>
+              <input type="text" id="cfg-local-url" placeholder="http://localhost:11434" />
+            </div>
+            <div class="field" id="grp-local-key" style="display:none;">
+              <label for="cfg-local-key">Chave local (opcional)</label>
+              <input type="password" id="cfg-local-key" placeholder="Deixe vazio se o servidor não exigir" />
+            </div>
+            <div class="field">
+              <label for="cfg-local-model">Modelo instalado (deixe vazio para autodetectar modelo com visão)</label>
+              <div class="row-inline">
+                <input type="text" id="cfg-local-model" list="local-model-suggestions" placeholder="Ex: qwen2.5vl:7b ou gemma3:12b" />
+                <button type="button" class="btn-soft-paper" id="btn-fetch-local">Detectar modelos</button>
+              </div>
+              <datalist id="local-model-suggestions"></datalist>
+              <div class="field-hint" id="cfg-local-hint">
+                Para ler recortes de PDF localmente, prefira modelos com visão no Ollama (ex.: <code>qwen2.5vl:7b</code>, <code>gemma3:12b</code> ou <code>llama3.2-vision</code>).
+              </div>
+            </div>
+          </div>
+          <div data-advanced-pane="api" hidden>
+            <h3>Conta via API</h3>
+            <div class="field" id="grp-api-url" style="display:none;">
+              <label for="cfg-api-url">Base URL (opcional)</label>
+              <input type="text" id="cfg-api-url" placeholder="https://api.openai.com/v1" />
+            </div>
+            <div class="field">
+              <label for="cfg-api-model">Modelo (editável)</label>
+              <div class="row-inline">
+                <input type="text" id="cfg-api-model" list="api-model-suggestions" />
+                <button type="button" class="btn-soft-paper" id="btn-fetch-api">Buscar modelos</button>
+              </div>
+              <datalist id="api-model-suggestions"></datalist>
+              <div class="field-hint" id="cfg-api-hint">As chaves ficam salvas apenas localmente no seu <code>config.json</code> (nunca no navegador).</div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfg-lean-ws">Workspace Lean 4 Local (Opcional)</label>
+            <input type="text" id="cfg-lean-ws" placeholder="Ex: C:\MathStudyStudio\lean_workspace" />
+            <div class="field-hint" id="cfg-lean-diag">Verificando Lean 4...</div>
+          </div>
+          <div class="field">
+            <label for="cfg-retries">Tentativas de autocorreção Lean 4 local</label>
+            <input type="number" id="cfg-retries" min="1" max="8" value="4" />
+          </div>
+        </div>
+      </details>
 
       <div class="modal-actions">
         <button type="button" class="btn-ghost-paper" id="btn-cfg-cancel">Cancelar</button>
@@ -529,6 +590,23 @@
     modal: document.getElementById("settings-modal"),
     cfgTabs: Array.from(document.querySelectorAll(".cfg-tab")),
     cfgPanes: Array.from(document.querySelectorAll(".cfg-pane")),
+    advancedPanes: Array.from(document.querySelectorAll("[data-advanced-pane]")),
+    advancedDetails: document.getElementById("cfg-advanced-details"),
+    welcomeModal: document.getElementById("welcome-modal"),
+    welcomeWebService: document.getElementById("welcome-web-service"),
+    btnWelcomeWeb: document.getElementById("btn-welcome-web"),
+    welcomeWebStatus: document.getElementById("welcome-web-status"),
+    welcomeApiKey: document.getElementById("welcome-api-key"),
+    btnWelcomeApi: document.getElementById("btn-welcome-api"),
+    welcomeApiStatus: document.getElementById("welcome-api-status"),
+    welcomeLocalStatus: document.getElementById("welcome-local-status"),
+    welcomeOllamaDownload: document.getElementById("welcome-ollama-download"),
+    btnWelcomeLocalRetry: document.getElementById("btn-welcome-local-retry"),
+    btnWelcomeInstallModel: document.getElementById("btn-welcome-install-model"),
+    welcomePullProgress: document.getElementById("welcome-pull-progress"),
+    btnWelcomeUseLocal: document.getElementById("btn-welcome-use-local"),
+    btnWelcomeAdvanced: document.getElementById("btn-welcome-advanced"),
+    btnWelcomeLater: document.getElementById("btn-welcome-later"),
     radioModeLocal: document.getElementById("radio-mode-local"),
     radioModeApi: document.getElementById("radio-mode-api"),
     radioModeWeb: document.getElementById("radio-mode-web"),
@@ -2665,6 +2743,10 @@ ${cssLinks}
 
   initQuickSwitcherMenu();
   applyTypographyPreferences();
+  if (new URLSearchParams(window.location.search).get("browser_fallback") === "1") {
+    showToast("O Edge ou Chrome não foi encontrado. O MathStudy Studio abriu no navegador padrão.", "info", 6500);
+    history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
+  }
   loadConfig();
   sessionRestorePromise = restoreSessionByKey(activeSessionKey);
 </script>
