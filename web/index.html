@@ -19,11 +19,16 @@
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" href="/assets/vellum-icon-256.png" />
 <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#263B55" />
+<meta name="theme-color" content="#17445A" />
 </head>
 <body>
 <div class="app-shell">
   <div class="topbar">
+    <div class="mac-window-controls" role="group" aria-label="Controles da janela">
+      <button id="btn-win-close" class="mac-dot mac-dot-close" type="button" title="Fechar" aria-label="Fechar"></button>
+      <button id="btn-win-min" class="mac-dot mac-dot-min" type="button" title="Minimizar" aria-label="Minimizar"></button>
+      <button id="btn-win-max" class="mac-dot mac-dot-max" type="button" title="Maximizar / Restaurar" aria-label="Maximizar / Restaurar"></button>
+    </div>
     <div class="vellum-brand" title="Vellum">
       <img class="vellum-logo-svg" src="/assets/vellum-icon.svg" alt="" aria-hidden="true" />
       <span class="vellum-brand-text">
@@ -2825,6 +2830,35 @@ ${cssLinks}
   }
   loadConfig();
   sessionRestorePromise = restoreSessionByKey(activeSessionKey);
+
+  async function sendWindowAction(action) {
+    try {
+      const response = await fetch(`/api/window/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        throw new Error(`Window action failed: ${action}`);
+      }
+    } catch (err) {
+      console.error(`Window action failed: ${action}`, err);
+      if (action === "close") {
+        window.close();
+      } else {
+        showToast(
+          state.lang === "en" ? "Could not control the Vellum window." : "Não foi possível controlar a janela do Vellum.",
+          "error",
+          4800
+        );
+      }
+    }
+  }
+
+  document.getElementById("btn-win-close")?.addEventListener("click", () => sendWindowAction("close"));
+  document.getElementById("btn-win-min")?.addEventListener("click", () => sendWindowAction("minimize"));
+  document.getElementById("btn-win-max")?.addEventListener("click", () => sendWindowAction("maximize"));
 </script>
 <button type="button" class="focus-exit-pill" id="btn-exit-focus" title="Sair do Modo Foco (F ou Esc)" data-i18n-title="focus.exitTitle" data-i18n="focus.exit">Sair do Modo Foco · Esc</button>
 </body>

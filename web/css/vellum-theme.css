@@ -1,30 +1,30 @@
 /* ==========================================================================
    VELLUM — TEMA ATELIER CLÁSSICO (DEFINITIVO)
    Paleta oficial:
-   - Azul-Marinho: #263B55 / #1B2B40
-   - Champanhe:    #D8C5A3
-   - Bordô:        #713B49 / #592C38
-   - Marfim:       #F3EDE2 / #F7F2E8
-   - Ouro Antigo:  #A58A61 / #856D49
+   - Azul oceano:  #17445A / #0F2E3E
+   - Bege antigo:  #BFA987
+   - Bordô:        #794650 / #5B323A
+   - Marfim:       #E8DFD0 / #EFE7DA
+   - Ouro antigo:  #A48A60 / #846C46
    ========================================================================== */
 
 :root {
-  --vellum-navy: #263B55;
-  --vellum-navy-deep: #1B2B40;
-  --vellum-navy-soft: #354F6E;
-  --vellum-champagne: #D8C5A3;
-  --vellum-champagne-soft: rgba(216, 197, 163, 0.30);
-  --vellum-champagne-light: #ECE2D0;
-  --vellum-burgundy: #713B49;
-  --vellum-burgundy-deep: #592C38;
-  --vellum-burgundy-soft: rgba(113, 59, 73, 0.11);
-  --vellum-ivory: #F3EDE2;
-  --vellum-ivory-paper: #F7F2E8;
-  --vellum-ivory-bright: #FAF6EE;
-  --vellum-ivory-border: #D8C5A3;
-  --vellum-gold: #A58A61;
-  --vellum-gold-deep: #856D49;
-  --vellum-gold-soft: rgba(165, 138, 97, 0.22);
+  --vellum-navy: #17445A;
+  --vellum-navy-deep: #0F2E3E;
+  --vellum-navy-soft: #215772;
+  --vellum-champagne: #BFA987;
+  --vellum-champagne-soft: rgba(191, 169, 135, 0.26);
+  --vellum-champagne-light: #DDD0BA;
+  --vellum-burgundy: #794650;
+  --vellum-burgundy-deep: #5B323A;
+  --vellum-burgundy-soft: rgba(121, 70, 80, 0.14);
+  --vellum-ivory: #E8DFD0;
+  --vellum-ivory-paper: #EFE7DA;
+  --vellum-ivory-bright: #F4EFE5;
+  --vellum-ivory-border: #BFA987;
+  --vellum-gold: #A48A60;
+  --vellum-gold-deep: #846C46;
+  --vellum-gold-soft: rgba(164, 138, 96, 0.24);
 
   --vellum-serif: "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
   --vellum-body-serif: "EB Garamond", "STIX Two Text", Georgia, serif;
@@ -34,17 +34,17 @@
   --lyon-blue-hover: var(--vellum-navy-deep);
   --lyon-deep: var(--vellum-navy-deep);
   --lyon-mid: var(--vellum-navy-soft);
-  --lyon-soft: #405D7B;
-  --lyon-border: rgba(216, 197, 163, 0.24);
+  --lyon-soft: var(--vellum-navy-soft);
+  --lyon-border: rgba(191, 169, 135, 0.28);
   --blue-violet: var(--vellum-burgundy);
   --blue-violet-dark: var(--vellum-burgundy-deep);
   --blue-violet-soft: var(--vellum-burgundy-soft);
-  --blue-violet-line: rgba(113, 59, 73, 0.30);
+  --blue-violet-line: rgba(121, 70, 80, 0.34);
   --blue-violet-light: var(--vellum-champagne);
   --ivory-bg: var(--vellum-ivory);
   --ivory-bright: var(--vellum-ivory-bright);
   --ivory-buff: var(--vellum-ivory);
-  --ivory-warm: #ECE2D0;
+  --ivory-warm: #DFD4C2;
   --ivory-desk: #E7DDCC;
   --ivory-desk-edge: var(--vellum-champagne);
   --ivory-border: var(--vellum-champagne);
@@ -60,8 +60,8 @@
   --umber-btn-hover: var(--vellum-burgundy-deep);
   --ink: #222B36;
   --ink-muted: #5A5349;
-  --paper-rule: rgba(165, 138, 97, 0.24);
-  --paper-margin-line: rgba(113, 59, 73, 0.24);
+  --paper-rule: rgba(164, 138, 96, 0.24);
+  --paper-margin-line: rgba(121, 70, 80, 0.24);
   --sage-bg: #E7ECE2;
   --sage-ink: #2D4A31;
   --sage-line: #B8C7AE;
@@ -930,4 +930,268 @@ body {
   .lang-toggle {
     display: none !important;
   }
+}
+
+/* Mac-style window controls */
+.mac-window-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 10px;
+  padding-right: 12px;
+  border-right: 1px solid rgba(191, 169, 135, 0.24);
+  user-select: none;
+}
+
+.mac-dot {
+  position: relative;
+  width: 11px !important;
+  height: 11px !important;
+  min-width: 11px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(10, 22, 29, 0.55) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.86;
+  box-shadow:
+    inset 0 1px 1px rgba(232, 223, 208, 0.32),
+    0 1px 2px rgba(8, 16, 22, 0.38);
+  transition: opacity 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.mac-dot::before {
+  content: "";
+  font-family: var(--vellum-sans);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(15, 46, 62, 0.88);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.mac-dot-close {
+  background: radial-gradient(circle at 35% 30%, #945B66 0%, var(--vellum-burgundy) 65%, #5C323B 100%) !important;
+}
+.mac-dot-close::before {
+  content: "×";
+  color: rgba(232, 223, 208, 0.92);
+}
+
+.mac-dot-min {
+  background: radial-gradient(circle at 35% 30%, #C7B08A 0%, var(--vellum-gold) 65%, #846C46 100%) !important;
+}
+.mac-dot-min::before {
+  content: "−";
+  color: rgba(15, 46, 62, 0.88);
+}
+
+.mac-dot-max {
+  background: radial-gradient(circle at 35% 30%, #2C6F8E 0%, var(--vellum-navy-soft) 65%, var(--vellum-navy) 100%) !important;
+  border-color: rgba(191, 169, 135, 0.45) !important;
+}
+.mac-dot-max::before {
+  content: "+";
+  color: rgba(232, 223, 208, 0.92);
+}
+
+.mac-window-controls:hover .mac-dot {
+  opacity: 1;
+}
+.mac-window-controls:hover .mac-dot::before {
+  opacity: 1;
+}
+.mac-dot:hover {
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 1px rgba(244, 239, 229, 0.45),
+    0 0 0 2px rgba(164, 138, 96, 0.25);
+}
+.mac-dot:active {
+  transform: scale(0.92);
+}
+
+/* Button treatment */
+.topbar button:not(.mac-dot):not(.lang-toggle-btn),
+.controls-dock button,
+.book-ask-row button,
+.modal button,
+.welcome-modal button {
+  border-radius: 7px;
+  font-family: var(--vellum-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, transform 0.08s ease;
+}
+
+.topbar {
+  background: linear-gradient(180deg, #1B4E67 0%, var(--vellum-navy) 58%, var(--vellum-navy-deep) 100%);
+  border-bottom: 1px solid rgba(164, 138, 96, 0.58);
+  box-shadow: 0 3px 14px rgba(8, 22, 30, 0.44);
+}
+
+.topbar .btn-lyon {
+  background: linear-gradient(180deg, rgba(232, 223, 208, 0.11) 0%, rgba(15, 46, 62, 0.42) 100%);
+  color: var(--vellum-ivory);
+  border: 1px solid rgba(191, 169, 135, 0.34);
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.14), 0 1px 3px rgba(7, 20, 27, 0.32);
+}
+.topbar .btn-lyon:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(232, 223, 208, 0.18) 0%, rgba(23, 68, 90, 0.65) 100%);
+  border-color: var(--vellum-gold);
+  color: var(--vellum-ivory-bright);
+}
+
+.topbar .btn-ivory {
+  background: linear-gradient(180deg, #F3ECE0 0%, var(--vellum-ivory) 100%);
+  color: var(--vellum-navy-deep);
+  border: 1px solid var(--vellum-gold);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 6px rgba(7, 20, 27, 0.34);
+}
+.topbar .btn-ivory:hover:not(:disabled) {
+  background: linear-gradient(180deg, #F8F3EA 0%, #ECE3D4 100%);
+  border-color: var(--vellum-champagne);
+}
+
+.topbar .btn-export {
+  background: linear-gradient(180deg, #8B535E 0%, var(--vellum-burgundy) 55%, var(--vellum-burgundy-deep) 100%);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(191, 169, 135, 0.48);
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.22), 0 2px 5px rgba(10, 18, 24, 0.36);
+}
+.topbar .btn-export:hover:not(:disabled) {
+  background: linear-gradient(180deg, #985D69 0%, var(--vellum-burgundy) 100%);
+  border-color: var(--vellum-champagne);
+}
+
+.topbar .btn-export-pdf {
+  background: linear-gradient(180deg, rgba(164, 138, 96, 0.28) 0%, rgba(132, 108, 70, 0.22) 100%);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(164, 138, 96, 0.70);
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.18), 0 1px 3px rgba(7, 20, 27, 0.30);
+}
+.topbar .btn-export-pdf:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(164, 138, 96, 0.42) 0%, rgba(132, 108, 70, 0.34) 100%);
+  border-color: var(--vellum-champagne);
+}
+
+.provider-badge {
+  background: rgba(15, 46, 62, 0.65);
+  color: var(--vellum-ivory);
+  border: 1px solid rgba(164, 138, 96, 0.58);
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 2px rgba(7, 20, 27, 0.35);
+}
+.provider-badge:hover:not(:disabled) {
+  background: rgba(23, 68, 90, 0.85);
+  border-color: var(--vellum-champagne);
+}
+
+.lang-toggle {
+  background: rgba(15, 46, 62, 0.72);
+  border: 1px solid rgba(164, 138, 96, 0.55);
+}
+.lang-toggle-btn.active {
+  background: var(--vellum-burgundy);
+  color: var(--vellum-ivory-bright);
+}
+
+.controls-dock {
+  background: linear-gradient(180deg, #EEE6D8 0%, var(--vellum-ivory) 100%);
+  border-bottom: 1px solid var(--vellum-champagne);
+}
+
+.controls-dock .btn-primary-lyon {
+  background: linear-gradient(180deg, #1E536D 0%, var(--vellum-navy) 60%, var(--vellum-navy-deep) 100%);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(164, 138, 96, 0.65);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.22), 0 1px 3px rgba(15, 46, 62, 0.26);
+}
+.controls-dock .btn-primary-lyon:hover:not(:disabled) {
+  background: linear-gradient(180deg, #24607E 0%, var(--vellum-navy) 100%);
+  border-color: var(--vellum-gold);
+}
+
+.controls-dock .btn-violet {
+  background: linear-gradient(180deg, #8A535E 0%, var(--vellum-burgundy) 60%, var(--vellum-burgundy-deep) 100%);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(191, 169, 135, 0.55);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.20), 0 1px 3px rgba(91, 50, 58, 0.26);
+}
+.controls-dock .btn-violet:hover:not(:disabled) {
+  background: linear-gradient(180deg, #965D68 0%, var(--vellum-burgundy) 100%);
+  border-color: var(--vellum-gold);
+}
+
+.controls-dock .btn-khaki {
+  background: linear-gradient(180deg, #D5C4A8 0%, var(--vellum-champagne) 100%);
+  color: var(--vellum-navy-deep);
+  border: 1px solid var(--vellum-gold);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(244, 239, 229, 0.62), 0 1px 2px rgba(72, 56, 32, 0.16);
+}
+.controls-dock .btn-khaki:hover:not(:disabled) {
+  background: linear-gradient(180deg, #CEBA9A 0%, #B39B76 100%);
+  border-color: var(--vellum-gold-deep);
+}
+
+.controls-dock .btn-soft-paper,
+.controls-dock .btn-ghost-paper,
+.controls-dock .btn-lyon,
+.controls-dock .btn-export-pdf {
+  background: linear-gradient(180deg, #F5F0E7 0%, #EAE1D2 100%);
+  color: var(--vellum-navy);
+  border: 1px solid rgba(164, 138, 96, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.70), 0 1px 2px rgba(23, 68, 90, 0.08);
+}
+.controls-dock .btn-soft-paper:hover:not(:disabled),
+.controls-dock .btn-ghost-paper:hover:not(:disabled),
+.controls-dock .btn-lyon:hover:not(:disabled),
+.controls-dock .btn-export-pdf:hover:not(:disabled) {
+  background: linear-gradient(180deg, #EFE6D7 0%, #E1D5C1 100%);
+  border-color: var(--vellum-gold);
+  color: var(--vellum-navy-deep);
+}
+
+.controls-dock .btn-danger {
+  background: rgba(121, 70, 80, 0.08);
+  color: var(--vellum-burgundy-deep);
+  border: 1px solid rgba(121, 70, 80, 0.36);
+  box-shadow: none;
+}
+.controls-dock .btn-danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #8A535E 0%, var(--vellum-burgundy) 100%);
+  color: var(--vellum-ivory-bright);
+  border-color: var(--vellum-gold);
+}
+
+.tool-btn.active,
+.btn-scan-clean.active,
+#btn-focus-mode.active {
+  background: linear-gradient(180deg, #1E536D 0%, var(--vellum-navy) 100%) !important;
+  color: var(--vellum-ivory-bright) !important;
+  border-color: var(--vellum-gold) !important;
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.22) !important;
+}
+
+.book-ask-row .ask-bar {
+  background: linear-gradient(180deg, #1A4B63 0%, var(--vellum-navy-deep) 100%);
+  border: 1px solid rgba(164, 138, 96, 0.72);
+}
+.book-ask-row .ask-bar button {
+  background: linear-gradient(180deg, #8A535E 0%, var(--vellum-burgundy) 100%);
+  color: var(--vellum-ivory-bright);
+  border: 1px solid rgba(191, 169, 135, 0.55);
+  box-shadow: inset 0 1px 0 rgba(232, 223, 208, 0.22);
+}
+.book-ask-row .ask-bar button:hover:not(:disabled) {
+  background: var(--vellum-burgundy-deep);
+  border-color: var(--vellum-champagne);
 }

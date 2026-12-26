@@ -403,6 +403,12 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=400)
                 return
 
+            if route.startswith("/api/window/"):
+                action = route.rsplit("/", 1)[-1]
+                ok = _handle_window_action(action, self.server)
+                self._send_json({"ok": ok})
+                return
+
             if route == "/api/ollama/pull":
                 job, should_start = _new_ollama_pull_job()
                 if should_start:
@@ -717,6 +723,90 @@ def _find_free_port(preferred: int = 8765) -> int:
         except OSError:
             s.bind(("127.0.0.1", 0))
             return s.getsockname()[1]
+
+
+def _find_vellum_hwnd() -> int | None:
+    if sys.platform != "win32":
+        return None
+
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    found = []
+    wnd_enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.EnumWindows.argtypes = [wnd_enum_proc, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+
+    @wnd_enum_proc
+    def _enum_cb(hwnd, _):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        class_name = ctypes.create_unicode_buffer(128)
+        user32.GetClassNameW(hwnd, class_name, len(class_name))
+        if class_name.value != "Chrome_WidgetWin_1":
+            return True
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return True
+        title = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW(hwnd, title, length + 1)
+        if "vellum" in title.value.lower():
+            found.append(hwnd)
+            return False
+        return True
+
+    user32.EnumWindows(_enum_cb, 0)
+    return found[0] if found else None
+
+
+def _handle_window_action(action: str, server: ThreadingHTTPServer) -> bool:
+    if action not in {"close", "minimize", "maximize"} or sys.platform != "win32":
+        return False
+
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    hwnd = _find_vellum_hwnd()
+    if not hwnd:
+        return False
+
+    SW_MAXIMIZE = 3
+    SW_MINIMIZE = 6
+    SW_RESTORE = 9
+    WM_CLOSE = 0x0010
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.IsZoomed.argtypes = [wintypes.HWND]
+    user32.IsZoomed.restype = wintypes.BOOL
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostMessageW.restype = wintypes.BOOL
+
+    if action == "minimize":
+        user32.ShowWindow(hwnd, SW_MINIMIZE)
+        return True
+
+    if action == "maximize":
+        user32.ShowWindow(hwnd, SW_RESTORE if user32.IsZoomed(hwnd) else SW_MAXIMIZE)
+        return True
+
+    if not user32.PostMessageW(hwnd, WM_CLOSE, 0, 0):
+        logging.error("Nao foi possivel enviar WM_CLOSE para a janela do Vellum.")
+        return False
+    shutdown_timer = threading.Timer(0.25, server.shutdown)
+    shutdown_timer.daemon = True
+    shutdown_timer.start()
+    return True
 
 
 def _apply_window_icon_windows(ico_path: str):
