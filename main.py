@@ -54,6 +54,12 @@ from core.ai_cycle import (
     save_cycle_config,
     test_extra_provider_connection,
 )
+from core.setup_assistant import (
+    apply_standard_setup,
+    get_ollama_install_status,
+    probe_environment,
+    start_ollama_auto_install,
+)
 
 WEB_DIR = str(get_web_dir())
 STATIC_MIME_TYPES = {
@@ -484,6 +490,20 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json(AI_CYCLE.get_pool_status(cfg.to_dict()))
                 return
 
+            if route == "/api/setup/probe":
+                cfg = AppConfig.load()
+                self._send_json(probe_environment(cfg))
+                return
+
+            if route == "/api/setup/install_ollama_status":
+                job_id = parse_qs(urlsplit(self.path).query).get("job_id", [""])[0]
+                job = get_ollama_install_status(job_id)
+                if not job:
+                    self._send_json({"error": "Instalação não encontrada."}, status=404)
+                    return
+                self._send_json(job)
+                return
+
             if route == "/api/ai/pool-status":
                 cfg = AppConfig.load()
                 pool = cfg.ai_pool
@@ -530,6 +550,22 @@ class StudioHandler(BaseHTTPRequestHandler):
                 AI_CYCLE.reset_cooldowns()
                 cfg = AppConfig.load()
                 self._send_json({"ok": True, "pool_status": AI_CYCLE.get_pool_status(cfg.to_dict())})
+                return
+
+            if route == "/api/setup/install_ollama":
+                self._send_json(start_ollama_auto_install(), status=202)
+                return
+
+            if route == "/api/setup/apply":
+                cfg = AppConfig.load()
+                res = apply_standard_setup(cfg, payload)
+                if not res.get("ok"):
+                    self._send_json(res, status=400)
+                    return
+                reloaded = AppConfig.load()
+                res["config"] = _merge_config_with_cycle(reloaded)
+                res["pool_status"] = AI_CYCLE.get_pool_status(reloaded.to_dict())
+                self._send_json(res)
                 return
 
             if route == "/api/ai/failover":

@@ -1,5 +1,6 @@
 import { showToast } from "/js/uiFeedback.js";
 import { getLang } from "/js/i18n.js";
+import { createSetupWizard } from "/js/setupWizard.js";
 
 const LS_ACTIVE_PROVIDER = "vellum_active_provider_v2";
 const LS_PROVIDERS_SAFE = "vellum_providers_safe_v3";
@@ -236,6 +237,15 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   let welcomeShown = false;
   let ollamaProbeTimer = 0;
 
+  const setupWizard = createSetupWizard({
+    onApplied: async () => {
+      await loadConfig();
+    },
+    onOpenAdvanced: () => {
+      void openSettings("api");
+    },
+  });
+
   // Injeta os novos provedores gratuitos no <select id="cfg-api-type"> sem precisar mexer no index.html
   function ensureExtraApiSelectOptions() {
     if (!els.cfgApiType) return;
@@ -462,6 +472,9 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       </button>
 
       <div class="prov-quick-group">Ajustes</div>
+      <button type="button" class="prov-quick-item" data-quick-prov="__wizard__">
+        <span>✨ Assistente de Configuração Automática...</span>
+      </button>
       <button type="button" class="prov-quick-item" data-quick-prov="__settings__">
         <span>⚙ Conectar chaves e configurar...</span>
       </button>
@@ -471,6 +484,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       btn.addEventListener("click", async () => {
         const target = btn.dataset.quickProv;
         quickMenuEl.classList.remove("open");
+        if (target === "__wizard__") {
+          setupWizard.open();
+          return;
+        }
         if (target === "__settings__") {
           const mode = getActiveProviderInfo().meta.mode;
           openSettings(mode === "auto" ? "api" : mode);
@@ -701,7 +718,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       state.config = normalizeConfig(data.config || {});
       els.cfgLeanDiag.textContent = data.lean_diag || "";
       updateProviderBadge();
-      if (data.first_run && !welcomeShown) openWelcomeWizard();
+      if (data.first_run && !welcomeShown) {
+        welcomeShown = true;
+        setupWizard.open();
+      }
       const { meta } = getActiveProviderInfo();
       if (meta.needsKey && !isProviderConfigured()) {
         setStatus(`Configure sua chave em '${meta.label}' ou clique no selo do topo para alternar de motor.`);
