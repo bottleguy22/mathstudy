@@ -15,4 +15,5 @@ dist/
 *.exe
 *.spec
 !build/vellum.spec
+/*.zip
 .DS_Store
