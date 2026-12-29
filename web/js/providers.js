@@ -10,14 +10,14 @@ const LEGACY_LS_PROVIDERS_SAFE = "mathstudy_providers_safe_v3";
 export const PROVIDER_META = {
   auto_cycle: {
     mode: "auto",
-    label: "Ciclo Automático",
+    label: "Sempre Disponível",
     defaultUrl: "",
-    defaultModel: "8s failover",
+    defaultModel: "revezamento 8s",
     needsKey: false,
   },
   ollama: {
     mode: "local",
-    label: "Ollama",
+    label: "No PC (Ollama)",
     defaultUrl: "http://127.0.0.1:11434",
     defaultModel: "",
     placeholderModel: "Ex: qwen2.5vl:7b ou gemma3:12b",
@@ -26,7 +26,7 @@ export const PROVIDER_META = {
   },
   lmstudio: {
     mode: "local",
-    label: "LM Studio",
+    label: "No PC (LM Studio)",
     defaultUrl: "http://127.0.0.1:1234/v1",
     defaultModel: "",
     placeholderModel: "Ex: qwen2.5-vl-7b-instruct",
@@ -44,87 +44,87 @@ export const PROVIDER_META = {
   },
   gemini_lite: {
     mode: "api",
-    label: "Gemini Lite (Grátis)",
+    label: "Google Gemini Rápido",
     defaultUrl: "",
     defaultModel: "gemini-2.5-flash-lite",
     placeholderModel: "Ex: gemini-2.5-flash-lite ou gemini-3.5-flash-lite",
-    keyPlaceholder: "AIza... (ou deixe vazio para usar a chave do Gemini API)",
-    keyHint: 'Usa sua chave grátis do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Se já salvou em Gemini API, pode deixar em branco.',
+    keyPlaceholder: "AIza... (ou deixe vazio para usar o código do Gemini)",
+    keyHint: 'Pegue seu código gratuito em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.',
     showUrl: false,
     needsKey: true,
   },
   gemini_api: {
     mode: "api",
-    label: "Gemini API",
+    label: "Google Gemini",
     defaultUrl: "",
     defaultModel: "gemini-2.5-flash",
     placeholderModel: "Ex: gemini-2.5-flash",
     keyPlaceholder: "AIza...",
-    keyHint: 'Obtenha sua chave em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.',
+    keyHint: 'Pegue seu código gratuito em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.',
     showUrl: false,
     needsKey: true,
   },
   groq_api: {
     mode: "api",
-    label: "Groq API (Grátis)",
+    label: "Groq Grátis",
     defaultUrl: "https://api.groq.com/openai/v1",
     defaultModel: "meta-llama/llama-4-scout-17b-16e-instruct",
     placeholderModel: "Ex: meta-llama/llama-4-scout-17b-16e-instruct",
     keyPlaceholder: "gsk_...",
-    keyHint: 'Chave gratuita e muito rápida em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.',
+    keyHint: 'Pegue seu código gratuito e rápido em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a>.',
     showUrl: true,
     needsKey: true,
   },
   openrouter_api: {
     mode: "api",
-    label: "OpenRouter (:free)",
+    label: "OpenRouter Grátis",
     defaultUrl: "https://openrouter.ai/api/v1",
     defaultModel: "google/gemma-3-27b-it:free",
     placeholderModel: "Ex: google/gemma-3-27b-it:free",
     keyPlaceholder: "sk-or-...",
-    keyHint: 'Modelos gratuitos (:free) em <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a>.',
+    keyHint: 'Pegue seu código para modelos gratuitos (:free) em <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a>.',
     showUrl: true,
     needsKey: true,
   },
   openai_api: {
     mode: "api",
-    label: "OpenAI API",
+    label: "ChatGPT",
     defaultUrl: "https://api.openai.com/v1",
     defaultModel: "gpt-4o-mini",
     placeholderModel: "Ex: gpt-4o-mini ou gpt-4.1",
     keyPlaceholder: "sk-...",
-    keyHint: 'Obtenha sua chave em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform</a>.',
+    keyHint: 'Código de acesso em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI Platform</a>.',
     showUrl: true,
     needsKey: true,
   },
   anthropic_api: {
     mode: "api",
-    label: "Claude API",
+    label: "Claude",
     defaultUrl: "https://api.anthropic.com",
     defaultModel: "claude-sonnet-4-20250514",
     placeholderModel: "Ex: claude-sonnet-4-20250514",
     keyPlaceholder: "sk-ant-...",
-    keyHint: 'Obtenha sua chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a>.',
+    keyHint: 'Código de acesso em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a>.',
     showUrl: false,
     needsKey: true,
   },
   gemini_web: {
     mode: "web",
-    label: "Gemini Web",
+    label: "Gemini (Navegador)",
     webUrl: "https://gemini.google.com/app",
     defaultModel: "",
     needsKey: false,
   },
   chatgpt_web: {
     mode: "web",
-    label: "ChatGPT Web",
+    label: "ChatGPT (Navegador)",
     webUrl: "https://chatgpt.com/",
     defaultModel: "",
     needsKey: false,
   },
   claude_web: {
     mode: "web",
-    label: "Claude Web",
+    label: "Claude (Navegador)",
     webUrl: "https://claude.ai/new",
     defaultModel: "",
     needsKey: false,
@@ -217,12 +217,30 @@ function writeSafeProviderPrefs(activeProvider, providersObj) {
 
 export function redactSecrets(text) {
   return String(text || "")
-    .replace(/(key=)[^&\s"']+/gi, "$1[CHAVE_OCULTA]")
-    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[CHAVE_OCULTA]")
-    .replace(/AQ\.[0-9A-Za-z._-]{20,}/g, "[CHAVE_OCULTA]")
-    .replace(/gsk_[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
-    .replace(/sk-(?:ant-|proj-|or-)?[0-9A-Za-z_-]{16,}/g, "[CHAVE_OCULTA]")
-    .replace(/(Bearer\s+)[A-Za-z0-9._-]{16,}/gi, "$1[CHAVE_OCULTA]");
+    .replace(/(key=)[^&\s"']+/gi, "$1[CODIGO_OCULTO]")
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[CODIGO_OCULTO]")
+    .replace(/AQ\.[0-9A-Za-z._-]{20,}/g, "[CODIGO_OCULTO]")
+    .replace(/gsk_[0-9A-Za-z_-]{16,}/g, "[CODIGO_OCULTO]")
+    .replace(/sk-(?:ant-|proj-|or-)?[0-9A-Za-z_-]{16,}/g, "[CODIGO_OCULTO]")
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]{16,}/gi, "$1[CODIGO_OCULTO]");
+}
+
+function formatPoolStateLabel(item) {
+  if (item.state === "ready") {
+    const ms = item.latency_ms > 0 ? ` · ${item.latency_ms}ms` : "";
+    const rpd = item.usage?.rpd_used ? ` · ${item.usage.rpd_used} hoje` : "";
+    return { icon: "🟢", text: `Pronto${ms}${rpd}` };
+  }
+  if (item.state === "budget_guard") {
+    return { icon: "🟡", text: "Poupando limite (volta em 1 min)" };
+  }
+  if (item.state === "cooldown") {
+    return { icon: "⏳", text: `Descansando (${item.cooldown_sec}s)` };
+  }
+  if (item.state === "offline") {
+    return { icon: "⚪", text: "Desligado no momento" };
+  }
+  return { icon: "⚪", text: "Não conectado" };
 }
 
 export function createProviderManager({ state, els, escapeHtml, setStatus, onImportedResponse }) {
@@ -246,13 +264,12 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     },
   });
 
-  // Injeta os novos provedores gratuitos no <select id="cfg-api-type"> sem precisar mexer no index.html
   function ensureExtraApiSelectOptions() {
     if (!els.cfgApiType) return;
     const extras = [
-      { id: "gemini_lite", label: "Gemini Lite (Grátis — rápido / 3.5 Lite)", beforeFirst: true },
-      { id: "groq_api", label: "Groq API (Grátis — Llama 4 Scout)" },
-      { id: "openrouter_api", label: "OpenRouter (:free — modelos grátis)" },
+      { id: "gemini_lite", label: "Google Gemini Rápido (Grátis — dia a dia)", beforeFirst: true },
+      { id: "groq_api", label: "Groq (Grátis — ultra-rápido)" },
+      { id: "openrouter_api", label: "OpenRouter (Modelos gratuitos :free)" },
     ];
     for (const item of extras) {
       if (els.cfgApiType.querySelector(`option[value="${item.id}"]`)) continue;
@@ -305,7 +322,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       if (savedLocal && PROVIDER_META[savedLocal]) {
         activeProvider = savedLocal;
       } else {
-        activeProvider = providers.gemini_api.api_key ? "gemini_api" : "ollama";
+        activeProvider = providers.gemini_api.api_key ? "auto_cycle" : "ollama";
       }
     }
 
@@ -319,7 +336,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       ...rawCfg,
       provider: activeProvider,
       providers,
-      ai_cycle: rawCfg.ai_cycle || { enabled: activeProvider === "auto_cycle", timeout_sec: 8, strategy: "priority" },
+      ai_cycle: rawCfg.ai_cycle || { enabled: activeProvider === "auto_cycle", timeout_sec: 8, strategy: "round_robin" },
       api_key: activeData.api_key || providers.gemini_api.api_key || rawCfg.api_key || "",
       model_name: activeModelName,
       auto_explain_on_select: rawCfg.auto_explain_on_select !== undefined ? !!rawCfg.auto_explain_on_select : true,
@@ -354,32 +371,88 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       const res = await fetch("/api/ai/pool_status", { cache: "no-store" });
       if (res.ok) {
         state.poolStatus = await res.json();
-        renderQuickSwitcherMenu();
+        updateProviderBadge();
       }
     } catch (_) {}
   }
 
+  async function syncProvidersNow(silent = false) {
+    try {
+      const res = await fetch("/api/ai/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (data.pool_status) {
+        state.poolStatus = data.pool_status;
+        updateProviderBadge();
+      }
+      if (!silent) {
+        const readyCount = (state.poolStatus?.providers || []).filter(x => x.state === "ready").length;
+        showToast(
+          readyCount > 0
+            ? `Sincronizado! ${readyCount} assistente(s) pronto(s) para revezar.`
+            : "Sincronizado. Conecte 1 assistente grátis ou use sua conta do navegador.",
+          readyCount > 0 ? "success" : "warn",
+          3400,
+        );
+      }
+    } catch (_) {
+      if (!silent) showToast("Não foi possível verificar os assistentes agora.", "error", 3600);
+    }
+  }
+
+  // Semáforo limpo no topo do app
   function updateProviderBadge() {
-    const { id, meta, cfg } = getActiveProviderInfo();
+    const { id, meta } = getActiveProviderInfo();
     els.btnProviderBadge.classList.remove("is-api", "is-web");
     if (meta.mode === "api" || id === "auto_cycle") els.btnProviderBadge.classList.add("is-api");
     if (meta.mode === "web") els.btnProviderBadge.classList.add("is-web");
 
-    let suffix = "";
+    const poolItems = state.poolStatus?.providers || [];
+    const readyItems = poolItems.filter(x => x.state === "ready");
+    const restingCount = poolItems.filter(x => x.state === "cooldown" || x.state === "budget_guard").length;
+
+    let badgeLabel = "";
+    let tooltip = "";
+
     if (id === "auto_cycle") {
-      const sec = state.config.ai_cycle?.timeout_sec || 8;
-      suffix = `${sec}s auto`;
+      if (readyItems.length > 0) {
+        badgeLabel = `🟢 Pronto · ${readyItems.length} assistente${readyItems.length > 1 ? "s" : ""} ▾`;
+        const names = readyItems.map(x => x.label).join(", ");
+        tooltip = `Modo Sempre Disponível (revezamento em 8s). Prontos: ${names}${restingCount ? ` · ${restingCount} descansando` : ""}`;
+      } else if (restingCount > 0) {
+        badgeLabel = `🟡 Revezando · ${restingCount} descansando ▾`;
+        tooltip = "Assistentes em pausa curta de proteção; conta do navegador pronta de reserva.";
+      } else if (poolItems.length > 0) {
+        badgeLabel = "🔴 Conectar assistente ▾";
+        tooltip = "Clique para conectar um assistente gratuito em 30 segundos.";
+      } else {
+        badgeLabel = "🟢 Sempre Disponível · 8s ▾";
+        tooltip = "Troca automática em 8 segundos entre assistentes conectados.";
+      }
     } else if (meta.mode === "web") {
-      suffix = "sem API";
+      badgeLabel = `🟡 ${meta.label} ▾`;
+      tooltip = "Usando sua conta gratuita direto no navegador (sem código de acesso).";
+    } else if (meta.mode === "local") {
+      badgeLabel = `🟢 Offline · ${meta.label.replace("No PC (", "").replace(")", "")} ▾`;
+      tooltip = "Rodando direto no seu computador, sem internet.";
+    } else if (!hasKeyForProvider(id)) {
+      badgeLabel = `🔴 Conectar ${meta.label} ▾`;
+      tooltip = "Falta colar o código de acesso gratuito.";
     } else {
-      suffix = (cfg.model || "").trim() || "auto";
+      badgeLabel = `🟢 ${meta.label} ▾`;
+      tooltip = `Assistente ativo: ${meta.label}`;
     }
-    els.providerBadgeText.textContent = `${meta.label} · ${suffix} ▾`;
+
+    els.providerBadgeText.textContent = badgeLabel;
+    els.btnProviderBadge.title = tooltip;
 
     const isWeb = meta.mode === "web";
     els.webModeBanner.classList.toggle("visible", isWeb);
     if (isWeb) {
-      els.webModeBannerText.textContent = `Modo ${meta.label} (Sem API) ativo — recorte o PDF para copiar imagem/prompt e colar a resposta.`;
+      els.webModeBannerText.textContent = `Modo ${meta.label} ativo — selecione qualquer trecho do PDF para abrir pronto no navegador e trazer a resposta de volta.`;
     } else if (id !== "auto_cycle") {
       els.notebook.querySelectorAll(".entry").forEach(ent => {
         if (ent.querySelector(".web-bridge-card")) ent.remove();
@@ -394,7 +467,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     if (!quickMenuEl) {
       throw new Error("O menu rápido de provedores não está presente no HTML.");
     }
-    quickMenuEl.style.maxHeight = "72vh";
+    quickMenuEl.style.maxHeight = "76vh";
     quickMenuEl.style.overflowY = "auto";
 
     document.addEventListener("click", e => {
@@ -407,76 +480,69 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   function renderQuickSwitcherMenu() {
     if (!quickMenuEl) return;
     const activeId = state.config.provider;
-    const p = state.config.providers || {};
-    const ollamaModel = (p.ollama?.model || "").trim() || "auto";
-    const geminiLiteModel = sanitizeModelForProvider("gemini_lite", p.gemini_lite?.model);
-    const geminiModel = sanitizeModelForProvider("gemini_api", p.gemini_api?.model);
-    const hasGeminiKey = hasKeyForProvider("gemini_api");
-    const hasGroqKey = hasKeyForProvider("groq_api");
-    const hasOpenRouterKey = hasKeyForProvider("openrouter_api");
-
     const poolItems = state.poolStatus?.providers || [];
+    const connectedPool = poolItems.filter(x => x.configured);
     const readyCount = poolItems.filter(x => x.state === "ready").length;
-    const cooldownCount = poolItems.filter(x => x.state === "cooldown").length;
+    const restingCount = poolItems.filter(x => x.state === "cooldown" || x.state === "budget_guard").length;
+
     const cycleSub = poolItems.length
-      ? `${readyCount} pronta(s)${cooldownCount ? ` · ${cooldownCount} em pausa` : ""} · troca em 8s`
-      : "Troca automática em 8s entre IAs conectadas";
+      ? `${readyCount} pronto(s)${restingCount ? ` · ${restingCount} descansando` : ""} · reveza em 8s`
+      : "Revezamento automático sem estourar limites";
+
+    const liveRowsHtml = connectedPool.length > 0
+      ? `
+        <div class="prov-quick-group">Assistentes sincronizados</div>
+        ${connectedPool.map(item => {
+          const st = formatPoolStateLabel(item);
+          return `
+            <button type="button" class="prov-quick-item ${activeId === item.id ? "active" : ""}" data-quick-prov="${escapeHtml(item.id)}">
+              <span>${st.icon} ${escapeHtml(item.label)}<span class="prov-quick-sub">${escapeHtml(st.text)}</span></span>
+              <span>${activeId === item.id ? "Fixo" : "Usar"}</span>
+            </button>
+          `;
+        }).join("")}
+      `
+      : "";
 
     quickMenuEl.innerHTML = `
-      <div class="prov-quick-group">Rodízio inteligente</div>
+      <div class="prov-quick-group">Modo recomendado</div>
       <button type="button" class="prov-quick-item ${activeId === "auto_cycle" ? "active" : ""}" data-quick-prov="auto_cycle">
-        <span>⚡ Ciclo Automático (8s)<span class="prov-quick-sub">${escapeHtml(cycleSub)}</span></span>
+        <span>⚡ Sempre Disponível (8s)<span class="prov-quick-sub">${escapeHtml(cycleSub)}</span></span>
         <span>${activeId === "auto_cycle" ? "Ativo" : "Ligar"}</span>
       </button>
-      ${cooldownCount > 0 ? `
-      <button type="button" class="prov-quick-item" data-quick-prov="__reset_pool__">
-        <span>↻ Reativar IAs em pausa (${cooldownCount})</span>
-      </button>` : ""}
-
-      <div class="prov-quick-group">APIs e Modelos Rápidos</div>
-      <button type="button" class="prov-quick-item ${activeId === "gemini_lite" ? "active" : ""}" data-quick-prov="gemini_lite">
-        <span>✦ Gemini Lite (Grátis)<span class="prov-quick-sub">${escapeHtml(geminiLiteModel)} · ${hasKeyForProvider("gemini_lite") ? "pronto" : "sem chave"}</span></span>
-        <span>${activeId === "gemini_lite" ? "Ativo" : "Usar"}</span>
-      </button>
-      <button type="button" class="prov-quick-item ${activeId === "gemini_api" ? "active" : ""}" data-quick-prov="gemini_api">
-        <span>🔵 Gemini API<span class="prov-quick-sub">${escapeHtml(geminiModel)} · ${hasGeminiKey ? "chave salva" : "sem chave"}</span></span>
-        <span>${activeId === "gemini_api" ? "Ativo" : "Usar"}</span>
-      </button>
-      <button type="button" class="prov-quick-item ${activeId === "groq_api" ? "active" : ""}" data-quick-prov="groq_api">
-        <span>⚡ Groq API (Grátis)<span class="prov-quick-sub">${hasGroqKey ? "chave salva" : "configurar chave grátis"}</span></span>
-        <span>${activeId === "groq_api" ? "Ativo" : "Usar"}</span>
-      </button>
-      <button type="button" class="prov-quick-item ${activeId === "openrouter_api" ? "active" : ""}" data-quick-prov="openrouter_api">
-        <span>🌐 OpenRouter (:free)<span class="prov-quick-sub">${hasOpenRouterKey ? "chave salva" : "configurar chave grátis"}</span></span>
-        <span>${activeId === "openrouter_api" ? "Ativo" : "Usar"}</span>
+      <button type="button" class="prov-quick-item" data-quick-prov="__wizard__">
+        <span>✨ Conectar assistentes grátis (Fácil)<span class="prov-quick-sub">Assistente passo a passo — sem termos técnicos</span></span>
       </button>
 
-      <div class="prov-quick-group">Local (Sem internet)</div>
-      <button type="button" class="prov-quick-item ${activeId === "ollama" ? "active" : ""}" data-quick-prov="ollama">
-        <span>🟢 Ollama Local<span class="prov-quick-sub">Modelo: ${escapeHtml(ollamaModel)}</span></span>
-        <span>${activeId === "ollama" ? "Ativo" : "Ligar"}</span>
-      </button>
+      ${liveRowsHtml}
 
-      <div class="prov-quick-group">Contas Web Grátis (Sem chave)</div>
+      <div class="prov-quick-group">Usar sua conta no navegador (sem código)</div>
       <button type="button" class="prov-quick-item ${activeId === "gemini_web" ? "active" : ""}" data-quick-prov="gemini_web">
-        <span>🟣 Gemini Web<span class="prov-quick-sub">Ponte copiar/colar grátis</span></span>
+        <span>🟡 Google Gemini (Navegador)<span class="prov-quick-sub">Grátis — copiar e colar guiado</span></span>
         <span>${activeId === "gemini_web" ? "Ativo" : "Usar"}</span>
       </button>
       <button type="button" class="prov-quick-item ${activeId === "chatgpt_web" ? "active" : ""}" data-quick-prov="chatgpt_web">
-        <span>🟣 ChatGPT Web<span class="prov-quick-sub">Ponte copiar/colar grátis</span></span>
+        <span>🟡 ChatGPT (Navegador)<span class="prov-quick-sub">Grátis — copiar e colar guiado</span></span>
         <span>${activeId === "chatgpt_web" ? "Ativo" : "Usar"}</span>
       </button>
       <button type="button" class="prov-quick-item ${activeId === "claude_web" ? "active" : ""}" data-quick-prov="claude_web">
-        <span>🟣 Claude Web<span class="prov-quick-sub">Ponte copiar/colar grátis</span></span>
+        <span>🟡 Claude (Navegador)<span class="prov-quick-sub">Grátis — copiar e colar guiado</span></span>
         <span>${activeId === "claude_web" ? "Ativo" : "Usar"}</span>
       </button>
 
-      <div class="prov-quick-group">Ajustes</div>
-      <button type="button" class="prov-quick-item" data-quick-prov="__wizard__">
-        <span>✨ Assistente de Configuração Automática...</span>
+      <div class="prov-quick-group">Ações rápidas</div>
+      <button type="button" class="prov-quick-item" data-quick-prov="__sync_now__">
+        <span>🔄 Sincronizar assistentes agora<span class="prov-quick-sub">Testa todos ao mesmo tempo (~2s)</span></span>
+      </button>
+      ${restingCount > 0 ? `
+      <button type="button" class="prov-quick-item" data-quick-prov="__reset_pool__">
+        <span>↻ Acordar assistentes descansando (${restingCount})</span>
+      </button>` : ""}
+      <button type="button" class="prov-quick-item" data-quick-prov="__clear_cache__">
+        <span>🧹 Limpar memória de respostas<span class="prov-quick-sub">Gera novas explicações para trechos repetidos</span></span>
       </button>
       <button type="button" class="prov-quick-item" data-quick-prov="__settings__">
-        <span>⚙ Conectar chaves e configurar...</span>
+        <span>⚙ Configurações técnicas (Avançado)...</span>
       </button>
     `;
 
@@ -493,6 +559,12 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           openSettings(mode === "auto" ? "api" : mode);
           return;
         }
+        if (target === "__sync_now__") {
+          setStatus("Sincronizando assistentes em paralelo...");
+          await syncProvidersNow(false);
+          setStatus("Sincronização concluída.");
+          return;
+        }
         if (target === "__reset_pool__") {
           try {
             const res = await fetch("/api/ai/pool_reset", {
@@ -502,8 +574,20 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
             });
             const data = await res.json();
             if (data.pool_status) state.poolStatus = data.pool_status;
-            showToast("Todas as IAs do ciclo foram reativadas.", "success", 2800);
-            renderQuickSwitcherMenu();
+            updateProviderBadge();
+            showToast("Todos os assistentes voltaram para a fila ativa.", "success", 2800);
+          } catch (_) {}
+          return;
+        }
+        if (target === "__clear_cache__") {
+          try {
+            const res = await fetch("/api/ai/cache_clear", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({}),
+            });
+            const data = await res.json();
+            showToast(`Memória limpa (${data.removed || 0} resposta(s) removida(s)).`, "success", 2800);
           } catch (_) {}
           return;
         }
@@ -548,6 +632,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         ...(state.config.ai_cycle || {}),
         enabled: activeProvider === "auto_cycle",
         timeout_sec: extraFlags.timeout_sec ?? state.config.ai_cycle?.timeout_sec ?? 8,
+        strategy: extraFlags.strategy ?? state.config.ai_cycle?.strategy ?? "round_robin",
         fallback_web_service: extraFlags.fallback_web_service ?? state.config.ai_cycle?.fallback_web_service ?? "gemini_web",
       },
       api_key: activeData.api_key || cleanProviders.gemini_api.api_key || "",
@@ -578,23 +663,19 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const meta = PROVIDER_META[targetProvider];
 
     if (meta.needsKey && !hasKeyForProvider(targetProvider)) {
-      await openSettings("api");
-      els.cfgApiType.value = targetProvider;
-      renderApiProviderFields(targetProvider);
-      els.radioModeApi.checked = true;
-      setStatus(`Cole sua chave de API para ${meta.label} e clique em Salvar.`);
+      setupWizard.open("cloud");
+      setStatus(`Cole seu código gratuito para conectar ${meta.label}.`);
       return;
     }
 
     try {
       await persistProviderConfig(targetProvider, state.config.providers);
-      const { cfg } = getActiveProviderInfo();
       const desc = targetProvider === "auto_cycle"
-        ? "troca automática em 8s"
-        : (meta.mode === "web" ? "Ponte Conta Web" : (cfg.model || "auto"));
-      setStatus(`Motor alterado para ${meta.label} (${desc}).`);
+        ? "revezamento automático em 8s"
+        : (meta.mode === "web" ? "conta do navegador" : "pronto para uso");
+      setStatus(`Assistente alterado para ${meta.label} (${desc}).`);
     } catch (err) {
-      showToast("Erro ao trocar de motor: " + redactSecrets(err.message), "error", 4800);
+      showToast("Não foi possível trocar o assistente: " + redactSecrets(err.message), "error", 4800);
     }
   }
 
@@ -644,7 +725,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
   function renderApiProviderFields(providerId) {
     ensureExtraApiSelectOptions();
-    const id = PROVIDER_META[providerId]?.mode === "api" ? providerId : "gemini_api";
+    const id = PROVIDER_META[providerId]?.mode === "api" ? providerId : "gemini_lite";
     const meta = PROVIDER_META[id];
     const data = state.draftProviders[id] || { api_key: "", base_url: meta.defaultUrl, model: meta.defaultModel };
 
@@ -652,7 +733,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     els.cfgApiType.value = id;
     els.cfgApiKey.value = data.api_key || "";
     els.cfgApiKey.type = "password";
-    els.cfgApiKey.placeholder = meta.keyPlaceholder || "Cole sua chave...";
+    els.cfgApiKey.placeholder = meta.keyPlaceholder || "Cole seu código de acesso...";
     els.btnToggleKey.textContent = "Mostrar";
     els.cfgApiKeyHint.innerHTML = meta.keyHint || "";
     els.grpApiUrl.style.display = meta.showUrl ? "block" : "none";
@@ -663,7 +744,6 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     setTestBox(els.cfgTestApi, "", "");
   }
 
-  // Checkbox discreto no modal de Configurações para manter o Ciclo Automático ativo ao salvar chaves
   let keepCycleCheckbox = null;
   function ensureCycleModalControl() {
     if (keepCycleCheckbox || !els.modal) return;
@@ -674,7 +754,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     box.style.marginTop = "12px";
     box.innerHTML = `
       <input type="checkbox" id="cfg-keep-auto-cycle" />
-      <span>⚡ Manter <strong>Ciclo Automático (8s)</strong> ativo — alterna entre todas as IAs configuradas acima e cai para Conta Web se todas estiverem ocupadas</span>
+      <span>⚡ Manter <strong>Modo Sempre Disponível (8s)</strong> ativo — reveza entre todos os assistentes conectados sem estourar limites</span>
     `;
     actionsEl.parentElement.insertBefore(box, actionsEl);
     keepCycleCheckbox = box.querySelector("#cfg-keep-auto-cycle");
@@ -718,18 +798,23 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       state.config = normalizeConfig(data.config || {});
       els.cfgLeanDiag.textContent = data.lean_diag || "";
       updateProviderBadge();
+
       if (data.first_run && !welcomeShown) {
         welcomeShown = true;
         setupWizard.open();
+      } else {
+        // Reconsulta o status após ~2.5s para capturar a sincronização paralela do boot
+        window.setTimeout(() => { void refreshPoolStatus(); }, 2500);
       }
+
       const { meta } = getActiveProviderInfo();
       if (meta.needsKey && !isProviderConfigured()) {
-        setStatus(`Configure sua chave em '${meta.label}' ou clique no selo do topo para alternar de motor.`);
+        setStatus("Clique no botão do topo para conectar um assistente gratuito em 30 segundos.");
       }
     } catch (err) {
       updateProviderBadge();
-      console.error("Não foi possível carregar as configurações dos provedores:", err);
-      setStatus("Não foi possível carregar as configurações dos provedores; usando a configuração local atual.");
+      console.error("Não foi possível carregar as configurações:", err);
+      setStatus("Usando configuração local atual.");
     }
   }
 
@@ -745,9 +830,9 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     els.modal.style.display = "none";
   }
 
-  els.btnSettings.addEventListener("click", () => openSettings());
+  els.btnSettings.addEventListener("click", () => setupWizard.open());
   els.btnProviderBadge.addEventListener("click", () => toggleQuickSwitcherMenu());
-  els.btnExitWebMode.addEventListener("click", () => openSettings("api"));
+  els.btnExitWebMode.addEventListener("click", () => setupWizard.open("cloud"));
   els.btnCfgCancel.addEventListener("click", closeSettings);
   els.modal.addEventListener("click", e => { if (e.target === els.modal) closeSettings(); });
 
@@ -795,7 +880,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const modelInput = isLocal ? els.cfgLocalModel : els.cfgApiModel;
 
     if (!isLocal && !apiKey) {
-      showToast(`Cole sua chave de API para ${PROVIDER_META[provider]?.label || provider} antes de buscar os modelos.`, "warn", 4200);
+      showToast(`Cole o código de acesso para ${PROVIDER_META[provider]?.label || provider} primeiro.`, "warn", 4200);
       return;
     }
 
@@ -819,7 +904,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         }
         hintEl.textContent = `Encontrados ${models.length} modelos (ex.: ${models.slice(0, 3).join(", ")}).`;
       } else {
-        hintEl.textContent = "Nenhum modelo retornado. Digite o nome do modelo manualmente.";
+        hintEl.textContent = "Nenhum modelo retornado. Digite o nome manualmente.";
       }
     } catch (err) {
       hintEl.textContent = "Erro ao buscar modelos: " + redactSecrets(err.message);
@@ -846,8 +931,8 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       throw new Error(redactSecrets(data.error || data.message || `Erro HTTP ${res.status}`));
     }
     return data.message || (Array.isArray(data.models)
-      ? `Conexão OK! ${data.models.length} modelos acessíveis.`
-      : "Conexão estabelecida!");
+      ? `Conexão OK! ${data.models.length} modelos disponíveis.`
+      : "Conexão confirmada!");
   }
 
   async function testProviderConnection(kind) {
@@ -863,7 +948,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const box = isLocal ? els.cfgTestLocal : els.cfgTestApi;
 
     if (!isLocal && !apiKey) {
-      setTestBox(box, "err", "Cole sua API Key antes de testar a conexão.");
+      setTestBox(box, "err", "Cole seu código de acesso antes de testar.");
       return false;
     }
     try {
@@ -880,222 +965,46 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     }
   }
 
+  // Compatibilidade preservada com o wizard legado do index.html caso algum botão o acione
   function setWelcomeStatus(element, message, kind = "") {
+    if (!element) return;
     element.textContent = redactSecrets(message);
     element.classList.toggle("is-error", kind === "error");
     element.classList.toggle("is-success", kind === "success");
   }
 
   function closeWelcomeWizard() {
-    els.welcomeModal.hidden = true;
+    if (els.welcomeModal) els.welcomeModal.hidden = true;
     if (ollamaProbeTimer) {
       clearInterval(ollamaProbeTimer);
       ollamaProbeTimer = 0;
     }
   }
 
-  function openWelcomeWizard() {
-    welcomeShown = true;
-    els.welcomeModal.hidden = false;
-    setWelcomeStatus(els.welcomeLocalStatus, "Verificando Ollama...");
-    void checkWelcomeOllama();
-    if (ollamaProbeTimer) clearInterval(ollamaProbeTimer);
-    ollamaProbeTimer = window.setInterval(() => {
-      if (!els.welcomeModal.hidden && !state.welcomeOllamaReachable && !state.welcomeOllamaChecking) {
-        void checkWelcomeOllama();
-      }
-    }, 5000);
-  }
-
-  async function checkWelcomeOllama() {
-    if (state.welcomeOllamaChecking) return;
-    state.welcomeOllamaChecking = true;
-    els.btnWelcomeLocalRetry.disabled = true;
-    setWelcomeStatus(els.welcomeLocalStatus, "Verificando se o Ollama está disponível...");
-    try {
-      const provider = "ollama";
-      const baseUrl = PROVIDER_META.ollama.defaultUrl;
-      const res = await fetch("/api/models", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, base_url: baseUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || `Erro HTTP ${res.status}`);
-      }
-      const models = Array.isArray(data.models) ? data.models : [];
-      const visionModel = (data.details || []).find(item => item.vision)?.id || "";
-      const hasRecommendedModel = models.includes("qwen2.5vl:7b");
-      state.welcomeOllamaReachable = true;
-      state.welcomeOllamaModels = models;
-      els.welcomeOllamaDownload.hidden = true;
-      els.btnWelcomeInstallModel.hidden = hasRecommendedModel;
-      els.btnWelcomeUseLocal.hidden = models.length === 0;
-
-      if (hasRecommendedModel) {
-        setWelcomeStatus(els.welcomeLocalStatus, "Ollama encontrado e o cérebro recomendado já está instalado.", "success");
-      } else if (models.length > 0) {
-        const note = visionModel
-          ? `Modelo com visão encontrado: ${visionModel}.`
-          : "Ollama encontrado, mas ainda não há modelo com visão instalado.";
-        setWelcomeStatus(els.welcomeLocalStatus, `${note} Você pode usar um modelo instalado ou instalar o recomendado.`, "success");
-      } else {
-        setWelcomeStatus(els.welcomeLocalStatus, "Ollama encontrado. Instale o cérebro de estudos recomendado para começar.", "success");
-      }
-    } catch (err) {
-      state.welcomeOllamaReachable = false;
-      state.welcomeOllamaModels = [];
-      els.welcomeOllamaDownload.hidden = false;
-      els.btnWelcomeInstallModel.hidden = true;
-      els.btnWelcomeUseLocal.hidden = true;
-      setWelcomeStatus(
-        els.welcomeLocalStatus,
-        "Ollama ainda não foi encontrado. Baixe-o e instale; o aplicativo verificará novamente automaticamente.",
-        "error",
-      );
-      console.info("Ollama ainda indisponível durante a configuração inicial:", redactSecrets(err.message));
-    } finally {
-      state.welcomeOllamaChecking = false;
-      els.btnWelcomeLocalRetry.disabled = false;
-    }
-  }
-
   async function saveWelcomeProvider(provider, providers) {
     await persistProviderConfig(provider, providers);
     closeWelcomeWizard();
-    const { meta, cfg } = getActiveProviderInfo();
-    setStatus(`Configuração inicial concluída: ${meta.label} (${meta.mode === "web" ? "sem chave" : (cfg.model || "auto")}).`);
+    setStatus("Tudo configurado! Pode abrir seu PDF e começar a estudar.");
     showToast("Tudo pronto. Bons estudos!", "success", 3200);
   }
 
-  async function useWelcomeLocalProvider() {
-    const models = state.welcomeOllamaModels || [];
-    const selectedModel = models.includes("qwen2.5vl:7b")
-      ? "qwen2.5vl:7b"
-      : ((models.find(model => /vl|vision|gemma3|llava|minicpm|pixtral/i.test(model))) || models[0] || "");
-    const providers = {
-      ...state.config.providers,
-      ollama: {
-        ...(state.config.providers.ollama || {}),
-        model: selectedModel,
-      },
-    };
-    await saveWelcomeProvider("ollama", providers);
+  if (els.btnWelcomeWeb) {
+    els.btnWelcomeWeb.addEventListener("click", async () => {
+      els.btnWelcomeWeb.disabled = true;
+      try { await saveWelcomeProvider(els.welcomeWebService.value, state.config.providers); }
+      catch (err) { setWelcomeStatus(els.welcomeWebStatus, redactSecrets(err.message), "error"); }
+      finally { els.btnWelcomeWeb.disabled = false; }
+    });
   }
-
-  async function installWelcomeModel() {
-    const button = els.btnWelcomeInstallModel;
-    button.disabled = true;
-    els.welcomePullProgress.hidden = false;
-    els.welcomePullProgress.value = 0;
-    setWelcomeStatus(els.welcomeLocalStatus, "Iniciando a instalação automática do modelo...");
-    try {
-      const startRes = await fetch("/api/ollama/pull", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const startData = await startRes.json();
-      if (!startRes.ok || !startData.job_id) {
-        throw new Error(startData.error || `Erro HTTP ${startRes.status}`);
-      }
-
-      while (true) {
-        await new Promise(resolve => window.setTimeout(resolve, 1000));
-        const statusRes = await fetch(`/api/ollama/pull_status?job_id=${encodeURIComponent(startData.job_id)}`, {
-          cache: "no-store",
-        });
-        const job = await statusRes.json();
-        if (!statusRes.ok || job.error) throw new Error(job.error || `Erro HTTP ${statusRes.status}`);
-        els.welcomePullProgress.value = Number(job.progress) || 0;
-        setWelcomeStatus(
-          els.welcomeLocalStatus,
-          job.progress ? `${job.message} (${job.progress}%)` : job.message || "Instalando...",
-          job.status === "complete" ? "success" : "",
-        );
-        if (job.status === "error") throw new Error(job.message || "A instalação do modelo falhou.");
-        if (job.status === "complete") {
-          if (!state.welcomeOllamaModels.includes("qwen2.5vl:7b")) {
-            state.welcomeOllamaModels.push("qwen2.5vl:7b");
-          }
-          state.welcomeOllamaReachable = true;
-          button.hidden = true;
-          els.btnWelcomeUseLocal.hidden = false;
-          return;
-        }
-      }
-    } catch (err) {
-      setWelcomeStatus(els.welcomeLocalStatus, redactSecrets(err.message), "error");
-      showToast("Não foi possível instalar o modelo: " + redactSecrets(err.message), "error", 5000);
-    } finally {
-      button.disabled = false;
-    }
+  if (els.btnWelcomeAdvanced) {
+    els.btnWelcomeAdvanced.addEventListener("click", async () => {
+      closeWelcomeWizard();
+      await openSettings();
+    });
   }
-
-  els.btnWelcomeWeb.addEventListener("click", async () => {
-    els.btnWelcomeWeb.disabled = true;
-    try {
-      await saveWelcomeProvider(els.welcomeWebService.value, state.config.providers);
-    } catch (err) {
-      setWelcomeStatus(els.welcomeWebStatus, redactSecrets(err.message), "error");
-      showToast("Não foi possível salvar a configuração: " + redactSecrets(err.message), "error", 4800);
-    } finally {
-      els.btnWelcomeWeb.disabled = false;
-    }
-  });
-
-  els.btnWelcomeApi.addEventListener("click", async () => {
-    const apiKey = els.welcomeApiKey.value.trim();
-    if (!apiKey) {
-      setWelcomeStatus(els.welcomeApiStatus, "Cole sua chave do Google AI Studio antes de continuar.", "error");
-      return;
-    }
-    els.btnWelcomeApi.disabled = true;
-    setWelcomeStatus(els.welcomeApiStatus, "Testando sua chave...");
-    try {
-      const model = PROVIDER_META.gemini_api.defaultModel || "gemini-2.5-flash";
-      const message = await requestProviderConnectionTest("gemini_api", apiKey, "", model);
-      const providers = {
-        ...state.config.providers,
-        gemini_api: {
-          ...(state.config.providers.gemini_api || {}),
-          api_key: apiKey,
-          model,
-        },
-        gemini_lite: {
-          ...(state.config.providers.gemini_lite || {}),
-          api_key: apiKey,
-          model: PROVIDER_META.gemini_lite.defaultModel,
-        },
-      };
-      await saveWelcomeProvider("auto_cycle", providers);
-      setWelcomeStatus(els.welcomeApiStatus, message, "success");
-    } catch (err) {
-      setWelcomeStatus(els.welcomeApiStatus, redactSecrets(err.message), "error");
-    } finally {
-      els.btnWelcomeApi.disabled = false;
-    }
-  });
-
-  els.btnWelcomeLocalRetry.addEventListener("click", () => { void checkWelcomeOllama(); });
-  els.btnWelcomeInstallModel.addEventListener("click", () => { void installWelcomeModel(); });
-  els.btnWelcomeUseLocal.addEventListener("click", async () => {
-    els.btnWelcomeUseLocal.disabled = true;
-    try {
-      await useWelcomeLocalProvider();
-    } catch (err) {
-      setWelcomeStatus(els.welcomeLocalStatus, redactSecrets(err.message), "error");
-      showToast("Não foi possível salvar a configuração local: " + redactSecrets(err.message), "error", 4800);
-    } finally {
-      els.btnWelcomeUseLocal.disabled = false;
-    }
-  });
-  els.btnWelcomeAdvanced.addEventListener("click", async () => {
-    closeWelcomeWizard();
-    await openSettings();
-  });
-  els.btnWelcomeLater.addEventListener("click", closeWelcomeWizard);
+  if (els.btnWelcomeLater) {
+    els.btnWelcomeLater.addEventListener("click", closeWelcomeWizard);
+  }
 
   els.btnFetchLocal.addEventListener("click", () => fetchModelsForProvider("local"));
   els.btnFetchApi.addEventListener("click", () => fetchModelsForProvider("api"));
@@ -1125,18 +1034,15 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         fallback_web_service: els.cfgWebService.value || "gemini_web",
       });
       closeSettings();
-      const { meta, cfg } = getActiveProviderInfo();
-      const desc = activeProvider === "auto_cycle"
-        ? "Troca automática em 8s"
-        : (meta.mode === "web" ? "Sem API" : (cfg.model || "auto"));
-      setStatus(`Configurações salvas! Motor ativo: ${meta.label} (${desc}).`);
+      setStatus("Configurações salvas! Sincronizando assistentes...");
+      void syncProvidersNow(true);
     } catch (err) {
       showToast("Erro ao salvar configurações: " + redactSecrets(err.message), "error", 4800);
     }
   });
 
   /* =========================================================
-     PONTE CONTA WEB (SEM CHAVE DE API)
+     MODO CONTA DO NAVEGADOR (SEM CÓDIGO DE ACESSO)
      ========================================================= */
 
   function buildFallbackWebPrompt(action, extra = {}, language = "pt-BR") {
@@ -1202,54 +1108,56 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
   function renderWebBridgeCard(action, bridgeData, extra = {}) {
     const { id: activeId, meta } = getActiveProviderInfo();
-    const serviceLabel = bridgeData.service_label || bridgeData.service_name || meta.label || "Conta Web";
+    const serviceLabel = bridgeData.service_label || bridgeData.service_name || meta.label || "Conta do Navegador";
     const rawUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
     const serviceUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : "https://gemini.google.com/app";
     const english = state.lang === "en";
     const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra, state.lang);
+    const hasImage = !!(state.lastCropDataUrl && state.lastCropDataUrl.startsWith("data:image"));
+
     const actionLabels = english
       ? { explain: "1. Explanation", formalize: "2. Formalization & Limits", lean: "3. Lean 4 Proof", followup: "Question" }
       : { explain: "1. Explicação", formalize: "2. Formalização & Limites", lean: "3. Prova em Lean 4", followup: "Pergunta" };
     const cardText = english
       ? {
           page: "Page",
-          hint: "No API key: copy the crop image and prompt, paste them into your browser account, then import the response below.",
-          copyImage: "1. Copy Image (PNG)",
-          copyPrompt: "2. Copy Prompt",
+          hint: "No setup needed: copy the image and question, paste into your browser account, and import the answer below.",
+          copyImage: "1. Copy Image",
+          copyPrompt: "2. Copy Question",
           open: "3. Open",
-          promptDetails: "View / edit generated prompt",
-          pasteLabel: "4. Paste the response from your account here:",
-          pastePlaceholder: "Paste the Markdown/LaTeX response and click Import...",
-          waiting: "Waiting for response...",
+          promptDetails: "View / edit generated question",
+          pasteLabel: "4. Paste the answer here:",
+          pastePlaceholder: "Paste the response and click Import into notebook...",
+          waiting: "Waiting for answer...",
           import: "Import into notebook",
-          copiedImage: "PNG image copied! Paste it (Ctrl+V) into the chat.",
-          downloadedImage: "Image downloaded (PNG) — drag it into the chat.",
-          copiedPrompt: "Prompt copied!",
-          pasteFirst: "Paste a response before importing.",
-          rendering: "Rendering in notebook...",
+          copiedImage: "Image copied! Press Ctrl+V in the chat.",
+          downloadedImage: "Image saved — drag it into the chat.",
+          copiedPrompt: "Question copied! Press Ctrl+V in the chat.",
+          pasteFirst: "Paste the answer before importing.",
+          rendering: "Formatting in your notebook...",
           imported: "Lean 4 code imported.",
-          localFallback: "The server could not process the response; using local conversion.",
-          ready: `Bridge ${serviceLabel} ready: copy the image and prompt.`,
+          localFallback: "Formatted locally.",
+          ready: `Ready to use with ${serviceLabel}.`,
         }
       : {
           page: "Página",
-          hint: "Sem chave de API: copie a imagem do recorte e o prompt, cole na sua conta no navegador e importe a resposta abaixo.",
-          copyImage: "1. Copiar Imagem (PNG)",
-          copyPrompt: "2. Copiar Prompt",
+          hint: "Sem configurar códigos: copie o recorte e a pergunta, cole na sua conta grátis no navegador e traga a resposta para o caderno.",
+          copyImage: "1. Copiar Recorte",
+          copyPrompt: "2. Copiar Pergunta",
           open: "3. Abrir",
-          promptDetails: "Ver / editar prompt gerado",
-          pasteLabel: "4. Cole aqui a resposta copiada da sua conta:",
-          pastePlaceholder: "Cole a resposta em Markdown/LaTeX e clique em Importar...",
+          promptDetails: "Ver / editar pergunta pronta",
+          pasteLabel: "4. Cole aqui a resposta copiada do site:",
+          pastePlaceholder: "Cole a resposta aqui e clique em Trazer para o caderno...",
           waiting: "Aguardando resposta...",
-          import: "Importar para o caderno",
-          copiedImage: "Imagem PNG copiada! Cole (Ctrl+V) no chat.",
-          downloadedImage: "Imagem baixada (PNG) — arraste para o chat.",
-          copiedPrompt: "Prompt copiado!",
+          import: "Trazer para o caderno",
+          copiedImage: "Recorte copiado! Cole (Ctrl+V) no chat.",
+          downloadedImage: "Imagem salva — arraste para o chat.",
+          copiedPrompt: "Pergunta copiada! Cole (Ctrl+V) no chat.",
           pasteFirst: "Cole a resposta antes de importar.",
-          rendering: "Renderizando no caderno...",
+          rendering: "Formatando no caderno...",
           imported: "Código Lean 4 importado.",
-          localFallback: "O servidor não conseguiu processar a resposta; usando conversão local.",
-          ready: `Ponte ${serviceLabel} pronta: copie a imagem e o prompt.`,
+          localFallback: "Formatado localmente.",
+          ready: `Pronto para usar no navegador (${serviceLabel}).`,
         };
 
     const cardHtml = `
@@ -1260,9 +1168,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         </div>
         <p class="wb-hint">${cardText.hint}</p>
         <div class="wb-actions">
-          <button type="button" class="wb-btn wb-copy-img">${cardText.copyImage}</button>
+          ${hasImage ? `<button type="button" class="wb-btn wb-copy-img">${cardText.copyImage}</button>` : ""}
           <button type="button" class="wb-btn wb-copy-prompt">${cardText.copyPrompt}</button>
           <a class="wb-btn wb-btn-open" href="${escapeHtml(serviceUrl)}" target="_blank" rel="noopener">${cardText.open} ${escapeHtml(serviceLabel)} ↗</a>
+          <a class="wb-btn" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini ↗</a>
           <a class="wb-btn" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT ↗</a>
           <a class="wb-btn" href="https://claude.ai/new" target="_blank" rel="noopener">Claude ↗</a>
         </div>
@@ -1291,23 +1200,25 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     const btnImport = wrapper.querySelector(".wb-btn-import");
     const feedback = wrapper.querySelector(".wb-feedback");
 
-    btnCopyImg.addEventListener("click", async () => {
-      try {
-        const blob = dataUrlToBlob(state.lastCropDataUrl);
-        if (navigator.clipboard && window.ClipboardItem) {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          feedback.textContent = cardText.copiedImage;
-          return;
+    if (btnCopyImg) {
+      btnCopyImg.addEventListener("click", async () => {
+        try {
+          const blob = dataUrlToBlob(state.lastCropDataUrl);
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            feedback.textContent = cardText.copiedImage;
+            return;
+          }
+          throw new Error();
+        } catch (_) {
+          const a = document.createElement("a");
+          a.href = state.lastCropDataUrl;
+          a.download = `recorte_pag_${state.lastCropPage}.png`;
+          a.click();
+          feedback.textContent = cardText.downloadedImage;
         }
-        throw new Error();
-      } catch (_) {
-        const a = document.createElement("a");
-        a.href = state.lastCropDataUrl;
-        a.download = `recorte_pag_${state.lastCropPage}.png`;
-        a.click();
-        feedback.textContent = cardText.downloadedImage;
-      }
-    });
+      });
+    }
 
     btnCopyPrompt.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(promptSource.value); }
@@ -1342,7 +1253,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
         }
         data = parsed;
       } catch (err) {
-        console.warn("Falha ao importar a resposta pelo servidor; usando conversão local:", err);
+        console.warn("Falha ao importar pelo servidor; usando conversão local:", err);
         setStatus(cardText.localFallback);
       }
 
@@ -1361,7 +1272,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       }
 
       if (typeof onImportedResponse !== "function") {
-        throw new Error("O callback de importação da Ponte Conta Web não foi configurado.");
+        throw new Error("O callback de importação não foi configurado.");
       }
       onImportedResponse(action, data, extra, wrapper);
     });
@@ -1399,11 +1310,11 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       bridgeData = { ...bridgeData, ...parsed };
     } catch (err) {
       fallbackUsed = true;
-      console.warn("Falha ao gerar o prompt da Ponte Conta Web no servidor; usando o prompt local:", err);
+      console.warn("Falha ao gerar o prompt no servidor; usando o prompt local:", err);
     }
     const card = renderWebBridgeCard(action, bridgeData, extra);
     if (fallbackUsed) {
-      setStatus("Ponte pronta com prompt local; o servidor não conseguiu gerar o prompt.");
+      setStatus("Pronto com pergunta local.");
     }
     return card;
   }
@@ -1419,5 +1330,8 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
     openSettings,
     closeSettings,
     triggerWebBridge,
+    renderWebBridgeCard,
+    openSetupWizard: (tab = null) => setupWizard.open(tab),
+    syncProvidersNow,
   };
 }

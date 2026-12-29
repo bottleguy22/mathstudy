@@ -22,7 +22,9 @@ from typing import Any
 import httpx
 
 from core.ai_cycle import (
+    AI_CYCLE,
     DEFAULT_EXTRA_PROVIDERS,
+    PROVIDER_LABELS,
     load_cycle_config,
     save_cycle_config,
     test_extra_provider_connection,
@@ -146,6 +148,33 @@ def detect_key_provider(raw_key: str) -> dict[str, str] | None:
     return None
 
 
+def _summarize_connected(cfg: AppConfig, ollama_info: dict[str, Any]) -> list[dict[str, Any]]:
+    cfg_dict = cfg.to_dict()
+    cycle_cfg = load_cycle_config()
+    raw_p = cfg_dict.get("providers") or {}
+    extra = cycle_cfg.get("extra_providers") or {}
+
+    has_gemini = bool(
+        (raw_p.get("gemini_api") or {}).get("api_key")
+        or cfg_dict.get("api_key")
+        or (extra.get("gemini_lite") or {}).get("api_key")
+    )
+    has_groq = bool((extra.get("groq_api") or {}).get("api_key"))
+    has_openrouter = bool((extra.get("openrouter_api") or {}).get("api_key"))
+    has_openai = bool((raw_p.get("openai_api") or {}).get("api_key"))
+    has_claude = bool((raw_p.get("anthropic_api") or {}).get("api_key"))
+    has_ollama = bool(ollama_info.get("running") and ollama_info.get("models"))
+
+    return [
+        {"id": "gemini_lite", "name": "Google Gemini (Grátis)", "connected": has_gemini, "kind": "free_cloud"},
+        {"id": "groq_api", "name": "Groq Rápido (Grátis)", "connected": has_groq, "kind": "free_cloud"},
+        {"id": "openrouter_api", "name": "OpenRouter (:free)", "connected": has_openrouter, "kind": "free_cloud"},
+        {"id": "ollama", "name": "No meu computador (Offline)", "connected": has_ollama, "kind": "local"},
+        {"id": "openai_api", "name": "ChatGPT (OpenAI)", "connected": has_openai, "kind": "paid_cloud"},
+        {"id": "anthropic_api", "name": "Claude (Anthropic)", "connected": has_claude, "kind": "paid_cloud"},
+    ]
+
+
 def probe_environment(cfg: AppConfig) -> dict[str, Any]:
     ram_gb = _get_system_ram_gb()
     ollama = _probe_ollama()
@@ -195,6 +224,8 @@ def probe_environment(cfg: AppConfig) -> dict[str, Any]:
         "env_keys_found": env_keys,
         "has_saved_cloud": has_saved_cloud,
         "recommended_path": recommended,
+        "connected_services": _summarize_connected(cfg, ollama),
+        "pool_status": AI_CYCLE.get_pool_status(cfg_dict),
     }
 
 
@@ -375,11 +406,14 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
             "fallback_web_service": str(payload.get("fallback_web_service") or "gemini_web"),
             "extra_providers": extra,
         })
+        AI_CYCLE.reset_cooldowns()
+        AI_CYCLE.trigger_async_sync(new_cfg.to_dict())
         return {
             "ok": True,
             "summary": f"{detected['label']} conectado! Ciclo Automático (8s) ativado.",
             "detected": detected,
             "active_provider": "auto_cycle",
+            "connected_services": _summarize_connected(new_cfg, _probe_ollama()),
         }
 
     if mode == "local_auto":
@@ -404,6 +438,8 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
         # Se houver nuvem configurada também, mantém o Ciclo Automático; se for só local, usa Ollama direto
         use_cycle = bool(payload.get("enable_cycle", False))
         save_cycle_config({"enabled": use_cycle, "timeout_sec": 8})
+        AI_CYCLE.reset_cooldowns()
+        AI_CYCLE.trigger_async_sync(new_cfg.to_dict())
         return {
             "ok": True,
             "summary": f"IA local configurada com {model}. Tudo pronto para estudar offline!",
@@ -458,10 +494,13 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
         new_cfg = AppConfig.from_dict({**cfg_dict, "providers": providers, "auto_explain_on_select": True}, base=cfg)
         new_cfg.save()
         save_cycle_config({"enabled": True, "timeout_sec": 8, "extra_providers": extra})
+        AI_CYCLE.reset_cooldowns()
+        AI_CYCLE.trigger_async_sync(new_cfg.to_dict())
         return {
             "ok": True,
             "summary": f"{len(set(imported))} serviço(s) importado(s) automaticamente no Ciclo (8s).",
             "active_provider": "auto_cycle",
+            "connected_services": _summarize_connected(new_cfg, _probe_ollama()),
         }
 
     return {"ok": False, "error": "Modo de configuração inválido."}

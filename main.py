@@ -53,6 +53,7 @@ from core.ai_cycle import (
     load_cycle_config,
     save_cycle_config,
     test_extra_provider_connection,
+    trim_history_text,
 )
 from core.setup_assistant import (
     apply_standard_setup,
@@ -292,11 +293,20 @@ def _run_cycle_or_extra(
     img_bytes: bytes,
     **prompt_kwargs,
 ) -> dict:
+    if prompt_kwargs.get("history_text"):
+        prompt_kwargs["history_text"] = trim_history_text(str(prompt_kwargs["history_text"]))
+
     prompt = build_web_prompt(action, language=language, **prompt_kwargs)
     cfg_dict = cfg.to_dict()
 
     if active == "auto_cycle":
-        res = AI_CYCLE.generate_cycle(cfg_dict, prompt=prompt, image_bytes=img_bytes)
+        res = AI_CYCLE.generate_cycle(
+            cfg_dict,
+            prompt=prompt,
+            image_bytes=img_bytes,
+            action=action,
+            language=language,
+        )
         if not res.get("ok"):
             return _web_bridge_response(
                 cfg,
@@ -309,7 +319,10 @@ def _run_cycle_or_extra(
         res = AI_CYCLE.call_single(active, cfg_dict, prompt=prompt, image_bytes=img_bytes)
 
     raw_md = res["text"]
-    note = f"\n\n---\n*Motor utilizado: **{res['used_label']}** ({res['used_model'] or 'auto'}) · {res['elapsed_sec']}s*"
+    if res.get("from_cache"):
+        note = "\n\n---\n*Resposta instantânea (memória local · 0 tokens)*"
+    else:
+        note = f"\n\n---\n*Respondido por **{res['used_label']}** · {res['elapsed_sec']}s*"
 
     if action == "lean":
         lean_code = extract_lean_code(raw_md)
@@ -325,6 +338,7 @@ def _run_cycle_or_extra(
             "check": check_data,
             "used_provider": res["used_provider"],
             "used_label": res["used_label"],
+            "from_cache": bool(res.get("from_cache")),
             "attempts": res.get("attempts", []),
         }
 
@@ -334,6 +348,7 @@ def _run_cycle_or_extra(
         "html": markdown_latex_to_html(full_md),
         "used_provider": res["used_provider"],
         "used_label": res["used_label"],
+        "from_cache": bool(res.get("from_cache")),
         "attempts": res.get("attempts", []),
     }
 
@@ -552,6 +567,16 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "pool_status": AI_CYCLE.get_pool_status(cfg.to_dict())})
                 return
 
+            if route == "/api/ai/sync":
+                cfg = AppConfig.load()
+                self._send_json({"ok": True, "pool_status": AI_CYCLE.sync_all_providers(cfg.to_dict())})
+                return
+
+            if route == "/api/ai/cache_clear":
+                removed = AI_CYCLE.clear_cache()
+                self._send_json({"ok": True, "removed": removed})
+                return
+
             if route == "/api/setup/install_ollama":
                 self._send_json(start_ollama_auto_install(), status=202)
                 return
@@ -666,6 +691,7 @@ class StudioHandler(BaseHTTPRequestHandler):
                 cfg = AppConfig.from_dict(safe_payload, base=current)
                 cfg.save()
                 AI_CYCLE.reset_cooldowns()
+                AI_CYCLE.trigger_async_sync(cfg.to_dict())
                 self._send_json({
                     "config": _merge_config_with_cycle(cfg),
                     "lean_diag": get_lean_status_summary(cfg.lean_workspace),
@@ -1256,6 +1282,7 @@ def main():
         print("Abrindo janela do aplicativo...")
         print("(Para encerrar o servidor, feche esta janela preta ou pressione Ctrl+C)")
         threading.Timer(0.6, _open_desktop_window, args=(url,)).start()
+        AI_CYCLE.start_background_sync(lambda: AppConfig.load().to_dict(), interval_sec=300)
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nEncerrando Vellum...")
