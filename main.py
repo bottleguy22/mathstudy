@@ -239,6 +239,7 @@ def _web_bridge_response(
     action: str,
     service_override: str | None = None,
     language: str = "pt-BR",
+    fallback_from_pool: bool = False,
     **prompt_kwargs,
 ) -> dict:
     configured_service = cfg.get_provider_config("web_account").get("service", "gemini_web")
@@ -249,7 +250,9 @@ def _web_bridge_response(
     html_card = build_web_bridge_html(action, prompt, service_key=service_key)
     svc = WEB_SERVICES.get(service_key) or WEB_SERVICES["gemini_web"]
     resp = {
+        "ok": False if fallback_from_pool else True,
         "web_bridge": True,
+        "fallback_web_bridge": bool(fallback_from_pool),
         "action": action,
         "service": service_key,
         "service_name": svc["name"],
@@ -258,6 +261,11 @@ def _web_bridge_response(
         "markdown": prompt,
         "html": html_card,
     }
+    if fallback_from_pool:
+        resp["web_targets"] = [
+            {"id": key, "name": item["name"], "url": get_web_service_url(key, prompt)}
+            for key, item in WEB_SERVICES.items()
+        ]
     if action == "lean":
         resp.update({
             "lean_code": "",
@@ -283,6 +291,38 @@ def _merge_config_with_cycle(cfg: AppConfig) -> dict:
     if cycle_cfg.get("enabled"):
         cfg_dict["provider"] = "auto_cycle"
     return cfg_dict
+
+
+def _resolve_request_target(cfg: AppConfig, payload: dict) -> tuple[str, str | None, str | None]:
+    """
+    Resolve (active_provider, override_for_llm_service, web_service_override)
+    sem desativar o auto_cycle quando o frontend apenas ecoa o provedor base.
+    """
+    explicit_ov = str(payload.get("override_provider") or "").strip()
+    req_provider = str(payload.get("provider") or "").strip()
+    cycle_enabled = bool(load_cycle_config().get("enabled"))
+
+    if explicit_ov:
+        if explicit_ov in WEB_SERVICES:
+            return "web_account", "web_account", explicit_ov
+        if explicit_ov in ({"auto_cycle", "ai_pool"} | EXTRA_CYCLE_PROVIDERS):
+            target = "auto_cycle" if explicit_ov == "ai_pool" else explicit_ov
+            return target, None, None
+        return explicit_ov, explicit_ov, None
+
+    if req_provider in ("auto_cycle", "ai_pool"):
+        return "auto_cycle", None, None
+
+    if cycle_enabled and (not req_provider or req_provider == cfg.provider):
+        return "auto_cycle", None, None
+
+    if req_provider in WEB_SERVICES:
+        return "web_account", "web_account", req_provider
+    if req_provider in EXTRA_CYCLE_PROVIDERS:
+        return req_provider, None, None
+
+    active = req_provider or cfg.provider
+    return active, (active if req_provider else None), None
 
 
 def _run_cycle_or_extra(
@@ -313,6 +353,7 @@ def _run_cycle_or_extra(
                 action,
                 service_override=res.get("fallback_web_service") or "gemini_web",
                 language=language,
+                fallback_from_pool=True,
                 **prompt_kwargs,
             )
     else:
@@ -324,6 +365,16 @@ def _run_cycle_or_extra(
     else:
         note = f"\n\n---\n*Respondido por **{res['used_label']}** · {res['elapsed_sec']}s*"
 
+    base_meta = {
+        "ok": True,
+        "action": action,
+        "used_provider": res["used_provider"],
+        "used_label": res["used_label"],
+        "elapsed_sec": res.get("elapsed_sec", 0),
+        "from_cache": bool(res.get("from_cache")),
+        "attempts": res.get("attempts", []),
+    }
+
     if action == "lean":
         lean_code = extract_lean_code(raw_md)
         check = verify_lean_code(lean_code, workspace_dir=cfg.lean_workspace)
@@ -331,25 +382,19 @@ def _run_cycle_or_extra(
         check_data["has_sorry"] = contains_lean_sorry(lean_code)
         full_md = raw_md + note
         return {
+            **base_meta,
             "markdown": full_md,
             "html": markdown_latex_to_html(full_md),
             "lean_code": lean_code,
             "lean_web_url": build_lean_web_url(lean_code) if lean_code.strip() else "",
             "check": check_data,
-            "used_provider": res["used_provider"],
-            "used_label": res["used_label"],
-            "from_cache": bool(res.get("from_cache")),
-            "attempts": res.get("attempts", []),
         }
 
     full_md = raw_md + note
     return {
+        **base_meta,
         "markdown": full_md,
         "html": markdown_latex_to_html(full_md),
-        "used_provider": res["used_provider"],
-        "used_label": res["used_label"],
-        "from_cache": bool(res.get("from_cache")),
-        "attempts": res.get("attempts", []),
     }
 
 
@@ -500,9 +545,35 @@ class StudioHandler(BaseHTTPRequestHandler):
                 })
                 return
 
-            if route == "/api/ai/pool_status":
+            if route in ("/api/ai/pool_status", "/api/ai/pool-status"):
                 cfg = AppConfig.load()
-                self._send_json(AI_CYCLE.get_pool_status(cfg.to_dict()))
+                cfg_dict = cfg.to_dict()
+                cycle_status = AI_CYCLE.get_pool_status(cfg_dict)
+                if route == "/api/ai/pool_status":
+                    self._send_json(cycle_status)
+                    return
+
+                cycle_cfg = load_cycle_config()
+                pool = cfg.ai_pool
+                if cycle_cfg.get("enabled") or not pool.get("enabled", False):
+                    self._send_json({
+                        "enabled": bool(cycle_cfg.get("enabled", False)),
+                        "timeout_sec": cycle_cfg.get("timeout_sec", 8),
+                        "strategy": "priority",
+                        "source": "ai_cycle",
+                        "providers": cycle_status.get("providers", []),
+                        "cycle": cycle_status,
+                    })
+                    return
+
+                self._send_json({
+                    "enabled": True,
+                    "timeout_sec": pool.get("timeout_sec", 8),
+                    "strategy": pool.get("strategy", "priority"),
+                    "source": "ai_router",
+                    "providers": AI_ROUTER.get_pool_status(_resolved_ai_pool_providers(cfg)),
+                    "cycle": cycle_status,
+                })
                 return
 
             if route == "/api/setup/probe":
@@ -517,19 +588,6 @@ class StudioHandler(BaseHTTPRequestHandler):
                     self._send_json({"error": "Instalação não encontrada."}, status=404)
                     return
                 self._send_json(job)
-                return
-
-            if route == "/api/ai/pool-status":
-                cfg = AppConfig.load()
-                pool = cfg.ai_pool
-                self._send_json({
-                    "enabled": bool(pool.get("enabled", False)),
-                    "timeout_sec": pool.get("timeout_sec", 8),
-                    "strategy": pool.get("strategy", "priority"),
-                    "providers": AI_ROUTER.get_pool_status(
-                        _resolved_ai_pool_providers(cfg)
-                    ),
-                })
                 return
 
             if route == "/api/ollama/pull_status":
@@ -595,18 +653,43 @@ class StudioHandler(BaseHTTPRequestHandler):
 
             if route == "/api/ai/failover":
                 cfg = AppConfig.load()
+                cycle_cfg = load_cycle_config()
                 pool = cfg.ai_pool
-                if not pool.get("enabled", False):
-                    self._send_json({"error": "O rodízio automático está desativado."}, status=409)
-                    return
 
                 action = str(payload.get("action") or "explain").strip().lower()
                 supported_actions = {"explain", "formalize", "lean", "followup"}
-                prompt = str(payload.get("prompt") or "").strip()
                 language = normalize_language(payload.get("language"))
                 if action not in supported_actions:
                     self._send_json({"error": "Ação de IA inválida."}, status=400)
                     return
+
+                if cycle_cfg.get("enabled", False):
+                    raw_b64 = payload.get("image_b64") or payload.get("image_data_url") or ""
+                    img_bytes = _decode_data_url(raw_b64) if raw_b64 else b""
+                    hist = str(payload.get("history_text") or "").strip()
+                    selected_text = str(payload.get("selected_text") or "").strip()
+                    if action == "followup" and selected_text:
+                        hist = f"{hist}\n\nTrecho selecionado do PDF:\n{selected_text}".strip()
+                    result = _run_cycle_or_extra(
+                        cfg,
+                        "auto_cycle",
+                        action,
+                        language,
+                        img_bytes,
+                        question=str(payload.get("question") or ""),
+                        history_text=hist,
+                        previous_explanation=str(payload.get("previous_explanation") or ""),
+                        formalization_text=str(payload.get("formalization_text") or ""),
+                        selected_text=selected_text,
+                    )
+                    self._send_json(result)
+                    return
+
+                if not pool.get("enabled", False):
+                    self._send_json({"error": "O rodízio automático está desativado."}, status=409)
+                    return
+
+                prompt = str(payload.get("prompt") or "").strip()
                 if not prompt:
                     prompt = build_web_prompt(
                         action,
@@ -830,9 +913,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/explain":
                 cfg = AppConfig.load()
                 language = normalize_language(payload.get("language"))
-                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
-                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
-                active = override or cfg.provider
+                active, override, web_ov = _resolve_request_target(cfg, payload)
                 raw_img = payload.get("image_data_url") or ""
                 selected_text = (payload.get("selected_text") or "").strip()
                 if not raw_img and not selected_text:
@@ -840,20 +921,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                     return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
-                        cfg,
-                        "explain",
-                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
-                        language=language,
-                        selected_text=selected_text,
+                        cfg, "explain", service_override=web_ov, language=language, selected_text=selected_text
                     ))
                     return
-                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
-                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
-                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
-                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
-                    self._send_json(_run_cycle_or_extra(cfg, target, "explain", language, img_bytes, selected_text=selected_text))
-                    return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS):
+                    self._send_json(_run_cycle_or_extra(cfg, active, "explain", language, img_bytes, selected_text=selected_text))
+                    return
                 svc = LLMService.from_config(cfg, override_provider=override)
                 md = svc.explain_crop(img_bytes, selected_text=selected_text, language=language)
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
@@ -862,9 +936,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/formalize":
                 cfg = AppConfig.load()
                 language = normalize_language(payload.get("language"))
-                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
-                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
-                active = override or cfg.provider
+                active, override, web_ov = _resolve_request_target(cfg, payload)
                 prev = payload.get("previous_explanation", "")
                 raw_img = payload.get("image_data_url") or ""
                 selected_text = (payload.get("selected_text") or "").strip()
@@ -873,27 +945,20 @@ class StudioHandler(BaseHTTPRequestHandler):
                     return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
-                        cfg,
-                        "formalize",
-                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
-                        language=language,
-                        previous_explanation=prev,
-                        selected_text=selected_text,
+                        cfg, "formalize", service_override=web_ov, language=language,
+                        previous_explanation=prev, selected_text=selected_text,
                     ))
                     return
-                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
-                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
-                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
-                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
-                    self._send_json(_run_cycle_or_extra(cfg, target, "formalize", language, img_bytes, previous_explanation=prev, selected_text=selected_text))
-                    return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS):
+                    self._send_json(_run_cycle_or_extra(
+                        cfg, active, "formalize", language, img_bytes,
+                        previous_explanation=prev, selected_text=selected_text,
+                    ))
+                    return
                 svc = LLMService.from_config(cfg, override_provider=override)
                 md = svc.formalize_and_limits(
-                    img_bytes,
-                    previous_explanation=prev,
-                    selected_text=selected_text,
-                    language=language,
+                    img_bytes, previous_explanation=prev, selected_text=selected_text, language=language
                 )
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
                 return
@@ -901,9 +966,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/lean":
                 cfg = AppConfig.load()
                 language = normalize_language(payload.get("language"))
-                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
-                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
-                active = override or cfg.provider
+                active, override, web_ov = _resolve_request_target(cfg, payload)
                 form_txt = payload.get("formalization_text", "")
                 raw_img = payload.get("image_data_url") or ""
                 selected_text = (payload.get("selected_text") or "").strip()
@@ -912,29 +975,21 @@ class StudioHandler(BaseHTTPRequestHandler):
                     return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
-                        cfg,
-                        "lean",
-                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
-                        language=language,
-                        formalization_text=form_txt,
-                        selected_text=selected_text,
+                        cfg, "lean", service_override=web_ov, language=language,
+                        formalization_text=form_txt, selected_text=selected_text,
                     ))
                     return
-                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
-                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
-                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
-                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
-                    self._send_json(_run_cycle_or_extra(cfg, target, "lean", language, img_bytes, formalization_text=form_txt, selected_text=selected_text))
-                    return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS):
+                    self._send_json(_run_cycle_or_extra(
+                        cfg, active, "lean", language, img_bytes,
+                        formalization_text=form_txt, selected_text=selected_text,
+                    ))
+                    return
                 svc = LLMService.from_config(cfg, override_provider=override)
                 full_md, lean_code, check = svc.prove_in_lean4(
-                    img_bytes,
-                    formalization_text=form_txt,
-                    workspace_dir=cfg.lean_workspace,
-                    max_retries=cfg.lean_max_retries,
-                    selected_text=selected_text,
-                    language=language,
+                    img_bytes, formalization_text=form_txt, workspace_dir=cfg.lean_workspace,
+                    max_retries=cfg.lean_max_retries, selected_text=selected_text, language=language,
                 )
                 check_data = check.to_dict()
                 check_data["has_sorry"] = contains_lean_sorry(lean_code)
@@ -950,9 +1005,7 @@ class StudioHandler(BaseHTTPRequestHandler):
             if route == "/api/followup":
                 cfg = AppConfig.load()
                 language = normalize_language(payload.get("language"))
-                raw_ov = (payload.get("override_provider") or payload.get("provider") or "").strip()
-                override = "web_account" if raw_ov in WEB_SERVICES else (raw_ov or None)
-                active = override or cfg.provider
+                active, override, web_ov = _resolve_request_target(cfg, payload)
                 q = payload.get("question", "")
                 hist = (payload.get("history_text") or "").strip()
                 raw_img = payload.get("image_data_url") or ""
@@ -964,21 +1017,13 @@ class StudioHandler(BaseHTTPRequestHandler):
                     return
                 if active == "web_account":
                     self._send_json(_web_bridge_response(
-                        cfg,
-                        "followup",
-                        service_override=raw_ov if raw_ov in WEB_SERVICES else None,
-                        language=language,
-                        question=q,
-                        history_text=hist,
+                        cfg, "followup", service_override=web_ov, language=language, question=q, history_text=hist
                     ))
                     return
-                cycle_on = (not raw_ov and load_cycle_config().get("enabled"))
-                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS) or cycle_on:
-                    img_bytes = _decode_data_url(raw_img) if raw_img else b""
-                    target = active if active in EXTRA_CYCLE_PROVIDERS else "auto_cycle"
-                    self._send_json(_run_cycle_or_extra(cfg, target, "followup", language, img_bytes, question=q, history_text=hist))
-                    return
                 img_bytes = _decode_data_url(raw_img) if raw_img else b""
+                if active in ({"auto_cycle"} | EXTRA_CYCLE_PROVIDERS):
+                    self._send_json(_run_cycle_or_extra(cfg, active, "followup", language, img_bytes, question=q, history_text=hist))
+                    return
                 svc = LLMService.from_config(cfg, override_provider=override)
                 md = svc.ask_followup(img_bytes, q, history_text=hist, language=language)
                 self._send_json({"markdown": md, "html": markdown_latex_to_html(md)})
@@ -1092,6 +1137,7 @@ def _handle_window_action(action: str, server: ThreadingHTTPServer) -> bool:
     hwnd = _find_vellum_hwnd()
     if not hwnd:
         return False
+    apply_rounded_window_corners(hwnd)
 
     SW_MAXIMIZE = 3
     SW_MINIMIZE = 6
@@ -1119,6 +1165,26 @@ def _handle_window_action(action: str, server: ThreadingHTTPServer) -> bool:
     shutdown_timer.daemon = True
     shutdown_timer.start()
     return True
+
+
+def apply_rounded_window_corners(hwnd: int) -> None:
+    """Força cantos arredondados nativos no Windows 11 (ignorado com segurança no Win10)."""
+    if sys.platform != "win32" or not hwnd:
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+        DWMWA_WINDOW_CORNER_PREFERENCE = 33
+        DWMWCP_ROUND = 2  # Use 3 para arredondamento menor (DWMWCP_ROUNDSMALL)
+        pref = ctypes.c_int(DWMWCP_ROUND)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(
+            wintypes.HWND(hwnd),
+            ctypes.c_uint(DWMWA_WINDOW_CORNER_PREFERENCE),
+            ctypes.byref(pref),
+            ctypes.sizeof(pref),
+        )
+    except Exception:
+        pass
 
 
 def _apply_window_icon_windows(ico_path: str):
@@ -1195,6 +1261,7 @@ def _apply_window_icon_windows(ico_path: str):
                         user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, int(h_big))
                     if h_sm:
                         user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, int(h_sm))
+                    apply_rounded_window_corners(hwnd)
                     found.append(hwnd)
                 return True
 

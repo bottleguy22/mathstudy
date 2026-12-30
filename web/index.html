@@ -20,6 +20,69 @@
 <link rel="apple-touch-icon" href="/assets/vellum-icon-256.png" />
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#17445A" />
+<style>
+  .welcome-env-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(23, 68, 90, 0.08);
+    border: 1px solid rgba(23, 68, 90, 0.18);
+    font-size: 13px;
+  }
+  .welcome-connected-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .welcome-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(42, 123, 79, 0.12);
+    color: #1f5e3b;
+  }
+  .welcome-card.is-recommended {
+    border-color: #17445A;
+    box-shadow: 0 0 0 2px rgba(23, 68, 90, 0.18);
+    position: relative;
+  }
+  .welcome-rec-badge {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #17445A;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .welcome-key-badge {
+    margin: 6px 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(23, 68, 90, 0.08);
+    color: #17445A;
+  }
+  .welcome-links-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    margin: 4px 0 8px;
+  }
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -237,11 +300,23 @@
       <div>
         <p class="welcome-eyebrow" data-i18n="welcome.eyebrow">VELLUM</p>
         <h2 id="welcome-title" data-i18n="welcome.title">Vamos preparar seu espaço de estudos</h2>
-        <p data-i18n="welcome.description">Escolha como prefere usar a IA. Você pode mudar isso depois nas configurações.</p>
+        <p data-i18n="welcome.description">Detectamos seu computador automaticamente. Escolha como prefere usar a IA — você pode mudar depois.</p>
       </div>
     </header>
+
+    <div class="welcome-env-banner" id="welcome-env-banner" hidden>
+      <div>
+        <div id="welcome-env-summary">Analisando seu ambiente...</div>
+        <div class="welcome-connected-pills" id="welcome-connected-pills"></div>
+      </div>
+      <button type="button" class="welcome-primary" id="btn-welcome-import-env" hidden>
+        Importar chaves detectadas no sistema
+      </button>
+    </div>
+
     <div class="welcome-cards">
-      <article class="welcome-card">
+      <article class="welcome-card" data-welcome-card="web">
+        <span class="welcome-rec-badge" data-rec-badge hidden>Recomendado para o seu PC</span>
         <span class="welcome-card-icon">✨</span>
         <h3 data-i18n="welcome.freeTitle">Começar grátis agora</h3>
         <p data-i18n="welcome.freeDescription">Use uma conta que já acessa no navegador, sem chave de API.</p>
@@ -255,29 +330,38 @@
         <div class="welcome-status" id="welcome-web-status" aria-live="polite"></div>
       </article>
 
-      <article class="welcome-card">
+      <article class="welcome-card" data-welcome-card="cloud">
+        <span class="welcome-rec-badge" data-rec-badge hidden>Recomendado para o seu PC</span>
         <span class="welcome-card-icon">🔑</span>
-        <h3 data-i18n="welcome.apiTitle">Conectar minha conta por API</h3>
-        <p data-i18n="welcome.apiDescription">Requer uma chave da API. O modelo recomendado é configurado automaticamente.</p>
-        <label for="welcome-api-key" data-i18n="welcome.apiKeyLabel">Chave Gemini API</label>
-        <input type="password" id="welcome-api-key" autocomplete="off" placeholder="Cole sua chave aqui" data-i18n-placeholder="welcome.apiKeyPlaceholder" />
-        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" data-i18n="welcome.getKey">Onde pegar minha chave gratuita (Google AI Studio)</a>
-        <button type="button" class="welcome-primary" id="btn-welcome-api" data-i18n="welcome.testEnter">Testar e entrar</button>
+        <h3 data-i18n="welcome.apiTitle">Conectar por chave (Ciclo Automático 8s)</h3>
+        <p data-i18n="welcome.apiDescription">Cole qualquer chave — Gemini, Groq, OpenRouter, ChatGPT ou Claude. O serviço é reconhecido automaticamente.</p>
+        <label for="welcome-api-key" data-i18n="welcome.apiKeyLabel">Chave de API (detecção automática)</label>
+        <input type="password" id="welcome-api-key" autocomplete="off" placeholder="AIza..., gsk_..., sk-or-... ou sk-..." data-i18n-placeholder="welcome.apiKeyPlaceholder" />
+        <div class="welcome-key-badge" id="welcome-key-detected" hidden></div>
+        <div class="welcome-links-row">
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" data-i18n="welcome.getKey">Gemini grátis</a>
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq grátis</a>
+          <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter (:free)</a>
+        </div>
+        <button type="button" class="welcome-primary" id="btn-welcome-api" data-i18n="welcome.testEnter">Testar, ativar Ciclo e entrar</button>
         <div class="welcome-status" id="welcome-api-status" aria-live="polite"></div>
       </article>
 
-      <article class="welcome-card">
+      <article class="welcome-card" data-welcome-card="local">
+        <span class="welcome-rec-badge" data-rec-badge hidden>Recomendado para o seu PC</span>
         <span class="welcome-card-icon">💻</span>
         <h3 data-i18n="welcome.localTitle">Usar sem internet no meu PC</h3>
-        <p data-i18n="welcome.localDescription">A IA local roda no seu computador. O aplicativo verifica o Ollama automaticamente.</p>
+        <p data-i18n="welcome.localDescription">Roda 100% offline via Ollama. Instalamos e configuramos o modelo automaticamente.</p>
         <div class="welcome-status" id="welcome-local-status" aria-live="polite" data-i18n="welcome.checkingOllama">Verificando Ollama...</div>
-        <a id="welcome-ollama-download" href="https://ollama.com/download" target="_blank" rel="noopener" hidden data-i18n="welcome.downloadOllama">Baixar Ollama para Windows</a>
-        <button type="button" class="welcome-secondary" id="btn-welcome-local-retry" data-i18n="welcome.retryOllama">Verificar Ollama novamente</button>
+        <button type="button" class="welcome-primary" id="btn-welcome-install-ollama" hidden>Instalar Ollama automaticamente (1 clique)</button>
+        <a id="welcome-ollama-download" href="https://ollama.com/download" target="_blank" rel="noopener" hidden data-i18n="welcome.downloadOllama">Baixar Ollama manualmente</a>
+        <button type="button" class="welcome-secondary" id="btn-welcome-local-retry" data-i18n="welcome.retryOllama">Verificar ambiente novamente</button>
         <button type="button" class="welcome-primary" id="btn-welcome-install-model" hidden data-i18n="welcome.installModel">Instalar cérebro de estudos automaticamente</button>
         <progress id="welcome-pull-progress" max="100" value="0" hidden></progress>
         <button type="button" class="welcome-primary" id="btn-welcome-use-local" hidden data-i18n="welcome.useLocal">Usar esta IA local</button>
       </article>
     </div>
+
     <div class="welcome-footer">
       <button type="button" class="btn-ghost-paper" id="btn-welcome-advanced" data-i18n="welcome.advanced">Abrir configurações avançadas</button>
       <button type="button" class="btn-ghost-paper" id="btn-welcome-later" data-i18n="welcome.later">Configurar depois</button>
@@ -2300,12 +2384,20 @@
     els.overleafScroll.scrollTop = els.overleafScroll.scrollHeight;
   }
 
-  async function postJson(url, payload) {
+  function isAutoCycleActive() {
+    return Boolean(state.config?.ai_cycle?.enabled) || state.config?.provider === "auto_cycle";
+  }
+
+  async function postJson(url, payload = {}) {
     const { id: activeId } = getActiveProviderInfo();
+    const body = { language: getLang(), ...payload };
+    if (!("provider" in body) && !("override_provider" in body)) {
+      body.provider = isAutoCycleActive() ? "auto_cycle" : activeId;
+    }
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: activeId, language: getLang(), ...payload }),
+      body: JSON.stringify(body),
     });
     const data = await res.json();
     if (!res.ok || data.error) {
@@ -2332,9 +2424,15 @@
   }
 
   async function appendAiPoolFallback(action, extra, result) {
+    const webTargets = Array.isArray(result.web_targets) && result.web_targets.length
+      ? result.web_targets
+      : (result.service_url
+          ? [{ id: result.service || "gemini_web", name: result.service_name || "Conta Web", url: result.service_url }]
+          : undefined);
+
     const card = await triggerWebBridge(action, {
       ...extra,
-      web_targets: result.web_targets,
+      web_targets: webTargets,
       pool_prompt: result.prompt,
     });
     appendWebBridgeCard(card);
@@ -2381,7 +2479,7 @@
             ...input,
             language: getLang(),
           });
-      if (data.fallback_web_bridge) {
+      if (data.fallback_web_bridge || data.web_bridge) {
         await appendAiPoolFallback("explain", input, data);
         return;
       }
@@ -2420,7 +2518,7 @@
             ...input,
             language: getLang(),
           });
-      if (data.fallback_web_bridge) {
+      if (data.fallback_web_bridge || data.web_bridge) {
         await appendAiPoolFallback("formalize", input, data);
         return;
       }
@@ -2459,7 +2557,7 @@
             ...input,
             language: getLang(),
           });
-      if (data.fallback_web_bridge) {
+      if (data.fallback_web_bridge || data.web_bridge) {
         await appendAiPoolFallback("lean", input, data);
         return;
       }
@@ -2498,7 +2596,7 @@
             ...input,
             language: getLang(),
           });
-      if (data.fallback_web_bridge) {
+      if (data.fallback_web_bridge || data.web_bridge) {
         await appendAiPoolFallback("followup", input, data);
         return;
       }
@@ -2914,6 +3012,316 @@ ${cssLinks}
     showToast("O Edge ou Chrome não foi encontrado. O Vellum abriu no navegador padrão.", "info", 6500);
     history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
   }
+  /* =========================================================
+     ASSISTENTE DE SETUP ZERO-FRICÇÃO (/api/setup/*)
+     ========================================================= */
+
+  const setupEls = {
+    banner: document.getElementById("welcome-env-banner"),
+    envSummary: document.getElementById("welcome-env-summary"),
+    connectedPills: document.getElementById("welcome-connected-pills"),
+    btnImportEnv: document.getElementById("btn-welcome-import-env"),
+    keyDetected: document.getElementById("welcome-key-detected"),
+    btnInstallOllama: document.getElementById("btn-welcome-install-ollama"),
+    cards: Array.from(document.querySelectorAll("[data-welcome-card]")),
+  };
+
+  let lastProbeData = null;
+
+  function detectKeyPrefixClient(raw) {
+    const key = String(raw || "").trim();
+    if (!key) return null;
+    if (key.startsWith("AIza")) return "Google Gemini (Lite + Flash grátis)";
+    if (key.startsWith("gsk_")) return "Groq (grátis e ultra-rápido)";
+    if (key.startsWith("sk-or-")) return "OpenRouter (:free)";
+    if (key.startsWith("sk-ant-")) return "Anthropic Claude";
+    if (key.startsWith("sk-")) return "OpenAI ChatGPT";
+    return null;
+  }
+
+  function highlightRecommendedWelcomeCard(recommendedPath) {
+    const targetCard =
+      recommendedPath === "local_ready" || recommendedPath === "local_install"
+        ? "local"
+        : recommendedPath === "cloud_ready" || recommendedPath === "cloud_free"
+          ? "cloud"
+          : "web";
+
+    setupEls.cards.forEach(card => {
+      const isRec = card.dataset.welcomeCard === targetCard;
+      card.classList.toggle("is-recommended", isRec);
+      const badge = card.querySelector("[data-rec-badge]");
+      if (badge) badge.hidden = !isRec;
+    });
+  }
+
+  async function refreshSetupProbe() {
+    els.welcomeLocalStatus.textContent = "Analisando computador, Ollama e chaves...";
+    try {
+      const res = await fetch("/api/setup/probe");
+      const probe = await res.json();
+      if (!res.ok || probe.error) throw new Error(probe.error || `HTTP ${res.status}`);
+      lastProbeData = probe;
+
+      highlightRecommendedWelcomeCard(probe.recommended_path);
+
+      // Banner de ambiente + serviços já conectados
+      const ramText = probe.ram_gb ? `${probe.ram_gb} GB de RAM detectados` : "Ambiente verificado";
+      const recLabels = {
+        local_ready: "IA local pronta para uso offline",
+        cloud_ready: "Chaves de nuvem disponíveis para o Ciclo Automático (8s)",
+        local_install: "Seu PC comporta IA local offline via Ollama",
+        cloud_free: "Recomendamos chave gratuita na nuvem (Gemini/Groq) ou Conta Web",
+      };
+      setupEls.envSummary.textContent = `${ramText} · ${recLabels[probe.recommended_path] || "Escolha como começar"}.`;
+
+      const connected = (probe.connected_services || []).filter(s => s.connected);
+      setupEls.connectedPills.innerHTML = connected
+        .map(s => `<span class="welcome-pill">● ${escapeHtml(s.name)}</span>`)
+        .join("");
+
+      const envKeys = probe.env_keys_found || [];
+      setupEls.btnImportEnv.hidden = envKeys.length === 0;
+      if (envKeys.length > 0) {
+        setupEls.btnImportEnv.textContent = `Importar ${envKeys.length} chave(s) do sistema (Ciclo 8s)`;
+      }
+      setupEls.banner.hidden = false;
+
+      // Estado do card Local (Ollama)
+      const ol = probe.ollama || {};
+      const recModel = ol.recommended_model || probe.ollama_welcome_model || "qwen2.5vl:7b";
+
+      setupEls.btnInstallOllama.hidden = true;
+      els.welcomeOllamaDownload.hidden = true;
+      els.btnWelcomeInstallModel.hidden = true;
+      els.btnWelcomeUseLocal.hidden = true;
+
+      if (ol.running && ol.has_vision_model) {
+        els.welcomeLocalStatus.textContent = `Ollama ativo com modelo com visão (${recModel}). Pronto para usar offline!`;
+        els.btnWelcomeUseLocal.hidden = false;
+      } else if (ol.running && (ol.models || []).length > 0) {
+        els.welcomeLocalStatus.textContent = `Ollama ativo (${ol.models[0]}), mas sem modelo com visão para ler recortes.`;
+        els.btnWelcomeInstallModel.hidden = false;
+        els.btnWelcomeUseLocal.hidden = false;
+      } else if (ol.running) {
+        els.welcomeLocalStatus.textContent = "Ollama ativo, mas ainda sem nenhum modelo instalado.";
+        els.btnWelcomeInstallModel.hidden = false;
+      } else if (ol.installed_cli) {
+        els.welcomeLocalStatus.textContent = "Ollama encontrado no computador, mas está desligado.";
+        setupEls.btnInstallOllama.textContent = "Iniciar Ollama automaticamente";
+        setupEls.btnInstallOllama.hidden = false;
+      } else if (probe.is_windows && probe.local_supported) {
+        els.welcomeLocalStatus.textContent = "Ollama ainda não está instalado neste PC.";
+        setupEls.btnInstallOllama.textContent = "Instalar Ollama automaticamente (1 clique)";
+        setupEls.btnInstallOllama.hidden = false;
+        els.welcomeOllamaDownload.hidden = false;
+      } else if (!probe.local_supported) {
+        els.welcomeLocalStatus.textContent = `PC com ${probe.ram_gb} GB de RAM — recomendamos usar Nuvem Grátis ou Conta Web.`;
+        els.welcomeOllamaDownload.hidden = false;
+      } else {
+        els.welcomeLocalStatus.textContent = "Instale o Ollama para rodar IA local.";
+        els.welcomeOllamaDownload.hidden = false;
+      }
+    } catch (err) {
+      els.welcomeLocalStatus.textContent = `Não foi possível verificar o ambiente: ${redactSecrets(err.message)}`;
+    }
+  }
+
+  async function applySetupMode(payload, statusEl) {
+    if (statusEl) statusEl.textContent = "Testando e aplicando configuração...";
+    const res = await fetch("/api/setup/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      const msg = redactSecrets(data.error || "Falha ao aplicar configuração.");
+      if (statusEl) statusEl.textContent = msg;
+      showToast(msg, "error", 4800);
+      return false;
+    }
+    if (data.config) state.config = data.config;
+    await loadConfig();
+    updateProviderBadge();
+    els.welcomeModal.hidden = true;
+    showToast(data.summary || "Configuração aplicada com sucesso!", "success", 4200);
+    setStatus(data.summary || "Pronto.");
+    return true;
+  }
+
+  async function pollJob(statusUrl, progressEl, statusEl) {
+    progressEl.hidden = false;
+    while (true) {
+      const res = await fetch(statusUrl);
+      const job = await res.json();
+      if (!res.ok || job.error) {
+        throw new Error(job.error || `HTTP ${res.status}`);
+      }
+      if (typeof job.progress === "number") progressEl.value = job.progress;
+      if (job.message) statusEl.textContent = job.message;
+      if (job.status === "complete") return job;
+      if (job.status === "error") throw new Error(job.message || "Falha no processo.");
+      await new Promise(resolve => setTimeout(resolve, 1200));
+    }
+  }
+
+  async function runAutoInstallOllama() {
+    setupEls.btnInstallOllama.disabled = true;
+    try {
+      const res = await fetch("/api/setup/install_ollama", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const start = await res.json();
+      if (!res.ok || !start.job_id) throw new Error(start.error || "Não foi possível iniciar a instalação.");
+      await pollJob(
+        `/api/setup/install_ollama_status?job_id=${encodeURIComponent(start.job_id)}`,
+        els.welcomePullProgress,
+        els.welcomeLocalStatus,
+      );
+      await refreshSetupProbe();
+      if (lastProbeData?.ollama?.running && !lastProbeData?.ollama?.has_vision_model) {
+        await runPullWelcomeModel();
+      }
+    } catch (err) {
+      els.welcomeLocalStatus.textContent = redactSecrets(err.message);
+      showToast(redactSecrets(err.message), "error", 4800);
+    } finally {
+      setupEls.btnInstallOllama.disabled = false;
+    }
+  }
+
+  async function runPullWelcomeModel() {
+    els.btnWelcomeInstallModel.disabled = true;
+    try {
+      const res = await fetch("/api/ollama/pull", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const start = await res.json();
+      if (!res.ok || !start.job_id) throw new Error(start.error || "Falha ao baixar o modelo.");
+      await pollJob(
+        `/api/ollama/pull_status?job_id=${encodeURIComponent(start.job_id)}`,
+        els.welcomePullProgress,
+        els.welcomeLocalStatus,
+      );
+      await refreshSetupProbe();
+      await applySetupMode(
+        { mode: "local_auto", model: start.model || "qwen2.5vl:7b" },
+        els.welcomeLocalStatus,
+      );
+    } catch (err) {
+      els.welcomeLocalStatus.textContent = redactSecrets(err.message);
+      showToast(redactSecrets(err.message), "error", 4800);
+    } finally {
+      els.btnWelcomeInstallModel.disabled = false;
+    }
+  }
+
+  els.welcomeApiKey?.addEventListener("input", () => {
+    const label = detectKeyPrefixClient(els.welcomeApiKey.value);
+    if (label) {
+      setupEls.keyDetected.textContent = `Serviço detectado: ${label}`;
+      setupEls.keyDetected.hidden = false;
+    } else {
+      setupEls.keyDetected.hidden = true;
+    }
+  });
+
+  // Intercepta cliques do modal na fase de captura para substituir fluxos legados sem duplicar chamadas
+  els.welcomeModal?.addEventListener("click", async e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+
+    if (btn.id === "btn-welcome-web") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      btn.disabled = true;
+      try {
+        await applySetupMode(
+          { mode: "web_free", web_service: els.welcomeWebService.value },
+          els.welcomeWebStatus,
+        );
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    if (btn.id === "btn-welcome-api") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const rawKey = (els.welcomeApiKey.value || "").trim();
+      if (!rawKey) {
+        els.welcomeApiStatus.textContent = "Cole uma chave de API antes de continuar.";
+        return;
+      }
+      btn.disabled = true;
+      try {
+        await applySetupMode({ mode: "smart_key", api_key: rawKey }, els.welcomeApiStatus);
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    if (btn.id === "btn-welcome-import-env") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      btn.disabled = true;
+      try {
+        await applySetupMode({ mode: "import_env" }, els.welcomeApiStatus);
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    if (btn.id === "btn-welcome-install-ollama") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      await runAutoInstallOllama();
+      return;
+    }
+
+    if (btn.id === "btn-welcome-install-model") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      await runPullWelcomeModel();
+      return;
+    }
+
+    if (btn.id === "btn-welcome-use-local") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      btn.disabled = true;
+      try {
+        const recModel = lastProbeData?.ollama?.recommended_model || "qwen2.5vl:7b";
+        await applySetupMode({ mode: "local_auto", model: recModel }, els.welcomeLocalStatus);
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    if (btn.id === "btn-welcome-local-retry") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      await refreshSetupProbe();
+    }
+  }, true);
+
+  if (els.welcomeModal) {
+    const welcomeVisObserver = new MutationObserver(() => {
+      if (!els.welcomeModal.hidden) refreshSetupProbe();
+    });
+    welcomeVisObserver.observe(els.welcomeModal, { attributes: true, attributeFilter: ["hidden"] });
+    if (!els.welcomeModal.hidden) refreshSetupProbe();
+  }
+
   loadConfig();
   sessionRestorePromise = restoreSessionByKey(activeSessionKey);
 

@@ -401,7 +401,7 @@
     box-shadow: 0 0 0 1px rgba(196, 178, 125, 0.65), inset 0 0 0 1px rgba(250, 246, 238, 0.45);
     display: none;
     pointer-events: none;
-    border-radius: 2px;
+    border-radius: 8px;
   }
 
   /* Painel Direito: Barra de etapas */
@@ -1891,6 +1891,7 @@
   right: 0;
   min-width: 240px;
   padding: 6px;
+  overflow: hidden;
   border-radius: 10px;
   background: #FAF6EE;
   border: 1px solid var(--ivory-border);
@@ -2192,6 +2193,16 @@
   width: 100%;
   height: 13px;
   accent-color: var(--blue-violet);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.welcome-card progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: rgba(23, 68, 90, 0.14);
+}
+.welcome-card progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1E546E 0%, #17445A 100%);
 }
 .welcome-footer {
   display: flex;
@@ -2222,4 +2233,165 @@
   .welcome-footer {
     flex-direction: column;
   }
+}
+
+/* =========================================================
+   Cantos arredondados — harmonia concêntrica (checklist B)
+   Modal 13px → folhas/cards 10px → botões 8–10px (ou pílula 999px)
+   ========================================================= */
+
+/* 1) Barras de progresso (Chromium/Edge WebView) */
+progress {
+  border-radius: 999px;
+  overflow: hidden;
+  height: 10px;
+}
+progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: rgba(23, 68, 90, 0.14);
+}
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1E546E 0%, #17445A 100%);
+}
+progress::-moz-progress-bar {
+  border-radius: 999px;
+}
+
+/* 2) Checkboxes e rádios nativos (Windows) */
+input[type="checkbox"] { border-radius: 4px; accent-color: #17445A; }
+input[type="radio"] { border-radius: 50%; accent-color: #17445A; }
+
+/* 3) <select> e dropdown rápido: cantos limpos no hover */
+select { border-radius: 8px; }
+.prov-quick-item:first-child { border-top-left-radius: 8px; }
+.prov-quick-item:last-child { border-bottom-left-radius: 8px; }
+.prov-quick-item:last-child { border-bottom-right-radius: 8px; }
+
+/* 4) Folha do PDF e A4 do caderno: raio sutil (overflow hidden só no canvas,
+      para não cortar cabeçalhos full-bleed do papel) */
+.canvas-stage,
+#pdf-canvas { border-radius: 10px; overflow: hidden; }
+.paper,
+.paper.paper-caderno { border-radius: 10px; }
+
+/* 5) Retângulo de seleção/recorte (marquee) */
+#selection-box { border-radius: 8px; }
+
+/* 6) <pre>, <code>, <details>, tooltips, toasts e scrollbars */
+pre, code, details, .wb-prompt-details,
+.studio-toast, .studio-confirm-box, .tooltip {
+  border-radius: 8px;
+}
+.studio-toast, .studio-confirm-box, .tooltip { border-radius: 10px; }
+*::-webkit-scrollbar-thumb { border-radius: 999px; }
+
+/* === VELLUM: GARANTIA GLOBAL DE CANTOS ARREDONDADOS === */
+:root {
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+}
+
+/* Janela / containers principais e folhas */
+.app-shell,
+.book-spread,
+.pdf-pane,
+.notebook-pane,
+.a4-page,
+.notebook-sheet,
+.pdf-page-wrapper,
+.pdf-page-wrapper canvas {
+  border-radius: var(--radius-md);
+}
+
+/* Modais, cartões, entradas e menus suspensos */
+.modal-content,
+.modal-card,
+.welcome-modal,
+.welcome-card,
+.web-bridge-card,
+.entry,
+.prov-quick-menu,
+.toast,
+.web-mode-banner {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* Itens internos de menu e listas (evita ponta quadrada no hover) */
+.prov-quick-menu {
+  padding: 6px;
+}
+.prov-quick-item,
+.cfg-tab,
+.cfg-test-box,
+.cfg-active-radio,
+.wb-prompt-details,
+.wb-prompt-details summary,
+pre,
+.selection-box,
+.crop-box {
+  border-radius: var(--radius-sm);
+}
+
+/* Botões, inputs, selects e textareas */
+button,
+.btn,
+.wb-btn,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea,
+code {
+  border-radius: var(--radius-sm);
+}
+
+/* Badges e pílulas */
+.provider-badge,
+.wb-badge,
+.welcome-pill,
+.welcome-rec-badge {
+  border-radius: var(--radius-pill);
+}
+
+/* Checkbox arredondado */
+input[type="checkbox"] {
+  border-radius: var(--radius-xs);
+}
+
+/* Barra de progresso (Ollama / downloads) */
+progress {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  height: 10px;
+}
+progress::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background: rgba(23, 68, 90, 0.14);
+}
+progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: #17445A;
+}
+
+/* Scrollbars arredondadas */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 68, 90, 0.25);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 68, 90, 0.42);
 }

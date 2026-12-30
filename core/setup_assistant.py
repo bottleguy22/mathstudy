@@ -33,6 +33,7 @@ from core.config import AppConfig
 from core.llm_service import test_provider_connection
 
 OLLAMA_SETUP_URL = "https://ollama.com/download/OllamaSetup.exe"
+OLLAMA_WELCOME_MODEL = "qwen2.5vl:7b"
 _INSTALL_LOCK = threading.Lock()
 _INSTALL_JOBS: dict[str, dict[str, Any]] = {}
 
@@ -175,6 +176,15 @@ def _summarize_connected(cfg: AppConfig, ollama_info: dict[str, Any]) -> list[di
     ]
 
 
+def _has_any_cloud_key(cfg_dict: dict[str, Any], extra: dict[str, Any]) -> bool:
+    raw_p = cfg_dict.get("providers") or {}
+    return bool(
+        cfg_dict.get("api_key")
+        or any((raw_p.get(pid) or {}).get("api_key") for pid in ("gemini_api", "openai_api", "anthropic_api"))
+        or any((extra.get(pid) or {}).get("api_key") for pid in ("gemini_lite", "groq_api", "openrouter_api"))
+    )
+
+
 def probe_environment(cfg: AppConfig) -> dict[str, Any]:
     ram_gb = _get_system_ram_gb()
     ollama = _probe_ollama()
@@ -196,15 +206,8 @@ def probe_environment(cfg: AppConfig) -> dict[str, Any]:
 
     cfg_dict = cfg.to_dict()
     cycle_cfg = load_cycle_config()
-    has_saved_cloud = bool(
-        cfg_dict.get("api_key")
-        or (cfg_dict.get("providers", {}).get("gemini_api", {}) or {}).get("api_key")
-        or cycle_cfg["extra_providers"]["gemini_lite"]["api_key"]
-        or cycle_cfg["extra_providers"]["groq_api"]["api_key"]
-        or cycle_cfg["extra_providers"]["openrouter_api"]["api_key"]
-    )
+    has_saved_cloud = _has_any_cloud_key(cfg_dict, cycle_cfg.get("extra_providers") or {})
 
-    # Decide qual caminho destacar como "Recomendado para o seu PC"
     if ollama["running"] and ollama["has_vision_model"]:
         recommended = "local_ready"
     elif has_saved_cloud or env_keys:
@@ -220,9 +223,11 @@ def probe_environment(cfg: AppConfig) -> dict[str, Any]:
         "has_winget": has_winget,
         "is_windows": sys.platform == "win32",
         "ollama": ollama,
+        "ollama_welcome_model": OLLAMA_WELCOME_MODEL,
         "lmstudio": lmstudio,
         "env_keys_found": env_keys,
         "has_saved_cloud": has_saved_cloud,
+        "cycle_enabled": bool(cycle_cfg.get("enabled")),
         "recommended_path": recommended,
         "connected_services": _summarize_connected(cfg, ollama),
         "pool_status": AI_CYCLE.get_pool_status(cfg_dict),
@@ -321,17 +326,27 @@ def _run_ollama_auto_install(job_id: str) -> None:
 
 
 def start_ollama_auto_install() -> dict[str, Any]:
+    now = time.time()
     with _INSTALL_LOCK:
+        expired = [
+            jid
+            for jid, job in _INSTALL_JOBS.items()
+            if job.get("status") in ("complete", "error") and now - job.get("updated_at", now) > 3600
+        ]
+        for jid in expired:
+            _INSTALL_JOBS.pop(jid, None)
+
         for job_id, job in _INSTALL_JOBS.items():
             if job.get("status") in ("starting", "downloading", "installing"):
                 return {"job_id": job_id, "status": job["status"]}
+
         job_id = uuid.uuid4().hex
         _INSTALL_JOBS[job_id] = {
             "job_id": job_id,
             "status": "starting",
             "progress": 5,
             "message": "Preparando instalação automática...",
-            "updated_at": time.time(),
+            "updated_at": now,
         }
     threading.Thread(target=_run_ollama_auto_install, args=(job_id,), daemon=True).start()
     return {"job_id": job_id, "status": "starting"}
@@ -344,13 +359,6 @@ def get_ollama_install_status(job_id: str) -> dict[str, Any] | None:
 
 
 def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, Any]:
-    """
-    Aplica uma configuração padronizada e sem erros conforme a escolha do usuário:
-    - mode="smart_key": detecta o serviço pelo prefixo da chave, testa e liga o Ciclo Automático (8s)
-    - mode="local_auto": configura Ollama (com o melhor modelo encontrado) + Ciclo Automático (8s)
-    - mode="web_free": configura Conta Web grátis (Gemini / ChatGPT / Claude) sem chave
-    - mode="import_env": importa chaves encontradas nas variáveis do Windows e liga o Ciclo Automático (8s)
-    """
     mode = str(payload.get("mode") or "").strip()
     cfg_dict = cfg.to_dict()
     providers = dict(cfg_dict.get("providers") or {})
@@ -367,14 +375,16 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
             }
 
         pid = detected["provider"]
-        # Testa antes de salvar para o usuário ter certeza imediata de que funcionou
         if pid in ("groq_api", "openrouter_api"):
             test_res = test_extra_provider_connection(pid, api_key=raw_key, app_cfg_dict=cfg_dict)
         else:
             test_res = test_provider_connection(provider=pid, api_key=raw_key, model_name=detected["model"])
 
         if test_res.get("error") or test_res.get("ok") is False:
-            return {"ok": False, "error": f"Chave recusada ({detected['label']}): {test_res.get('error') or test_res.get('message')}"}
+            return {
+                "ok": False,
+                "error": f"Chave recusada ({detected['label']}): {test_res.get('error') or test_res.get('message')}",
+            }
 
         if pid == "gemini_api":
             providers["gemini_api"] = {**(providers.get("gemini_api") or {}), "api_key": raw_key, "model": detected["model"]}
@@ -384,7 +394,6 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
         else:
             providers[pid] = {**(providers.get(pid) or {}), "api_key": raw_key, "model": detected["model"]}
 
-        # Se Ollama já estiver pronto no PC, deixa-o configurado como reserva offline
         ollama = _probe_ollama()
         if ollama["running"] and ollama["recommended_model"]:
             providers["ollama"] = {**(providers.get("ollama") or {}), "model": ollama["recommended_model"]}
@@ -413,12 +422,12 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
             "summary": f"{detected['label']} conectado! Ciclo Automático (8s) ativado.",
             "detected": detected,
             "active_provider": "auto_cycle",
-            "connected_services": _summarize_connected(new_cfg, _probe_ollama()),
+            "connected_services": _summarize_connected(new_cfg, ollama),
         }
 
     if mode == "local_auto":
         ollama = _probe_ollama()
-        model = str(payload.get("model") or ollama.get("recommended_model") or "qwen2.5vl:7b").strip()
+        model = str(payload.get("model") or ollama.get("recommended_model") or OLLAMA_WELCOME_MODEL).strip()
         providers["ollama"] = {
             **(providers.get("ollama") or {}),
             "base_url": "http://127.0.0.1:11434",
@@ -435,15 +444,20 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
             base=cfg,
         )
         new_cfg.save()
-        # Se houver nuvem configurada também, mantém o Ciclo Automático; se for só local, usa Ollama direto
-        use_cycle = bool(payload.get("enable_cycle", False))
+        has_cloud = _has_any_cloud_key(new_cfg.to_dict(), extra)
+        use_cycle = bool(payload["enable_cycle"]) if "enable_cycle" in payload else has_cloud
         save_cycle_config({"enabled": use_cycle, "timeout_sec": 8})
         AI_CYCLE.reset_cooldowns()
         AI_CYCLE.trigger_async_sync(new_cfg.to_dict())
         return {
             "ok": True,
-            "summary": f"IA local configurada com {model}. Tudo pronto para estudar offline!",
+            "summary": (
+                f"IA local ({model}) integrada ao Ciclo Automático (8s)!"
+                if use_cycle
+                else f"IA local configurada com {model}. Tudo pronto para estudar offline!"
+            ),
             "active_provider": "auto_cycle" if use_cycle else "ollama",
+            "connected_services": _summarize_connected(new_cfg, ollama),
         }
 
     if mode == "web_free":
@@ -466,6 +480,7 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
             "ok": True,
             "summary": "Modo Conta do Navegador ativado — sem instalar nada e sem criar chaves.",
             "active_provider": service,
+            "connected_services": _summarize_connected(new_cfg, _probe_ollama()),
         }
 
     if mode == "import_env":
@@ -490,6 +505,12 @@ def apply_standard_setup(cfg: AppConfig, payload: dict[str, Any]) -> dict[str, A
             else:
                 providers[pid] = {**(providers.get(pid) or {}), "api_key": val}
             imported.append(pid)
+
+        if not imported:
+            return {
+                "ok": False,
+                "error": "Nenhuma chave de API encontrada nas variáveis de ambiente do sistema.",
+            }
 
         new_cfg = AppConfig.from_dict({**cfg_dict, "providers": providers, "auto_explain_on_select": True}, base=cfg)
         new_cfg.save()

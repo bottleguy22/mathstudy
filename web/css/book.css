@@ -587,3 +587,24 @@ body.focus-mode .focus-exit-pill {
     display: none !important;
   }
 }
+
+/* =========================================================
+   Cantos arredondados — harmonia (checklist B, visual do caderno)
+   ========================================================= */
+.book-page-left .canvas-stage,
+.book-page-left #pdf-canvas {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.book-page-right .paper,
+.book-page-right .paper.paper-caderno,
+.book-page-right .paper.paper-a4-liso,
+.book-page-right .paper.paper-ivory {
+  border-radius: 10px !important;
+}
+.book-page-right .paper-zoom-stage { border-radius: 10px; }
+.book-page-left .pdf-empty { border-radius: 12px; }
+.book-page-left .pdf-scroll::-webkit-scrollbar-thumb,
+.book-page-right .overleaf-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+}

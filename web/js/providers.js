@@ -372,8 +372,11 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       if (res.ok) {
         state.poolStatus = await res.json();
         updateProviderBadge();
+        renderSettingsPoolPanel();
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn("Não foi possível atualizar o estado do pool:", err);
+    }
   }
 
   async function syncProvidersNow(silent = false) {
@@ -387,6 +390,7 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       if (data.pool_status) {
         state.poolStatus = data.pool_status;
         updateProviderBadge();
+        renderSettingsPoolPanel();
       }
       if (!silent) {
         const readyCount = (state.poolStatus?.providers || []).filter(x => x.state === "ready").length;
@@ -400,6 +404,43 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
       }
     } catch (_) {
       if (!silent) showToast("Não foi possível verificar os assistentes agora.", "error", 3600);
+    }
+  }
+
+  async function resetPoolNow() {
+    try {
+      const res = await fetch("/api/ai/pool_reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+      }
+      if (data.pool_status) state.poolStatus = data.pool_status;
+      updateProviderBadge();
+      renderSettingsPoolPanel();
+      showToast("Todos os assistentes voltaram para a fila ativa.", "success", 2800);
+    } catch (err) {
+      showToast("Não foi possível acordar os assistentes: " + redactSecrets(err.message), "error", 4000);
+    }
+  }
+
+  async function clearCacheNow() {
+    try {
+      const res = await fetch("/api/ai/cache_clear", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(redactSecrets(data.error || `Erro HTTP ${res.status}`));
+      }
+      showToast(`Memória limpa (${data.removed || 0} resposta(s) removida(s)).`, "success", 2800);
+    } catch (err) {
+      showToast("Não foi possível limpar a memória de respostas: " + redactSecrets(err.message), "error", 4000);
     }
   }
 
@@ -566,29 +607,11 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
           return;
         }
         if (target === "__reset_pool__") {
-          try {
-            const res = await fetch("/api/ai/pool_reset", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({}),
-            });
-            const data = await res.json();
-            if (data.pool_status) state.poolStatus = data.pool_status;
-            updateProviderBadge();
-            showToast("Todos os assistentes voltaram para a fila ativa.", "success", 2800);
-          } catch (_) {}
+          await resetPoolNow();
           return;
         }
         if (target === "__clear_cache__") {
-          try {
-            const res = await fetch("/api/ai/cache_clear", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({}),
-            });
-            const data = await res.json();
-            showToast(`Memória limpa (${data.removed || 0} resposta(s) removida(s)).`, "success", 2800);
-          } catch (_) {}
+          await clearCacheNow();
           return;
         }
         await quickSwitchProvider(target);
@@ -745,19 +768,82 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   }
 
   let keepCycleCheckbox = null;
+  let settingsPoolPanelEl = null;
+
+  function renderSettingsPoolPanel() {
+    if (!settingsPoolPanelEl) return;
+    const poolItems = state.poolStatus?.providers || [];
+    const connected = poolItems.filter(x => x.configured);
+    const readyCount = poolItems.filter(x => x.state === "ready").length;
+    const restingCount = poolItems.filter(x => x.state === "cooldown" || x.state === "budget_guard").length;
+
+    const listEl = settingsPoolPanelEl.querySelector("[data-pool-list]");
+    const summaryEl = settingsPoolPanelEl.querySelector("[data-pool-summary]");
+    const btnWake = settingsPoolPanelEl.querySelector("[data-pool-wake]");
+
+    if (summaryEl) {
+      summaryEl.textContent = connected.length > 0
+        ? `${readyCount} pronto(s) · ${restingCount} em pausa · ${connected.length} conectado(s)`
+        : "Nenhum assistente automático conectado ainda.";
+    }
+    if (btnWake) {
+      btnWake.hidden = restingCount === 0;
+    }
+    if (listEl) {
+      if (connected.length === 0) {
+        listEl.innerHTML = `<div class="field-hint">Conecte pelo menos uma chave gratuita (Gemini, Groq ou OpenRouter) ou ative o Ollama local.</div>`;
+      } else {
+        listEl.innerHTML = connected.map(item => {
+          const st = formatPoolStateLabel(item);
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;background:rgba(23,68,90,0.06);font-size:12px;">
+              <span><strong>${st.icon} ${escapeHtml(item.label)}</strong></span>
+              <span style="opacity:0.85;">${escapeHtml(st.text)}</span>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+  }
+
   function ensureCycleModalControl() {
     if (keepCycleCheckbox || !els.modal) return;
     const actionsEl = els.modal.querySelector(".modal-actions");
     if (!actionsEl || !actionsEl.parentElement) return;
-    const box = document.createElement("label");
-    box.className = "cfg-active-radio";
-    box.style.marginTop = "12px";
-    box.innerHTML = `
-      <input type="checkbox" id="cfg-keep-auto-cycle" />
-      <span>⚡ Manter <strong>Modo Sempre Disponível (8s)</strong> ativo — reveza entre todos os assistentes conectados sem estourar limites</span>
+
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(23,68,90,0.18);background:rgba(23,68,90,0.03);";
+    wrap.innerHTML = `
+      <label class="cfg-active-radio" style="margin:0 0 8px;">
+        <input type="checkbox" id="cfg-keep-auto-cycle" />
+        <span>⚡ Manter <strong>Modo Sempre Disponível (8s)</strong> ativo — reveza entre todos os assistentes conectados sem estourar limites</span>
+      </label>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <span data-pool-summary style="font-size:12px;font-weight:600;color:#17445A;">A verificar assistentes...</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-soft-paper" data-pool-sync style="font-size:12px;padding:4px 8px;">🔄 Sincronizar</button>
+          <button type="button" class="btn-soft-paper" data-pool-wake style="font-size:12px;padding:4px 8px;" hidden>↻ Acordar</button>
+          <button type="button" class="btn-ghost-paper" data-pool-cache style="font-size:12px;padding:4px 8px;">🧹 Limpar memória</button>
+        </div>
+      </div>
+      <div data-pool-list style="display:grid;gap:5px;"></div>
     `;
-    actionsEl.parentElement.insertBefore(box, actionsEl);
-    keepCycleCheckbox = box.querySelector("#cfg-keep-auto-cycle");
+
+    actionsEl.parentElement.insertBefore(wrap, actionsEl);
+    keepCycleCheckbox = wrap.querySelector("#cfg-keep-auto-cycle");
+    settingsPoolPanelEl = wrap;
+
+    wrap.querySelector("[data-pool-sync]")?.addEventListener("click", async e => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        await syncProvidersNow(false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    wrap.querySelector("[data-pool-wake]")?.addEventListener("click", () => void resetPoolNow());
+    wrap.querySelector("[data-pool-cache]")?.addEventListener("click", () => void clearCacheNow());
   }
 
   function populateSettingsModal(preferredTab = null) {
@@ -784,9 +870,10 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
 
     els.cfgAuto.checked = !!state.config.auto_explain_on_select;
     els.cfgLeanWs.value = state.config.lean_workspace || "";
-    els.cfgRetries.value = state.config.lean_max_retries || 4;
+els.cfgRetries.value = state.config.lean_max_retries || 4;
     els.advancedDetails.open = false;
     setActiveCfgTab(targetTab);
+    renderSettingsPoolPanel();
   }
 
   async function loadConfig() {
