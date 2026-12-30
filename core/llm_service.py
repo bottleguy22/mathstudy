@@ -17,6 +17,7 @@ from typing import Any
 
 from core.config import AppConfig, DEFAULT_MODEL
 from core.lean_runner import contains_lean_sorry
+from core.url_safety import UnsafeBaseUrl, validate_base_url
 
 WEB_SERVICES: dict[str, dict[str, Any]] = {
     "gemini_web": {
@@ -757,6 +758,11 @@ class LLMService:
         self.api_key = (api_key or cfg.get("api_key") or "").strip()
         self.model_name = (model_name or cfg.get("model_name") or "").strip()
         self.base_url = (base_url or cfg.get("base_url") or "").strip()
+        if self.base_url and self.provider != "gemini_api":
+            try:
+                validate_base_url(self.base_url, provider_kind=self.provider)
+            except UnsafeBaseUrl as exc:
+                raise ValueError(str(exc)) from exc
         self.service_key = (cfg.get("service") or "gemini_web").strip()
 
         if self.provider == "gemini_api" and not self.model_name:

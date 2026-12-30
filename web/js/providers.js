@@ -131,6 +131,47 @@ export const PROVIDER_META = {
   },
 };
 
+function safePage(value) {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function resolveWebFallbackMeta(extra = {}, meta = {}) {
+  const targets = Array.isArray(extra.web_targets)
+    ? extra.web_targets.filter(t => t && (t.id || t.url))
+    : [];
+  const requestedId = extra.service || meta?.id;
+  const target = targets.find(t => t.id === requestedId)
+    || targets.find(t => t.id === "gemini_web")
+    || targets[0]
+    || null;
+
+  if (target) {
+    const url = /^https:\/\//i.test(String(target.url || ""))
+      ? target.url
+      : (meta?.webUrl || "https://gemini.google.com/app");
+    return {
+      ...meta,
+      id: target.id || meta?.id,
+      label: target.name || meta?.label || "Conta do Navegador",
+      webUrl: url,
+    };
+  }
+
+  if (extra.service_url) {
+    return {
+      ...meta,
+      id: extra.service || meta?.id,
+      label: extra.service_name || meta?.label || "Conta do Navegador",
+      webUrl: /^https:\/\//i.test(String(extra.service_url))
+        ? extra.service_url
+        : (meta?.webUrl || "https://gemini.google.com/app"),
+    };
+  }
+
+  return meta;
+}
+
 function isSafeGeminiModel(name) {
   const clean = String(name || "").trim().replace(/^models\//i, "");
   if (!clean || /[:\s/?#&\\]/.test(clean)) return false;
@@ -253,7 +294,6 @@ export function createProviderManager({ state, els, escapeHtml, setStatus, onImp
   state.poolStatus = null;
 
   let welcomeShown = false;
-  let ollamaProbeTimer = 0;
 
   const setupWizard = createSetupWizard({
     onApplied: async () => {
@@ -917,7 +957,7 @@ els.cfgRetries.value = state.config.lean_max_retries || 4;
     els.modal.style.display = "none";
   }
 
-  els.btnSettings.addEventListener("click", () => setupWizard.open());
+  els.btnSettings.addEventListener("click", () => openSettings());
   els.btnProviderBadge.addEventListener("click", () => toggleQuickSwitcherMenu());
   els.btnExitWebMode.addEventListener("click", () => setupWizard.open("cloud"));
   els.btnCfgCancel.addEventListener("click", closeSettings);
@@ -1052,36 +1092,8 @@ els.cfgRetries.value = state.config.lean_max_retries || 4;
     }
   }
 
-  // Compatibilidade preservada com o wizard legado do index.html caso algum botão o acione
-  function setWelcomeStatus(element, message, kind = "") {
-    if (!element) return;
-    element.textContent = redactSecrets(message);
-    element.classList.toggle("is-error", kind === "error");
-    element.classList.toggle("is-success", kind === "success");
-  }
-
   function closeWelcomeWizard() {
     if (els.welcomeModal) els.welcomeModal.hidden = true;
-    if (ollamaProbeTimer) {
-      clearInterval(ollamaProbeTimer);
-      ollamaProbeTimer = 0;
-    }
-  }
-
-  async function saveWelcomeProvider(provider, providers) {
-    await persistProviderConfig(provider, providers);
-    closeWelcomeWizard();
-    setStatus("Tudo configurado! Pode abrir seu PDF e começar a estudar.");
-    showToast("Tudo pronto. Bons estudos!", "success", 3200);
-  }
-
-  if (els.btnWelcomeWeb) {
-    els.btnWelcomeWeb.addEventListener("click", async () => {
-      els.btnWelcomeWeb.disabled = true;
-      try { await saveWelcomeProvider(els.welcomeWebService.value, state.config.providers); }
-      catch (err) { setWelcomeStatus(els.welcomeWebStatus, redactSecrets(err.message), "error"); }
-      finally { els.btnWelcomeWeb.disabled = false; }
-    });
   }
   if (els.btnWelcomeAdvanced) {
     els.btnWelcomeAdvanced.addEventListener("click", async () => {
@@ -1195,11 +1207,18 @@ els.cfgRetries.value = state.config.lean_max_retries || 4;
 
   function renderWebBridgeCard(action, bridgeData, extra = {}) {
     const { id: activeId, meta } = getActiveProviderInfo();
-    const serviceLabel = bridgeData.service_label || bridgeData.service_name || meta.label || "Conta do Navegador";
-    const rawUrl = bridgeData.service_url || meta.webUrl || "https://gemini.google.com/app";
+    const resolvedMeta = resolveWebFallbackMeta({
+      web_targets: extra.web_targets,
+      service: extra.service || bridgeData.service,
+      service_name: extra.service_name || bridgeData.service_name,
+      service_url: bridgeData.service_url,
+    }, meta);
+    const serviceLabel = bridgeData.service_label || bridgeData.service_name || resolvedMeta.label || "Conta do Navegador";
+    const rawUrl = bridgeData.service_url || resolvedMeta.webUrl || meta.webUrl || "https://gemini.google.com/app";
     const serviceUrl = /^https:\/\//i.test(rawUrl) ? rawUrl : "https://gemini.google.com/app";
     const english = state.lang === "en";
     const promptText = bridgeData.prompt || buildFallbackWebPrompt(action, extra, state.lang);
+    const page = safePage(extra.page ?? state.lastCropPage);
     const hasImage = !!(state.lastCropDataUrl && state.lastCropDataUrl.startsWith("data:image"));
 
     const actionLabels = english
@@ -1251,7 +1270,7 @@ els.cfgRetries.value = state.config.lean_max_retries || 4;
       <div class="web-bridge-card">
         <div class="wb-head">
           <span class="wb-badge">${escapeHtml(serviceLabel)}</span>
-          <span class="wb-action-label">${escapeHtml(actionLabels[action] || (english ? "Step" : "Etapa"))} &bull; ${cardText.page} ${state.lastCropPage}</span>
+          <span class="wb-action-label">${escapeHtml(actionLabels[action] || (english ? "Step" : "Etapa"))} &bull; ${cardText.page} ${page}</span>
         </div>
         <p class="wb-hint">${cardText.hint}</p>
         <div class="wb-actions">
@@ -1330,7 +1349,7 @@ els.cfgRetries.value = state.config.lean_max_retries || 4;
             provider: activeId,
             response_text: rawMd,
             markdown: rawMd,
-            page: state.lastCropPage,
+            page,
             question: extra.question || "",
           }),
         });
@@ -1370,34 +1389,40 @@ els.cfgRetries.value = state.config.lean_max_retries || 4;
 
   async function triggerWebBridge(action, extra = {}) {
     const { id: activeId, meta } = getActiveProviderInfo();
+    const hasServerBridge = !extra.pool_prompt && !(Array.isArray(extra.web_targets) && extra.web_targets.length > 0);
+    const fallbackMeta = resolveWebFallbackMeta(extra, meta);
     let bridgeData = {
-      service_label: meta.label,
-      service_url: meta.webUrl,
-      prompt: buildFallbackWebPrompt(action, extra, getLang()),
+      service_label: fallbackMeta.label,
+      service_url: fallbackMeta.webUrl,
+      prompt: extra.pool_prompt || buildFallbackWebPrompt(action, extra, getLang()),
     };
     let fallbackUsed = false;
-    try {
-      const res = await fetch("/api/web_prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action,
-          provider: activeId,
-          service: activeId,
-          language: getLang(),
-          image_data_url: state.lastCropDataUrl || "",
-          selected_text: state.lastSelectedText || "",
-          ...extra,
-        }),
-      });
-      const parsed = await res.json();
-      if (!res.ok || parsed.error) {
-        throw new Error(redactSecrets(parsed.error || `Erro HTTP ${res.status}`));
+    if (hasServerBridge) {
+      try {
+        const res = await fetch("/api/web_prompt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            provider: activeId,
+            service: activeId,
+            language: getLang(),
+            image_data_url: state.lastCropDataUrl || "",
+            selected_text: state.lastSelectedText || "",
+            ...extra,
+          }),
+        });
+        const parsed = await res.json();
+        if (!res.ok || parsed.error) {
+          throw new Error(redactSecrets(parsed.error || `Erro HTTP ${res.status}`));
+        }
+        bridgeData = { ...bridgeData, ...parsed };
+      } catch (err) {
+        fallbackUsed = true;
+        console.warn("Falha ao gerar o prompt no servidor; usando o prompt local:", err);
       }
-      bridgeData = { ...bridgeData, ...parsed };
-    } catch (err) {
-      fallbackUsed = true;
-      console.warn("Falha ao gerar o prompt no servidor; usando o prompt local:", err);
+    } else {
+      console.info("Usando o prompt e o alvo Web recebidos do fallback do pool.");
     }
     const card = renderWebBridgeCard(action, bridgeData, extra);
     if (fallbackUsed) {

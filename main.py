@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 from ai_router import AI_ROUTER
 from core.config import AppConfig
 from core.latex_renderer import markdown_latex_to_html
+from core.url_safety import UnsafeBaseUrl, validate_base_url
 from core.lean_runner import build_lean_web_url, contains_lean_sorry, get_lean_status_summary
 from core.paths import (
     get_cache_dir,
@@ -786,6 +787,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 cfg = AppConfig.load()
                 provider = (payload.get("provider") or cfg.provider).strip()
                 if provider in EXTRA_CYCLE_PROVIDERS:
+                    try:
+                        validate_base_url(str(payload.get("base_url") or ""), provider_kind=provider)
+                    except UnsafeBaseUrl as exc:
+                        self._send_json({"error": str(exc)}, status=400)
+                        return
                     res = list_extra_provider_models(
                         provider,
                         api_key=str(payload.get("api_key") or ""),
@@ -797,6 +803,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 pcfg = cfg.get_provider_config(provider)
                 key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
                 base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
+                try:
+                    validate_base_url(base_url, provider_kind=provider)
+                except UnsafeBaseUrl as exc:
+                    self._send_json({"error": str(exc)}, status=400)
+                    return
                 res = list_models_for_provider(provider, api_key=key, base_url=base_url)
                 self._send_json(res)
                 return
@@ -805,6 +816,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 cfg = AppConfig.load()
                 provider = (payload.get("provider") or cfg.provider).strip()
                 if provider in EXTRA_CYCLE_PROVIDERS:
+                    try:
+                        validate_base_url(str(payload.get("base_url") or ""), provider_kind=provider)
+                    except UnsafeBaseUrl as exc:
+                        self._send_json({"error": str(exc)}, status=400)
+                        return
                     res = test_extra_provider_connection(
                         provider,
                         api_key=str(payload.get("api_key") or ""),
@@ -817,6 +833,11 @@ class StudioHandler(BaseHTTPRequestHandler):
                 pcfg = cfg.get_provider_config(provider)
                 key = (payload.get("api_key") if "api_key" in payload else pcfg.get("api_key", "")).strip()
                 base_url = (payload.get("base_url") if "base_url" in payload else pcfg.get("base_url", "")).strip()
+                try:
+                    validate_base_url(base_url, provider_kind=provider)
+                except UnsafeBaseUrl as exc:
+                    self._send_json({"error": str(exc)}, status=400)
+                    return
                 raw_model = payload.get("model_name") if "model_name" in payload else payload.get("model")
                 model_value = (
                     raw_model

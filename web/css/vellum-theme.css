@@ -1269,3 +1269,299 @@ body {
 .wb-fallback-target {
   text-decoration: none;
 }
+
+/* ==========================================================================
+   VELLUM — POLIMENTO DE LANÇAMENTO + ZERO CANTOS RETOS (CONCÊNTRICO)
+   Escala: 20px modais · 18px capa · 14px cards/menus · 12px folhas · 10px botões/inputs · 999px pílulas
+   ========================================================================== */
+
+:root {
+  --v-r-xs: 6px;
+  --v-r-sm: 8px;
+  --v-r-md: 10px;
+  --v-r-lg: 14px;
+  --v-r-xl: 18px;
+  --v-r-pill: 999px;
+}
+
+/* 1. Contorno externo da janela + correção de empilhamento do menu rápido */
+.app-shell {
+  border-radius: var(--v-r-lg);
+  overflow: hidden;
+}
+.topbar {
+  position: relative;
+  z-index: 40;
+}
+.controls-dock {
+  position: relative;
+  z-index: 30;
+}
+
+/* 2. Livro aberto, capa, lombada e folhas (sem nenhum canto 0px) */
+.book-cover {
+  border-radius: var(--v-r-xl);
+}
+.book-cover::before {
+  border-radius: 13px;
+}
+.book-page-left {
+  border-radius: 12px 6px 6px 12px;
+}
+.book-page-right {
+  border-radius: 6px 12px 12px 6px;
+}
+.resizer.book-spine {
+  border-radius: var(--v-r-pill);
+}
+.book-page-left .canvas-stage,
+.book-page-left #pdf-canvas {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.book-page-left .pdf-empty {
+  border-radius: var(--v-r-lg);
+}
+.book-page-left .pdf-empty-icon {
+  border-radius: 12px;
+}
+.book-page-right .paper-zoom-stage,
+.book-page-right .paper,
+.book-page-right .paper.paper-caderno,
+.book-page-right .paper.paper-a4-liso,
+.book-page-right .paper.paper-ivory,
+.book-page-right .paper.paper-quadriculado,
+.book-page-right .paper.paper-pontilhado,
+.book-page-right .paper.paper-noturno {
+  border-radius: 12px !important;
+}
+.book-page-right .paper.paper-caderno .doc-header,
+.paper.paper-quadriculado .doc-header {
+  border-radius: 10px 10px 0 0;
+}
+
+/* 3. Conteúdo interno do caderno (citações, passos, tabelas, código, recortes) */
+.paper blockquote,
+.paper.paper-caderno .entry-body > blockquote {
+  border-radius: 10px !important;
+}
+.step-list,
+.paper.paper-caderno .step-list {
+  border-radius: 12px !important;
+}
+.paper table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(165, 138, 97, 0.34);
+}
+.paper table tr:last-child td {
+  border-bottom: none;
+}
+.paper pre,
+.lean-status-box,
+.crop-preview,
+.web-bridge-card,
+.cfg-advanced {
+  border-radius: 12px;
+}
+.crop-preview img,
+.lean-log,
+.paper code,
+#selection-box,
+.paper-area-box,
+.area-selected,
+.entry-controls,
+.area-floating-bar,
+.wb-prompt-details {
+  border-radius: var(--v-r-sm);
+}
+.entry-ctrl-btn,
+.area-floating-bar button {
+  border-radius: var(--v-r-xs);
+}
+.entry {
+  overflow: visible;
+}
+
+/* 4. Botões, barras, inputs, selects e banners */
+.topbar button:not(.mac-dot):not(.lang-toggle-btn):not(.provider-badge),
+.controls-dock button:not(.color-swatch):not(.tool-btn):not(.font-btn),
+.book-ask-row button,
+.modal button,
+.welcome-modal button,
+.wb-btn,
+.cfg-tab,
+.cfg-test-box,
+.cfg-active-radio,
+.typography-controls,
+.tool-group,
+.field input[type="text"],
+.field input[type="password"],
+.field input[type="number"],
+.field select,
+.wb-prompt-source,
+.wb-paste-input,
+.welcome-card input,
+.welcome-card select {
+  border-radius: var(--v-r-md);
+}
+#sel-pdf-mode {
+  border-radius: var(--v-r-md) !important;
+}
+.tool-btn,
+.font-btn,
+.dock-split-bar .pdf-toolbar input[type="number"],
+.brand-mark {
+  border-radius: var(--v-r-sm);
+}
+.color-swatch,
+.mac-dot {
+  border-radius: 50% !important;
+}
+.provider-badge,
+.brand-sub,
+.entry-badge,
+.wb-badge,
+.lang-toggle,
+.lang-toggle-btn,
+.focus-exit-pill {
+  border-radius: var(--v-r-pill) !important;
+}
+
+.web-mode-banner {
+  margin: 6px 14px 0;
+  border-radius: 12px;
+  border: 1px solid rgba(216, 180, 255, 0.38);
+}
+.pdf-hint {
+  margin: 6px 10px 0;
+  border-radius: 10px;
+}
+
+/* Barra de perguntas concêntrica */
+.book-ask-row .ask-bar {
+  border-radius: var(--v-r-lg);
+}
+.book-ask-row .ask-bar input,
+.book-ask-row .ask-bar button {
+  border-radius: var(--v-r-md);
+}
+
+/* 5. Modais, menus suspensos e notificações (com scroll corrigido) */
+.modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--v-r-xl);
+}
+.modal-head {
+  flex-shrink: 0;
+}
+.modal-body {
+  overflow-y: auto;
+}
+
+.welcome-modal {
+  border-radius: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.welcome-card {
+  border-radius: var(--v-r-lg);
+}
+
+.prov-quick-menu {
+  border-radius: var(--v-r-lg);
+  padding: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.prov-quick-item {
+  border-radius: 9px;
+}
+
+.studio-toast {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.studio-confirm-box {
+  border-radius: 16px;
+}
+
+/* 6. Elementos nativos (checkbox, rádio, barra de progresso, scrollbar) */
+input[type="checkbox"] {
+  border-radius: 5px;
+  accent-color: var(--vellum-navy);
+}
+input[type="radio"] {
+  border-radius: 50%;
+  accent-color: var(--vellum-navy);
+}
+progress {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: var(--v-r-pill);
+  overflow: hidden;
+  height: 10px;
+  background: rgba(23, 68, 90, 0.14);
+}
+progress::-webkit-progress-bar {
+  border-radius: var(--v-r-pill);
+  background: rgba(23, 68, 90, 0.14);
+}
+progress::-webkit-progress-value {
+  border-radius: var(--v-r-pill);
+  background: linear-gradient(90deg, var(--vellum-burgundy) 0%, var(--vellum-navy) 100%);
+}
+progress::-moz-progress-bar {
+  border-radius: var(--v-r-pill);
+  background: linear-gradient(90deg, var(--vellum-burgundy) 0%, var(--vellum-navy) 100%);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: var(--v-r-pill);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 68, 90, 0.28);
+  border-radius: var(--v-r-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(23, 68, 90, 0.46);
+}
+
+/* 7. Responsivo e impressão A4 limpa */
+@media (max-width: 900px) {
+  .workspace .book-page-left,
+  .workspace .book-page-right {
+    border-radius: 12px;
+  }
+  .book-ask-row {
+    padding-right: 0;
+  }
+  .book-ask-row .ask-bar {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media print {
+  .app-shell,
+  .book-page-right .paper,
+  .book-page-right .paper.paper-caderno,
+  .book-page-right .paper.paper-a4-liso,
+  .book-page-right .paper.paper-ivory,
+  .book-page-right .paper.paper-quadriculado,
+  .book-page-right .paper.paper-pontilhado,
+  .book-page-right .paper.paper-noturno {
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+}

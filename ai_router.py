@@ -13,6 +13,8 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
+from core.url_safety import UnsafeBaseUrl, validate_base_url
+
 DEFAULT_FIRST_TOKEN_TIMEOUT = 8.0
 COOLDOWN_BUSY_SEC = 60.0       # Erro 503, 529, rede ou demorou > 8s
 COOLDOWN_QUOTA_SEC = 900.0     # Erro 429 (cota), 402 (sem crédito), 401/403 (chave)
@@ -432,6 +434,10 @@ class AIRouter:
             api_key = str(provider.get("api_key") or "").strip()
             if not api_key:
                 raise ProviderError("Chave Claude não configurada.", reason="auth")
+            try:
+                validate_base_url(str(provider.get("base_url") or "https://api.anthropic.com"), provider_kind=kind)
+            except UnsafeBaseUrl as exc:
+                raise ProviderError(str(exc), reason="busy") from exc
             base_url = str(provider.get("base_url") or "https://api.anthropic.com").rstrip("/")
             url = f"{base_url}/v1/messages" if not base_url.endswith("/v1") else f"{base_url}/messages"
             content = []
@@ -457,6 +463,10 @@ class AIRouter:
             return url, headers, payload, self._anthropic_parser
 
         if kind == "ollama":
+            try:
+                validate_base_url(str(provider.get("base_url") or "http://127.0.0.1:11434"), provider_kind=kind)
+            except UnsafeBaseUrl as exc:
+                raise ProviderError(str(exc), reason="busy") from exc
             base_url = str(provider.get("base_url") or "http://127.0.0.1:11434").rstrip("/")
             messages = []
             if system_prompt:
@@ -475,6 +485,12 @@ class AIRouter:
         api_key = str(provider.get("api_key") or "").strip()
         if self._needs_api_key(provider) and not api_key:
             raise ProviderError(f"Chave ausente para {kind or 'OpenAI-compatible'}.", reason="auth")
+        configured_url = str(provider.get("base_url") or "").strip()
+        if configured_url:
+            try:
+                validate_base_url(configured_url, provider_kind=kind)
+            except UnsafeBaseUrl as exc:
+                raise ProviderError(str(exc), reason="busy") from exc
         url = self._openai_compat_url(provider, kind)
         if not url:
             raise ProviderError(f"URL ausente para provedor {kind or 'OpenAI-compatible'}.", reason="auth")

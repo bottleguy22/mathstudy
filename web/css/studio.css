@@ -1877,6 +1877,7 @@
       border-radius: 6px;
     }
     .workspace .book-page::after { background: none; }
+    .book-ask-row .ask-bar { width: 100%; min-width: 0; }
   }
 
 /* Menu r?pido de troca de motor */
@@ -1891,7 +1892,7 @@
   right: 0;
   min-width: 240px;
   padding: 6px;
-  overflow: hidden;
+  overflow: auto;
   border-radius: 10px;
   background: #FAF6EE;
   border: 1px solid var(--ivory-border);
@@ -2297,28 +2298,28 @@ pre, code, details, .wb-prompt-details,
 
 /* Janela / containers principais e folhas */
 .app-shell,
-.book-spread,
-.pdf-pane,
-.notebook-pane,
-.a4-page,
-.notebook-sheet,
-.pdf-page-wrapper,
-.pdf-page-wrapper canvas {
+.book-spread {
   border-radius: var(--radius-md);
 }
 
 /* Modais, cartões, entradas e menus suspensos */
-.modal-content,
-.modal-card,
 .welcome-modal,
 .welcome-card,
 .web-bridge-card,
 .entry,
 .prov-quick-menu,
-.toast,
 .web-mode-banner {
   border-radius: var(--radius-lg);
+}
+.web-bridge-card,
+.web-mode-banner,
+.welcome-card {
   overflow: hidden;
+}
+.entry,
+.welcome-modal,
+.prov-quick-menu {
+  overflow: visible;
 }
 
 /* Itens internos de menu e listas (evita ponta quadrada no hover) */

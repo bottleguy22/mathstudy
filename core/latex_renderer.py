@@ -1,6 +1,15 @@
 import html
 import re
+
+import bleach
+
 import markdown
+
+_ALLOWED_TAGS = (
+    "b", "i", "em", "strong", "code", "pre", "p", "br", "ul", "ol", "li",
+    "blockquote", "table", "thead", "tbody", "tr", "th", "td", "math", "annotation",
+)
+_ALLOWED_ATTRIBUTES: dict[str, list[str]] = {}
 
 _MATH_PATTERNS = [
     r"\$\$(?:.|\n)+?\$\$",
@@ -32,6 +41,15 @@ def _restore_math(html_text: str, placeholders: list[str]) -> str:
     return html_text
 
 
+def _sanitize_html(html_text: str) -> str:
+    return bleach.clean(
+        html_text,
+        tags=_ALLOWED_TAGS,
+        attributes=_ALLOWED_ATTRIBUTES,
+        strip=True,
+    )
+
+
 def markdown_latex_to_html(md_text: str) -> str:
     code_blocks = []
 
@@ -51,4 +69,4 @@ def markdown_latex_to_html(md_text: str) -> str:
         extensions=["fenced_code", "tables", "nl2br"],
     )
     rendered = _restore_math(rendered, math_placeholders)
-    return rendered
+    return _sanitize_html(rendered)
