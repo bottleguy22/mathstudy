@@ -337,7 +337,7 @@ Se quiser verificar provas localmente com Mathlib:
 
 - Python **3.10** ou superior.
 - Dependências em [requirements.txt](requirements.txt): `google-genai>=1.0.0`,
-  `httpx>=0.27.0`, `markdown>=3.6`.
+  `httpx>=0.27.0`, `markdown>=3.6`, `bleach>=4.1.0`.
 - Microsoft Edge ou Google Chrome recomendado (navegador padrão como alternativa).
 - **Opcional:** Inno Setup 6 para gerar o instalador `.exe`.
 - **Opcional:** Ollama, LM Studio e/ou Lean 4/Mathlib.
@@ -396,6 +396,12 @@ com fallback automático para porta livre):
 | `GET` | `/api/ai/pool-status` | Status dos provedores no pool legado (`ai_router.py`) |
 | `POST` | `/api/ai/pool_reset` / `/api/ai/pool-reset` | Limpa todos os cooldowns (`AI_CYCLE` e `AI_ROUTER`) |
 | `POST` | `/api/ai/failover` | Executa geração via `ai_router.py` (`ai_pool`) |
+| `POST` | `/api/ai/sync` | Sincroniza provedores em paralelo e retorna `pool_status` |
+| `POST` | `/api/ai/cache_clear` | Limpa o cache local de respostas do Ciclo Automático |
+| `POST` | `/api/setup/probe` | Detecta ambiente (Ollama, chaves, modelo de boas-vindas) |
+| `POST` | `/api/setup/apply` | Aplica um modo de setup (`web_free`, `smart_key`, `local_auto`, `import_env`) |
+| `POST` | `/api/setup/install_ollama` | Inicia instalação automática do Ollama |
+| `GET` | `/api/setup/install_ollama_status` | Acompanha progresso da instalação do Ollama |
 | `POST` | `/api/models` | Lista modelos do provedor (incluindo extras `gemini_lite`, `groq_api`, `openrouter_api`) |
 | `POST` | `/api/test_provider` | Testa conexão e credenciais de um provedor |
 | `POST` | `/api/explain` | Etapa 1: explicação didática (usa `AI_CYCLE` se ativo) |
@@ -436,18 +442,22 @@ MathStudyStudio_v3/
 │   ├── ai_cycle.py                 # Ciclo Automático (8s) e provedores Lite/grátis
 │   ├── config.py                   # Leitura e gravação atômica de config.json
 │   ├── paths.py                    # Recursos empacotados e diretórios graváveis
-│   ├── latex_renderer.py           # Conversão Markdown/LaTeX para HTML
+│   ├── latex_renderer.py           # Conversão Markdown/LaTeX para HTML (sanitizado)
 │   ├── lean_runner.py              # Execução e validação de provas Lean 4
 │   ├── llm_service.py              # Integração direta Local, API e Web
 │   ├── pdf_exporter.py             # Exportação de PDF via Chromium headless
-│   └── tex_exporter.py             # Geração de documentos .tex
+│   ├── setup_assistant.py          # Assistente de setup (probe/apply/Ollama)
+│   ├── tex_exporter.py             # Geração de documentos .tex
+│   └── url_safety.py               # Validação de base_url contra SSRF
 ├── tests/
 │   ├── test_ai_router.py           # Streaming, timeout, cooldown e fallback Web
 │   ├── test_brand_assets.py        # Verificação dos ativos de marca/ícones
 │   ├── test_config_paths.py        # Caminhos, migração e round-trip de config
+│   ├── test_latex_renderer.py     # Sanitização XSS do renderer Markdown
 │   ├── test_llm_language.py        # Prompts e idioma PT-BR/EN
 │   ├── test_ollama_pull.py         # Progresso do download do modelo Ollama
 │   ├── test_pdf_exporter.py        # Exportação de PDF e sanitização de nomes
+│   ├── test_url_safety.py          # Validação de base_url contra SSRF
 │   └── test_window_controls.py     # Controles de janela no Windows
 └── web/
     ├── index.html                  # Interface principal e orquestração
@@ -460,6 +470,7 @@ MathStudyStudio_v3/
         ├── inkEngine.js            # Caneta, marca-texto e borracha em SVG
         ├── sessionStore.js         # Salvamento/restauração via IndexedDB
         ├── providers.js            # Provedores, Ciclo Automático e Ponte Web
+        ├── setupWizard.js          # Assistente de setup (zero fricção)
         └── uiFeedback.js           # Notificações e diálogos de confirmação
 ```
 
@@ -478,7 +489,10 @@ MathStudyStudio_v3/
   `ai_cycle.json`, não no `localStorage` do navegador) e são ocultadas
   automaticamente em mensagens de erro (`AIza...`, `AQ....`, `gsk_...`,
   `sk-...`, `Bearer ...`).
-- O HTML recebido de provedores é sanitizado antes de entrar no caderno.
+- O HTML recebido de provedores é sanitizado com `bleach` antes de entrar no
+  caderno (tags permitidas limitadas; atributos bloqueados).
+- `base_url` de provedores é validado contra SSRF (apenas hosts públicos para
+  provedores de nuvem; redes privadas permitidas apenas para provedores locais).
 - Modelos locais (Ollama, LM Studio, Servidor Local) processam tudo na sua
   máquina. APIs e contas Web recebem apenas os trechos/recortes que você enviar.
 
